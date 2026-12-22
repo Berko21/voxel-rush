@@ -1,0 +1,55 @@
+import { strict as assert } from 'node:assert'
+import { plan, stats } from '../game/balance/enemies.js'
+import { rarity } from '../game/balance/rarity.js'
+import { supply } from '../game/maps/supply.js'
+import { houses, blocked } from '../game/maps/city.js'
+import * as meshes from '../game/assets/models.js'
+for (const v of Object.values(meshes).flat(2))
+  if (v instanceof Float32Array) assert(v.length % 24 === 0 && v.every(Number.isFinite))
+for (const [wave, hp] of [
+  [10, 3600],
+  [20, 4725],
+  [30, 6150],
+  [40, 7200],
+]) {
+  assert.deepEqual(plan(wave), [wave / 10 + 2])
+  assert.equal(stats(plan(wave)[0], wave).hp, hp)
+}
+for (const [wave, bosses] of [
+  [50, [4]],
+  [60, [5, 3]],
+  [70, [3, 4]],
+  [80, [4, 5, 3]],
+])
+  assert.deepEqual(
+    plan(wave).filter((t) => t >= 3),
+    bosses,
+  )
+assert(stats(4, 20).speed > 5.21)
+for (const w of [1, 5, 10, 15, 20, 25, 30, 40, 55]) {
+  const count = [0, 0, 0, 0]
+  for (let i = 0; i < 1000; i++) count[rarity(w, i / 1000)]++
+  assert.deepEqual(
+    count,
+    w % 5 ? [550, 290, 135, 25] : w % 10 ? [230, 420, 280, 70] : [100, 380, 380, 140],
+  )
+}
+let loot = []
+supply(loot, houses, 1)
+assert.equal(new Set(loot.map((o) => o.home)).size, 4)
+loot.pop()
+supply(loot, houses, 2)
+supply(loot, houses, 3)
+assert.equal(loot.length, 3)
+supply(loot, houses, 4)
+assert.equal(loot.length, 4)
+for (let w = 5; w < 100; w++) {
+  if (w % 2 === 1) loot.pop()
+  supply(loot, houses, w)
+  assert(loot.length <= 4)
+  for (const o of loot) {
+    const h = houses.find((h) => o.home === h.id)
+    assert(h && !blocked(o.x, o.z, 0.5) && Math.abs(o.x - h.x) < h.w && Math.abs(o.z - h.z) < h.d)
+  }
+}
+console.log('Models, boss schedule, HP, reward odds and medkit distribution OK')

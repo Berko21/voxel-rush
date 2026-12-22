@@ -1,0 +1,117 @@
+import { names, plan, stats } from '../balance/enemies.js'
+import { guns } from '../balance/weapons.js'
+import { field, spawnPoint } from './navigation.js'
+import { play } from '../engine/audio.js'
+import { ceil, floor, hypot, max, min, r } from '../engine/math.js'
+import { game } from '../engine/state.js'
+import { houses } from '../maps/city.js'
+import { supply } from '../maps/supply.js'
+import { team } from '../multiplayer/team.js'
+import { note } from '../ui/dom.js'
+import { upgrade } from '../upgrades/choices.js'
+
+export function wave(n) {
+  supply(game.loot, houses, n)
+  game.stage = n
+  game.waiting = plan(n)
+  game.total = game.waiting.length
+  game.spawned = 0
+  game.rest = 0
+  game.spawnIn = 0
+  game.warning = ''
+  field(game.p)
+  for (let i = 0; i < min(game.total, 3); i++) if (!spawn()) break
+  game.spawnIn = 0.73
+  note('Волна ' + n + ' · Целей ' + game.total, 1.4)
+}
+export function spawn() {
+  const focus =
+    game.friend && (game.p.hp <= 0 || (game.friend.hp > 0 && game.spawned % 2)) ? game.friend : game.p
+  field(focus)
+  const t = game.waiting[0],
+    where = spawnPoint(
+      focus,
+      game.enemies,
+      t,
+      r,
+      game.stage === 1 ? [0, -0.43, 0.46][game.spawned] : null,
+    )
+  if (!where || team().some((v) => v.hp > 0 && hypot(v.x - where.x, v.z - where.z) < 4)) return false
+  game.waiting.shift()
+  game.spawned++
+  const power = stats(t, game.stage)
+  game.enemies.push({
+    id: game.spawned,
+    ...where,
+    ...power,
+    max: power.hp,
+    type: t,
+    y: t === 1 ? 3.2 : 0,
+    phase: r() * 6.28,
+    wait: t > 2 ? 1.5 : 1.2 + r(),
+    blink: 0,
+    state: 'walk',
+    time: 0,
+    cycle: 0,
+    aim: 0,
+    swing: 0,
+  })
+  return true
+}
+export function finishWave() {
+  game.rest = 5
+  game.bullets = []
+  game.rings = []
+  game.bombs = []
+  if (game.friend) {
+    for (let v of team())
+      if (v.hp <= 0) {
+        const other = v === game.hero ? game.friend : game.hero
+        Object.assign(v, {
+          x: other.x,
+          z: other.z,
+          y: 0,
+          vy: 0,
+          kx: 0,
+          kz: 0,
+          hp: ceil(v.max * 0.5),
+          immune: 2,
+          sync: v.sync + 1,
+        })
+      }
+    game.gear.ammo.forEach((a, i) => {
+      a[1] = max(a[1], min(guns[i].mag * 8, a[1] + guns[i].mag * (1 + floor(game.stage / 12))))
+    })
+  }
+  game.ammo.forEach((a, i) => {
+    a[1] = max(a[1], min(guns[i].mag * 8, a[1] + guns[i].mag * (1 + floor(game.stage / 12))))
+  })
+  play(410, 0.27, 0.08, 'triangle', 880)
+  if (game.stage % 2 === 1 || game.stage % 10 === 0) upgrade()
+  else note('Волна пройдена · Боезапас пополнен', 1.7)
+}
+export function cycle(dt) {
+  if (game.rest > 0) {
+    game.rest = max(0, game.rest - dt)
+    if (game.rest <= 0) {
+      wave(game.stage + 1)
+      return
+    }
+    if ((game.stage + 1) % 10 === 0) {
+      let bosses = plan(game.stage + 1).filter((t) => t >= 3)
+      game.warning = bosses.map((t) => names[t]).join(' · ')
+      if (game.siren <= 0) {
+        play(320, 0.52, 0.07, 'sawtooth', 640)
+        game.siren = 1.1
+      }
+    }
+    return
+  }
+  if (
+    game.waiting.length &&
+    (game.spawnIn -= dt) <= 0 &&
+    game.enemies.length < min(32, 6 + game.stage)
+  ) {
+    game.spawnIn = spawn() ? max(0.22, 0.83 - game.stage * 0.031) : 0.2
+  }
+}

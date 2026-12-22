@@ -1,6 +1,6 @@
 {
-  "name": "site-creator-vinext-starter",
-  "version": "0.1.0",
+  "name": "voxel-rush",
+  "version": "6.0.0",
   "private": true,
   "engines": {
     "node": ">=22.13.0"
@@ -11,7 +11,15 @@
     "build": "node scripts/run-framework.mjs build",
     "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "test": "node tests/balance.mjs && node --experimental-vm-modules tests/combat.mjs && node --experimental-vm-modules tests/duo.mjs && node --experimental-vm-modules tests/session.mjs",
+    "test:combat": "node --experimental-vm-modules tests/combat.mjs",
+    "test:duo": "node --experimental-vm-modules tests/duo.mjs",
+    "test:balance": "node tests/balance.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:session": "node --experimental-vm-modules tests/session.mjs",
+    "lint:game": "eslint game tests --rule no-undef:error --max-warnings 0",
+    "db:init:local": "node scripts/init-local-db.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

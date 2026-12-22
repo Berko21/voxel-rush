@@ -1,0 +1,134 @@
+import { clamp, hypot, max, min } from '../engine/math.js'
+import { lock, pause } from '../engine/session.js'
+import { game } from '../engine/state.js'
+import { guest } from '../multiplayer/team.js'
+import { $, close } from '../ui/dom.js'
+import { toss } from '../weapons/grenades.js'
+import { reload, swap } from '../weapons/guns.js'
+
+export function release() {
+  game.keys.clear()
+  game.trigger = game.drag = game.queued = false
+  game.aimId = game.fireId = game.walkId = null
+  game.ax = game.az = 0
+  game.prev = {}
+  $('stick').firstChild.style.transform = ''
+}
+export function turn(dx, dy, factor) {
+  game.p.yaw += dx * factor
+  game.p.pitch = clamp(game.p.pitch - dy * factor, -1.22, 1.22)
+}
+export function jump() {
+  if (game.p.hp > 0 && game.p.y <= 0) game.p.vy = 6.1
+}
+export function stick(e) {
+  const rect = $('stick').getBoundingClientRect(),
+    x = e.clientX - rect.left - rect.width / 2,
+    y = e.clientY - rect.top - rect.height / 2
+  let d = max(rect.width * 0.35, hypot(x, y))
+  game.ax = x / d
+  game.az = -y / d
+  $('stick').firstChild.style.transform =
+    'translate(' + game.ax * rect.width * 0.32 + 'px,' + -game.az * rect.width * 0.32 + 'px)'
+}
+export function up(e) {
+  const id = e.pointerId
+  if (e.pointerType === 'mouse' || id === game.fireId) {
+    game.drag = game.trigger = false
+    game.fireId = null
+    if (guest()) game.room.link.wake()
+  }
+  if (id === game.aimId) game.aimId = null
+  if (id === game.walkId) {
+    game.walkId = null
+    game.ax = game.az = 0
+    $('stick').firstChild.style.transform = ''
+  }
+  delete game.prev[id]
+}
+export function bindInput() {
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (game.mode === 'play') pause()
+      else if (game.mode === 'paused' || e.code === 'Escape') close()
+      return
+    }
+    if (game.mode !== 'play') return
+    e.preventDefault()
+    game.keys.add(e.code)
+    if (!e.repeat) {
+      if (e.code === 'Space') jump()
+      if (e.code === 'KeyR') reload()
+      if (e.code === 'KeyG') toss()
+      if (/^Digit[1-4]$/.test(e.code)) swap(+e.code.slice(-1) - 1)
+      if (e.code === 'KeyQ') swap((game.slot + 1) % 4)
+    }
+  })
+  addEventListener('keyup', (e) => game.keys.delete(e.code))
+  addEventListener('wheel', (e) => {
+    if (game.mode === 'play' && game.weaponDelay <= 0) swap((game.slot + (e.deltaY > 0 ? 1 : 3)) % 4)
+  })
+  addEventListener('blur', pause)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause()
+  })
+  document.addEventListener('pointerlockchange', () => {
+    if (!document.pointerLockElement && !game.touch && game.mode === 'play') pause()
+  })
+  addEventListener('contextmenu', (e) => {
+    if (game.mode === 'play') e.preventDefault()
+  })
+  $('ammo').onclick = () => swap((game.slot + 1) % 4)
+  $('toss').onclick = toss
+  $('reload').onpointerdown = reload
+  $('jump').onpointerdown = jump
+  addEventListener('pointerdown', (e) => {
+    if (game.mode !== 'play' || e.button !== 0) return
+    const id = e.pointerId
+    if (e.pointerType === 'mouse') {
+      if (e.target.closest('button')) return
+      game.drag = game.trigger = game.queued = true
+      if (guest()) {
+        game.room.flash = true
+        game.room.link.wake()
+      }
+      lock()
+      return
+    }
+    game.touch = true
+    $('hud').classList.add('touch')
+    if (e.target.closest('#shoot')) {
+      game.fireId = id
+      game.trigger = game.queued = true
+      if (guest()) {
+        game.room.flash = true
+        game.room.link.wake()
+      }
+    } else if (e.target.closest('button')) return
+    else if (e.target.closest('#stick') || e.clientX < innerWidth * 0.37) {
+      game.walkId = id
+      stick(e)
+    } else game.aimId = id
+    game.prev[id] = [e.clientX, e.clientY]
+    e.target.setPointerCapture?.(id)
+  })
+  addEventListener('mousemove', (e) => {
+    if (game.mode === 'play' && (document.pointerLockElement || game.drag))
+      turn(e.movementX, e.movementY, 0.0026)
+  })
+  addEventListener('pointermove', (e) => {
+    if (game.mode !== 'play' || e.pointerType === 'mouse') return
+    let id = e.pointerId
+    if (id === game.walkId) stick(e)
+    else if ((id === game.aimId || id === game.fireId) && game.prev[id]) {
+      turn(
+        e.clientX - game.prev[id][0],
+        e.clientY - game.prev[id][1],
+        2.65 / min(innerWidth, innerHeight),
+      )
+      game.prev[id] = [e.clientX, e.clientY]
+    }
+  })
+  addEventListener('pointerup', up)
+  addEventListener('pointercancel', up)
+}

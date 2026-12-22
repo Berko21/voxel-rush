@@ -1,0 +1,139 @@
+import { guns } from '../balance/weapons.js'
+import { bang, play } from '../engine/audio.js'
+import { atan2, clamp, cos, hypot, max, min, sin } from '../engine/math.js'
+import { game } from '../engine/state.js'
+import { clear } from '../maps/city.js'
+import { guest } from '../multiplayer/team.js'
+import { note } from '../ui/dom.js'
+import { pastPosition } from './projectiles.js'
+
+export function swap(i) {
+  if (guest()) {
+    if (game.slot !== i) {
+      game.room.actions.slot = i
+      game.slot = i
+      game.weaponDelay = 0.2
+      game.cool = 0.19
+      game.reloading = 0
+      play(340)
+      game.room.link.wake()
+    }
+    return
+  }
+  if (i === game.slot) return
+  game.slot = i
+  game.reloading = 0
+  game.cool = 0.19
+  game.weaponDelay = 0.2
+  play(340)
+}
+export function reload() {
+  if (guest()) {
+    if (!game.reloading && game.ammo[game.slot][0] < guns[game.slot].mag && game.ammo[game.slot][1]) {
+      game.room.actions.reload++
+      game.reloading = guns[game.slot].load
+      play(170, 0.12)
+      game.room.link.wake()
+    }
+    return
+  }
+  const a = game.ammo[game.slot],
+    g = guns[game.slot]
+  if (game.reloading || a[0] === g.mag) return
+  if (!a[1]) {
+    note('Нет патронов. Смени оружие')
+    return
+  }
+  game.reloading = g.load
+  play(170, 0.12)
+}
+export function fire() {
+  const g = guns[game.slot],
+    a = game.ammo[game.slot]
+  if (!a[0]) {
+    reload()
+    game.cool = 0.28
+    return
+  }
+  a[0]--
+  game.cool = g.delay / game.p.rate
+  game.kick = 1
+  bang()
+  const delay = game.p === game.friend ? clamp(game.room.viewDelay || 0, 0, 0.22) : 0
+  let u = game.p.yaw,
+    v = game.p.pitch
+  if (game.p === game.friend ? game.room.peer.touch : game.touch) {
+    let best = 0.21
+    for (const live of game.enemies) {
+      const e = delay ? { ...live, ...pastPosition(live, game.elapsed - delay) } : live
+      const x = e.x - game.p.x,
+        z = e.z - game.p.z,
+        d = hypot(x, z),
+        dy =
+          atan2(
+            e.y + (e.type === 1 ? 0 : e.type >= 3 ? 2.1 : e.type === 2 ? 1.65 : 1.29) - game.p.y - 1.55,
+            d,
+          ) - game.p.pitch
+      const ang = atan2(x, z) - game.p.yaw,
+        dx = atan2(sin(ang), cos(ang)),
+        dif = hypot(dx, dy)
+      if (
+        dif < best &&
+        clear(game.p.x, game.p.z, e.x, e.z, 0, 1.55 + game.p.y, e.y + (e.type === 1 ? 0 : 1.45))
+      ) {
+        best = dif
+        u = game.p.yaw + dx
+        v = game.p.pitch + dy
+      }
+    }
+  }
+  let speed = min(220, g.spd * game.p.velocity)
+  game.bullets.push({
+    x: game.p.x,
+    y: game.p.y + 1.55,
+    z: game.p.z,
+    vx: sin(u) * cos(v) * speed,
+    vz: cos(u) * cos(v) * speed,
+    vy: sin(v) * speed,
+    damage: g.damage * game.p.damage,
+    age: 0,
+    enemy: false,
+    delay,
+    byGuest: game.p === game.friend,
+    angle: u,
+  })
+}
+export function weaponTick(dt) {
+  if (game.p.hp <= 0) return
+  game.throwWait -= dt
+  game.kick = max(0, game.kick - dt * 8)
+  game.cool -= dt
+  game.weaponDelay = max(0, game.weaponDelay - dt)
+  game.p.immune -= dt
+  if (game.reloading > 0) {
+    game.reloading = max(0, game.reloading - dt)
+    if (game.reloading === 0) {
+      let a = game.ammo[game.slot],
+        n = min(a[1], guns[game.slot].mag - a[0])
+      a[1] -= n
+      a[0] += n
+      play(380)
+    }
+  }
+  if (game.ammo.every((a) => a[0] + a[1] === 0)) {
+    game.p.reserve += dt
+    if (game.p.reserve >= 5) {
+      game.ammo[3][1] = guns[3].mag
+      swap(3)
+      reload()
+      note('Аварийный магазин · Искра-9')
+      game.p.reserve = 0
+    }
+  } else game.p.reserve = 0
+  if (!game.reloading && game.cool <= 0) {
+    if ((game.trigger || game.queued) && game.mode === 'play') {
+      fire()
+      game.queued = false
+    } else if (!game.ammo[game.slot][0] && game.ammo[game.slot][1]) reload()
+  }
+}

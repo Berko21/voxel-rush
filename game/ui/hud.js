@@ -1,0 +1,105 @@
+import { hints, names, plan, sweep } from '../balance/enemies.js'
+import { guns } from '../balance/weapons.js'
+import { atan2, ceil, cos, floor, hypot, max } from '../engine/math.js'
+import { clock } from '../engine/session.js'
+import { game } from '../engine/state.js'
+import { $, put, show } from './dom.js'
+import { radar } from './radar.js'
+
+export function drawHud(nearest, angle) {
+  radar()
+  const danger = game.enemies.find(
+    (e) =>
+      e.state === 'swing' &&
+      e.type === 4 &&
+      hypot(game.p.x - e.x, game.p.z - e.z) < sweep &&
+      cos(atan2(game.p.x - e.x, game.p.z - e.z) - e.aim) > 0.03,
+  )
+  show('evade', !!danger)
+  if (danger) $('evade').textContent = 'Выйди из зоны · ' + max(0.1, danger.time).toFixed(1) + ' с'
+  const a = game.ammo[game.slot]
+  show('partner', !!game.friend)
+  show('network', !!game.friend)
+  if (game.friend) {
+    const status =
+      (game.room.direct ? 'P2P' : 'Сервер') +
+      (game.room.rtt != null ? ' · ' + Math.round(game.room.rtt) + ' мс' : '')
+    if ($('network').textContent !== status) $('network').textContent = status
+  }
+  if (game.friend)
+    $('partner').textContent =
+      game.p.hp <= 0
+        ? 'Вернёшься после волны'
+        : game.friend.nick + ' · ' + (game.friend.hp > 0 ? ceil(game.friend.hp) + ' HP' : 'выбыл')
+  put(
+    'health',
+    '<div><em>♥</em> ' +
+      game.p.hp +
+      ' / ' +
+      game.p.max +
+      '</div><div class="bar"><div style="width:' +
+      (game.p.hp / game.p.max) * 100 +
+      '%"></div></div><div class="blue">♦ ' +
+      game.p.armor +
+      ' / ' +
+      floor(game.p.max * 1.5) +
+      '</div><div class="bar"><div style="background:#44ceff;width:' +
+      (game.p.armor / (1.5 * game.p.max)) * 100 +
+      '%"></div></div>',
+  )
+  put(
+    'stats',
+    '<b>' +
+      (game.rest
+        ? 'Сбор · ' + ceil(game.rest) + ' с'
+        : 'Волна ' +
+          game.stage +
+          '　' +
+          (game.total - game.waiting.length - game.enemies.length) +
+          '/' +
+          game.total) +
+      '</b><br>' +
+      (game.points + floor(game.elapsed) * 5) +
+      ' очк.　' +
+      clock(game.elapsed),
+  )
+  put(
+    'ammo',
+    guns[game.slot].name + '<br><b>' + (game.reloading ? 'Зарядка…' : a[0] + ' / ' + a[1]) + '</b>',
+  )
+  put('amount', game.p.grenades + ' / 4')
+  $('toss').classList.toggle('empty', game.p.grenades === 0 || game.throwWait > 0)
+  let active = game.enemies.filter((e) => e.type > 2)
+  put(
+    'bossbar',
+    active
+      .map(
+        (e) =>
+          '<div>' +
+          names[e.type] +
+          ' · ' +
+          ceil(e.hp) +
+          '<div class="bar"><div style="width:' +
+          max(0, e.hp / e.max) * 100 +
+          '%"></div></div></div>',
+      )
+      .join(''),
+  )
+  show('alarm', !!game.warning)
+  if (game.warning) {
+    const t = plan(game.stage + 1)[0]
+    put(
+      'alarm',
+      '<span>⚠ УГРОЗА · УГРОЗА ⚠</span><strong>' +
+        game.warning +
+        '</strong><small>' +
+        hints[t] +
+        '</small>',
+    )
+  }
+  $('vignette').style.opacity = game.hurt * 1.8
+  $('ping').textContent = game.hit > 0 ? '×' : ''
+  $('threat').style.transform = 'rotate(' + angle + 'rad)'
+  put('threat', nearest < 12 && cos(angle) < 0.67 ? '<b></b>' : '')
+  show('message', game.info > 0 && !game.warning)
+}

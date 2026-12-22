@@ -1,0 +1,211 @@
+import { names, plan } from '../balance/enemies.js'
+import { crunch } from '../engine/audio.js'
+import { abs, clamp, hypot, max, min } from '../engine/math.js'
+import { over, resume, start, stop } from '../engine/session.js'
+import { game } from '../engine/state.js'
+import { blocked, clear, move } from '../maps/city.js'
+import { packScene, unpackScene } from './link.js'
+import { smoothActor } from './prediction.js'
+import { asPartner, guest } from './team.js'
+import { $, hide, modal, note } from '../ui/dom.js'
+import { menu } from '../ui/menu.js'
+import { receiveChoice, showDeal } from '../upgrades/choices.js'
+import { toss } from '../weapons/grenades.js'
+import { reload, swap } from '../weapons/guns.js'
+
+export function packet(q) {
+  const profile = q.me
+  if (!q.active) return { profile }
+  if (guest()) {
+    if (game.queued) {
+      q.actions.shot++
+      game.queued = false
+    }
+    const { x, y, z, vy, kx, kz, yaw, pitch, sync } = game.p
+    const viewed = (q.simulation || 0) + clamp((performance.now() - q.lastRemote) / 1000, 0, 0.145)
+    return {
+      profile,
+      viewed,
+      pick: q.pick,
+      pose: { x, y, z, vy, kx, kz, yaw, pitch, sync },
+      actions: q.actions,
+      trigger: game.trigger && game.mode === 'play',
+    }
+  }
+  const { x, y, z, yaw, hp } = game.hero
+  const { ammo, slot, reloading, throwWait } = game.gear
+  return {
+    profile,
+    mode: game.mode,
+    host: { x, y, z, yaw, hp },
+    player: game.friend,
+    gear: { ammo, slot, reloading, throwWait },
+    ack: q.ack,
+    hits: q.hits || 0,
+    cards: q.deal?.guest,
+    picked: q.deal?.guestPick != null,
+    reward: q.reward,
+    stage: game.stage,
+    total: game.total,
+    remaining: game.waiting.length,
+    points: game.points,
+    kills: game.kills,
+    elapsed: game.elapsed,
+    rest: game.rest,
+    loot: game.loot,
+    rings: game.rings,
+    ...packScene(game.enemies, game.bullets, game.bombs, game.particles, game.stains),
+    notice: game.info > 0 && $('message').textContent !== q.hostReward ? $('message').textContent : '',
+  }
+}
+export function readInput(q, s) {
+  if (game.mode === 'upgrade') {
+    receiveChoice(q, s.pick)
+    return
+  }
+  if (game.mode !== 'play' || !s.pose || game.friend.hp <= 0) return
+  const { x, y, z, vy, kx, kz, yaw, pitch, sync } = s.pose,
+    a = s.actions
+  if (
+    ![x, y, z, vy, kx, kz, yaw, pitch].every(Number.isFinite) ||
+    max(abs(x), abs(z)) >= 84 ||
+    abs(y) > 3 ||
+    abs(pitch) > 1.23 ||
+    !a
+  )
+    return
+  if (![a.shot, a.grenade, a.reload].every(Number.isSafeInteger)) return
+  q.lastRemote = performance.now()
+  if (Number.isFinite(s.viewed)) q.viewDelay = clamp(game.elapsed - s.viewed, 0, 0.22)
+  if (sync === game.friend.sync) {
+    if (!blocked(x, z, 0.339) && clear(game.friend.x, game.friend.z, x, z, 0.325)) {
+      Object.assign(game.friend, { x, y, z, vy, kx, kz, yaw, pitch })
+      const last = q.prevPose
+      if (last && last.sync === sync && s.t > last.t && s.t - last.t < 350) {
+        const dx = x - last.x,
+          dz = z - last.z,
+          lead = min(85, (q.rtt || 0) * 0.5) / 1000
+        const f = lead * min(1000 / (s.t - last.t), game.friend.speed / max(0.01, hypot(dx, dz)))
+        move(game.friend, dx * f, dz * f, 0.34)
+      }
+      q.prevPose = { x, z, sync, t: s.t }
+    } else game.friend.sync++
+  }
+  asPartner(() => {
+    if ([0, 1, 2, 3].includes(a.slot) && a.slot !== game.slot) swap(a.slot)
+    game.trigger = !!s.trigger
+    if (a.shot > q.ack.shot) game.queued = true
+    if (a.grenade > q.ack.grenade) toss()
+    if (a.reload > q.ack.reload) reload()
+    q.ack = { shot: a.shot, grenade: a.grenade, reload: a.reload, slot: a.slot }
+  })
+}
+export function readState(q, s) {
+  if (!s.mode) return
+  if (!q.active) {
+    hide()
+    start()
+  }
+  if (game.mode === 'dead') return
+  const next = s.player,
+    g = s.gear
+  if (
+    !next ||
+    !g ||
+    !Array.isArray(g.ammo) ||
+    g.ammo.length !== 4 ||
+    g.ammo.some((a) => !Array.isArray(a) || a.length !== 2) ||
+    ![0, 1, 2, 3].includes(g.slot) ||
+    ![
+      next.hp,
+      next.max,
+      next.armor,
+      next.grenades,
+      s.points,
+      s.kills,
+      s.stage,
+      s.total,
+      s.elapsed,
+      s.remaining,
+      s.rest,
+      ...g.ammo.flat(),
+    ].every(Number.isFinite)
+  )
+    throw Error('state')
+  if (next.hp < game.p.hp || next.armor < game.p.armor) {
+    game.hurt = 0.42
+    crunch(0.17, 0.22)
+  }
+  if (s.hits > (q.hits || 0)) {
+    game.hit = 0.15
+    q.hits = s.hits
+  }
+  for (const key of ['hp', 'max', 'damage', 'rate', 'speed', 'vamp', 'armor', 'grenades', 'velocity'])
+    game.p[key] = next[key]
+  if (next.sync !== game.p.sync)
+    Object.assign(game.p, {
+      sync: next.sync,
+      x: next.x,
+      y: next.y,
+      z: next.z,
+      kx: next.kx,
+      kz: next.kz,
+      vy: next.vy,
+    })
+  const oldStage = game.stage,
+    interval = s.elapsed - (q.simulation ?? s.elapsed)
+  q.simulation = s.elapsed
+  game.friend = smoothActor(s.host, game.friend, interval)
+  game.friend.nick = q.peer.nick
+  game.friend.skin = q.peer.skin
+  game.ammo = g.ammo
+  if (g.slot === q.actions.slot && s.ack?.reload === q.actions.reload) game.reloading = g.reloading
+  if (s.ack?.grenade === q.actions.grenade) game.throwWait = g.throwWait
+  const scene = unpackScene(s)
+  ;({
+    stage: game.stage,
+    total: game.total,
+    points: game.points,
+    kills: game.kills,
+    elapsed: game.elapsed,
+    rest: game.rest,
+    loot: game.loot,
+    rings: game.rings,
+  } = s)
+  ;({ bullets: game.bullets, bombs: game.bombs, stains: game.stains, particles: game.particles } = scene)
+  game.waiting = { length: s.remaining }
+  game.warning =
+    game.rest && (game.stage + 1) % 10 === 0
+      ? plan(game.stage + 1)
+          .filter((t) => t > 2)
+          .map((t) => names[t])
+          .join(' · ')
+      : ''
+  if (s.notice && !q.deal) note(String(s.notice).slice(0, 90), 0.38)
+  q.lastRemote = performance.now()
+  const before = new Map(game.enemies.map((e) => [e.id, e]))
+  game.enemies = scene.enemies.map((e) =>
+    smoothActor(e, oldStage === game.stage ? before.get(e.id) : null, interval),
+  )
+  if (s.mode === 'dead') {
+    over()
+    return
+  }
+  if (s.mode === 'upgrade') {
+    showDeal(q, s)
+    return
+  }
+  if (q.deal) {
+    q.deal = q.pick = null
+    if (s.reward) note(String(s.reward).slice(0, 65))
+  }
+  if (s.mode === 'paused') {
+    if (game.mode !== 'waiting') {
+      stop('waiting')
+      modal(
+        '<h2>Пауза</h2><p>Ведущий приостановил бой</p><button id="ok">Выйти из комнаты</button>',
+        menu,
+      )
+    }
+  } else if (game.mode === 'waiting' || game.mode === 'upgrade') resume()
+}

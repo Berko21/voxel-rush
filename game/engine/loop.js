@@ -1,0 +1,128 @@
+import { radius } from '../balance/enemies.js'
+import { shockHit } from '../bosses/chinazavr.js'
+import { enemyTick } from '../enemies/ai.js'
+import { field } from '../enemies/navigation.js'
+import { cycle, finishWave } from '../enemies/waves.js'
+import { harm } from './damage.js'
+import { clamp, hypot, max, min } from './math.js'
+import { paint } from './scene.js'
+import { over } from './session.js'
+import { game } from './state.js'
+import { move } from '../maps/city.js'
+import { predict } from '../multiplayer/prediction.js'
+import { asPartner, guest, team } from '../multiplayer/team.js'
+import { localMotion } from '../player/motion.js'
+import { collect } from '../player/pickups.js'
+import { grenadeTick } from '../weapons/grenades.js'
+import { weaponTick } from '../weapons/guns.js'
+import { updateBullet } from '../weapons/projectiles.js'
+
+export function advance(dt) {
+  field(game.p)
+  cycle(dt)
+  for (let e of game.enemies) {
+    if (
+      game.friend &&
+      (game.hero.hp <= 0 ||
+        (game.friend.hp > 0 &&
+          hypot(e.x - game.friend.x, e.z - game.friend.z) < hypot(e.x - game.hero.x, e.z - game.hero.z)))
+    )
+      game.p = game.friend
+    if (game.friend) {
+      field(game.p)
+      const h = (e.history ??= [])
+      if (!h.length || game.elapsed - h[h.length - 1].t >= 0.015)
+        h.push({ x: e.x, y: e.y, z: e.z, t: game.elapsed })
+      if (h.length > 20) h.shift()
+    }
+    enemyTick(e, dt)
+    if (e.type !== 1 && e.state === 'walk') {
+      const a = e.x - game.p.x,
+        b = e.z - game.p.z,
+        d = hypot(a, b),
+        minD = radius[e.type] + 0.86
+      if (d > 0 && d < minD) move(e, (a * (minD - d)) / d, (b * (minD - d)) / d, radius[e.type])
+    }
+    game.p = game.hero
+    if (e.state !== 'walk') continue
+    for (let o of game.enemies) {
+      if (o === e || (o.type === 1) !== (e.type === 1)) continue
+      let a = e.x - o.x,
+        b = e.z - o.z,
+        d = hypot(a, b),
+        gap = radius[e.type] + radius[o.type] + 0.44
+      if (d < gap && d > 0.001)
+        move(e, (a * (gap - d) * 0.38) / d, (b * (gap - d) * 0.38) / d, radius[e.type])
+    }
+  }
+  if (team().every((v) => v.hp <= 0)) {
+    over()
+    return
+  }
+  game.bullets = game.bullets.filter((b) => updateBullet(b, dt))
+  game.bombs = game.bombs.filter((q) => grenadeTick(q, dt))
+  game.rings = game.rings.filter((q) => {
+    q.radius += dt * (q.high ? 9 : 7.7)
+    team().forEach((v, i) => {
+      if (!(q.hit & (1 << i)) && shockHit(q, v)) {
+        harm(q.power, v)
+        q.hit |= 1 << i
+      }
+    })
+    return q.radius < 20
+  })
+  if (team().every((v) => v.hp <= 0)) {
+    over()
+    return
+  }
+  game.particles = game.particles.filter((q) => {
+    q.x += dt * q.vx
+    q.y += dt * q.vy
+    q.z += dt * q.vz
+    q.vy -= 12 * dt
+    q.life -= dt
+    return q.life > 0 && q.y > 0
+  })
+  game.loot = game.loot.filter((o) =>
+    game.hero.hp <= 0 ? o.home != null || (o.life -= dt) > 0 : collect(o, dt),
+  )
+  if (game.friend && game.friend.hp > 0)
+    asPartner(() => {
+      game.loot = game.loot.filter((o) => collect(o, 0))
+    })
+  game.stains = game.stains.filter((q) => (q.life -= dt) > 0)
+  if (!game.rest && !game.enemies.length && !game.waiting.length) finishWave()
+}
+export function tick(dt) {
+  game.elapsed += dt
+  game.shake = max(0, game.shake - dt)
+  game.siren -= dt
+  localMotion(dt)
+  game.hurt = max(0, game.hurt - dt)
+  game.hit -= dt
+  game.info -= dt
+  if (guest()) {
+    predict(dt)
+    return
+  }
+  weaponTick(dt)
+  if (game.friend)
+    asPartner(() => {
+      if (performance.now() - game.room.lastRemote > 550) game.trigger = false
+      weaponTick(dt)
+    })
+  advance(dt)
+}
+export function frame(now) {
+  if (game.mode === 'play' && (!guest() || game.stage)) {
+    let delta = clamp((now - game.last) * 0.001, 0, 0.18)
+    game.last = now
+    while (delta > 0 && game.mode === 'play') {
+      const step = min(0.02, delta)
+      tick(step)
+      delta -= step
+    }
+    paint()
+  }
+  requestAnimationFrame(frame)
+}

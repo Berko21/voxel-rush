@@ -14,7 +14,7 @@ const icons={
 }
 function I({id}:{id:keyof typeof icons}){return <svg className={id} viewBox="0 0 16 16" aria-hidden><path fill="currentColor" fillRule="evenodd" d={icons[id]}/></svg>}
 export default function Page(){
- useEffect(()=>{const s=document.createElement('script');s.type='module';s.src='/rush.js?v=duo03';document.body.appendChild(s)},[])
+ useEffect(() => { void import('../game/main.js') }, [])
  return <main>
  <div id="lobby"><div id="embers"/>
  <section className="menu"><img className="logo" src="/logo.svg" alt="Voxel Rush" draggable="false"/>
