@@ -1,3 +1,4 @@
+import { lampX, lampZ } from '../engine/lighting.js'
 import { model, shade } from '../engine/graphics.js'
 const { abs, cos, sin, max, hypot, floor, ceil } = Math
 export const edge = 84,
@@ -87,7 +88,7 @@ function lot(x, z, id) {
     const rect = (x, z, w, d, c, y = 0.018) => b(x, y - 0.005, z, w, 0.01, d, c, 2)
     function tree(a, c) {
       solid(x + a, z + c, 0.72, 0.72, 5)
-      rect(a - 0.7, c + 0.9, 3, 2.7, 0x535059, 0.045)
+
       b.hull(
         a,
         0,
@@ -216,14 +217,15 @@ function lot(x, z, id) {
     tree(-8.53, 8.51)
     tree(8.53, -8.51)
     for (let k of [-1, 1]) {
-      let u = k * 9.31,
-        v = k * 9.31
+      let u = k * lampZ,
+        v = k * lampZ
       b(u, 2.45, v, 0.28, 4.9, 0.28, 0x28283b)
       b(u, 0.4, v, 0.54, 0.8, 0.54, 0x353146)
       b(u + k * 0.52, 4.92, v, 1.42, 0.28, 0.46, 0x212938)
-      b(u + k * 0.84, 4.75, v, 0.73, 0.12, 0.41, 0xffdf86, 1)
+      b(k * lampX, 4.75, v, 0.73, 0.12, 0.41, 0xffefb9, 1)
+      b(u, 1.03, v, 0.29, 0.066, 0.29, 0xffb555, 1)
+      b(u, 1.18, v, 0.29, 0.035, 0.29, 0xe89744, 1)
       solid(x + u, z + v, 0.45, 0.45, 5)
-      rect(u - 0.39, v + 0.41, 1.36, 1.44, 0x635963, 0.044)
     }
     if (id % 3 !== 1) {
       const a = id % 2 ? -11.75 : 11.75,
@@ -255,6 +257,13 @@ function lot(x, z, id) {
         0x2c4354,
         8,
       )
+      for (const side of [-1, 1]) {
+        b(a, 0.57, c + side * 2.2, 1.86, 0.19, 0.21, 0x1e2833)
+        b(a, 0.85, c + side * 2.26, 0.75, 0.2, 0.11, 0x131c29)
+        b(a, 0.62, c + side * 2.325, 0.46, 0.106, 0.02, 0x8294a1)
+        for (let i = 0; i < 3; i++) b(a, 0.79 + i * 0.06, c + side * 2.325, 0.67, 0.019, 0.014, 0x586578)
+        b(a + side * 0.99, 1.34, c + 0.76, 0.29, 0.134, 0.21, paint)
+      }
       b(a, 1.76, c - 0.23, 1.94, 0.18, 2.6, paint)
       b(a, 1.38, c - 0.15, 1.86, 0.67, 0.18, paint)
       for (let u of [-1, 1])
@@ -265,7 +274,7 @@ function lot(x, z, id) {
         }
     }
   })
-  chunks.push({ x, z, mesh })
+  chunks.push({ x, z, mesh, accent, park, d, id })
 }
 for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) lot(a * 28 - 70, b * 28 - 70, a * 6 + b)
 const horizon = model((b) => {
@@ -296,6 +305,7 @@ const sky = model((b) => {
 })
 export function city(draw, p) {
   draw(sky, p.x, 0, p.z)
+  draw.halo?.(p.x + 13, 34, p.z + 100, 27, '#61bdff', 0.59)
   draw(horizon)
   const f = cos(p.yaw),
     s = sin(p.yaw),
@@ -307,5 +317,41 @@ export function city(draw, p) {
     if (z < -21 || hypot(a, b) > 78) continue
     if (abs(p.pitch) < 0.65 && abs(a * f - b * s) > max(0, z) * t + 23 * (1 + t)) continue
     draw(part.mesh, part.x, 0, part.z)
+    if (draw.halo && a * a + b * b < 42 * 42) {
+      if (part.id % 3 !== 1) {
+        const sign = part.id % 2 ? -1 : 1
+        const cx = part.x + sign * 11.75,
+          cz = part.z + sign * 5
+        const end = p.z < cz ? -1 : 1
+        if (abs(p.z - cz) > 2.33)
+          for (const offset of [-0.7, 0.7])
+            draw.halo(
+              cx + offset,
+              0.84,
+              cz + end * 2.35,
+              1.37,
+              end < 0 ? '#ffeab7' : '#ff3723',
+              0.8,
+              clear,
+            )
+      }
+      for (const side of [-1, 1]) {
+        const lx = part.x + side * lampX,
+          lz = part.z + side * lampZ
+        draw.halo(lx, 4.7, lz, 2.9, '#ff8727', 0.85, clear)
+        draw.halo(lx, 4.7, lz, 0.94, '#fff2bc', 0.87, clear)
+        if (!part.park && -b * side > part.d) {
+          draw.halo(
+            part.x,
+            4.6,
+            part.z + side * (part.d + 1.45),
+            3.4,
+            '#' + part.accent.toString(16),
+            0.38,
+            clear,
+          )
+        }
+      }
+    }
   }
 }

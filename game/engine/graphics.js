@@ -1,3 +1,4 @@
+import { bakeStreet, makeHalos, shadeStreet, tileSize } from './lighting.js'
 // A mesh holds groups of quad faces. Both rasterizers consume the same vertices.
 const { cos, sin, min, max, floor, ceil } = Math
 const faces = [
@@ -79,6 +80,8 @@ export function renderer(root) {
       powerPreference: 'high-performance',
     })
   root.replaceChildren(canvas)
+  const halos = makeHalos(root)
+  const light = bakeStreet()
   let previous = '',
     savedDepth,
     savedPixels,
@@ -115,8 +118,9 @@ export function renderer(root) {
      vec3 base=rgb/255.;
      ground=pos+origin;
      float lit=step(.88,max(max(base.r,base.g),base.b));
-     base*=mix(vec3(.43,.56,.72),vec3(1.),max(lit,1.-world));
-     tint=mix(base,vec3(.14,.206,.279),smoothstep(7.,58.,length(p))*mist*step(pos.y,30.));
+     float bounce=.68+.32*smoothstep(.15,3.6,pos.y);
+     base*=mix(vec3(.46,.64,.86)*bounce,vec3(1.),max(lit,1.-world));
+     tint=mix(base,vec3(.117,.21,.303),smoothstep(5.,52.,length(p))*mist*step(pos.y,30.));
    }`,
       ),
     )
@@ -130,17 +134,13 @@ export function renderer(root) {
    varying mediump vec3 ground;
    uniform mediump float world;
    uniform vec3 eye;
+   uniform sampler2D street;
    void main(){
     vec3 color=tint;
-    if(world>.5 && ground.y<.06){
-      vec2 loc=mod(ground.xz,28.)-14.;
-      vec2 q=loc-vec2(sign(loc.x)*9.9,sign(loc.x)*9.3);
-      float light=max(0.,1.-dot(q,q)*.034)*step(0.,loc.x*loc.y);
-      float dist=length(eye.xz-ground.xz);
-      vec2 uv=ground.xz;
-      float wet=sin(uv.y*21.+sin(uv.x*11.))+sin(uv.x*1.8+uv.y*.67)+sin(uv.y*3.);
-      float stripe=pow(max(0.,1.-abs(q.x)*.35),3.)*smoothstep(-1.,1.8,wet);
-      color+= (vec3(.46,.27,.11)*light*light+vec3(.11,.23,.28)*stripe+vec3(.008*wet))*(1.-smoothstep(10.,36.,dist));
+    if(world>.5 && ground.y<.056){
+      vec4 bounce=texture2D(street,ground.xz/28.);
+      float fade=1.-smoothstep(14.,48.,length(eye.xz-ground.xz));
+      color=mix(color,color*bounce.a+bounce.rgb,fade);
     }
     gl_FragColor=vec4(color,1.);
    }`,
@@ -150,6 +150,22 @@ export function renderer(root) {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
     gl.useProgram(program)
     const loc = (n) => gl.getUniformLocation(program, n)
+    const street = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, street)
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      tileSize,
+      tileSize,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      new Uint8Array(light.buffer),
+    )
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.uniform1i(loc('street'), 0)
     view = loc('view')
     offset = loc('offset')
     gun = loc('mist')
@@ -274,6 +290,20 @@ export function renderer(root) {
       false,
     )
   }
+  draw.halo = (x, y, z, radius, color, strength, visible) => {
+    const dx = x - px,
+      dz = z - pz,
+      dy = y - py
+    const along = s * dx + c * dz,
+      d = S * dy + C * along
+    if (d < 0.4) return
+    const size = min(height * 0.45, (F * radius) / d)
+    const u = width / 2 + (F * (c * dx - s * dz)) / d,
+      v = height / 2 - (F * (C * dy - S * along)) / d
+    if (u < -size || u > width + size || v < -size || v > height + size) return
+    if (visible && !visible(px, pz, x, z, 0, py, y)) return
+    halos.draw(u, v, size, color, strength)
+  }
   let scenery = false
   function background(paint) {
     if (!gl && previous === cameraKey) {
@@ -281,12 +311,14 @@ export function renderer(root) {
       depth.set(savedDepth)
       return
     }
+    halos.clear(width, height)
     scenery = true
     if (gl) gl.uniform1f(gl.getUniformLocation(program, 'world'), 1)
     paint(draw)
     scenery = false
     if (gl) gl.uniform1f(gl.getUniformLocation(program, 'world'), 0)
     if (!gl) {
+      shadeStreet(pixels, depth, light, width, height, F, px, py, pz, c, s, C, S)
       if (!previous) {
         savedDepth = depth.slice()
         savedPixels = pixels.slice()
@@ -410,14 +442,15 @@ export function renderer(root) {
         }
       }
       if (mask || cnt < 3 || (A[1] - A[0]) * (B[2] - B[0]) < (B[1] - B[0]) * (A[2] - A[0])) continue
-      let f = a[i + 1] > 30 ? 0 : min(1, max(0, ((Z[0] + Z[2]) * 0.5 - 7) / 51))
+      let f = a[i + 1] > 30 ? 0 : min(1, max(0, ((Z[0] + Z[2]) * 0.5 - 5) / 47))
       f = f * f * (3 - 2 * f)
       const dark = scenery && max(a[i + 3], a[i + 4], a[i + 5]) < 224
+      const bounce = dark ? min(1, 0.68 + 0.09 * max(0, (a[i + 1] + a[i + 13]) * 0.5)) : 1
       const color =
         0xff000000 |
-        ((a[i + 3] * (1 - f) * (dark ? 0.43 : 1) + 36 * f) | 0) |
-        ((a[i + 4] * (1 - f) * (dark ? 0.56 : 1) + 53 * f) << 8) |
-        ((a[i + 5] * (1 - f) * (dark ? 0.72 : 1) + 71 * f) << 16)
+        ((a[i + 3] * (1 - f) * (dark ? 0.46 * bounce : 1) + 30 * f) | 0) |
+        ((a[i + 4] * (1 - f) * (dark ? 0.64 * bounce : 1) + 54 * f) << 8) |
+        ((a[i + 5] * (1 - f) * (dark ? 0.86 * bounce : 1) + 77 * f) << 16)
       for (let j = 2; j < cnt; j++)
         triangle(A[0], B[0], D[0], A[j - 1], B[j - 1], D[j - 1], A[j], B[j], D[j], color)
     }

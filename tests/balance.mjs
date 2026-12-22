@@ -53,3 +53,17 @@ for (let w = 5; w < 100; w++) {
   }
 }
 console.log('Models, boss schedule, HP, reward odds and medkit distribution OK')
+
+const { bakeStreet, lampX, lampZ, tileSize } = await import('../game/engine/lighting.js')
+const light = bakeStreet()
+assert.equal(light.length, tileSize * tileSize * 4)
+const sample = (x, z) => {
+  const cell = (n) => Math.floor(((n + 14) * tileSize) / 28)
+  const i = (cell(z) * tileSize + cell(x)) * 4
+  return light.slice(i, i + 4)
+}
+const lit = sample(lampX, lampZ)
+assert(lit[0] > lit[2] && lit[0] > sample(0, 0)[0])
+assert(sample(-8.53, 8.51)[3] < sample(0, 0)[3])
+assert(sample(13, 0)[2] > sample(13, 0)[0])
+console.log('Warm lamps, cool asphalt and contact shadows OK')
