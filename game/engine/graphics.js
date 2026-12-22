@@ -1,3 +1,4 @@
+import { quality } from './quality.js'
 import { bakeStreet, makeHalos, shadeStreet, tileSize } from './lighting.js'
 // A mesh holds groups of quad faces. Both rasterizers consume the same vertices.
 const { cos, sin, min, max, floor, ceil } = Math
@@ -204,7 +205,7 @@ export function renderer(root) {
       h = root.clientHeight || innerHeight
     previous = ''
     ratio = w / h
-    const scale = gl ? min(devicePixelRatio, 1600 / w, 1000 / h) : min(1, 680 / w, 420 / h)
+    const scale = quality.scale * (gl ? min(devicePixelRatio, 1600 / w, 1000 / h) : min(1, 680 / w, 420 / h))
     canvas.width = width = floor(w * scale)
     canvas.height = height = floor(h * scale)
     F = height * (ratio > 1 ? 0.77 : 0.63)
@@ -291,6 +292,7 @@ export function renderer(root) {
     )
   }
   draw.halo = (x, y, z, radius, color, strength, visible) => {
+    if (quality.level === 'low') return
     const dx = x - px,
       dz = z - pz,
       dy = y - py

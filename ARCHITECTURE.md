@@ -18,6 +18,7 @@
 | Аптечки, выпадение, подбор | `maps/supply.js`, `engine/damage.js` | `player/pickups.js` |
 | Дома, коллизии, обзор | `maps/city.js` | `enemies/navigation.js` |
 | Модели, позы и туман | `assets/models.js`, `engine/scene.js` | `engine/graphics.js` |
+| Качество графики, FPS и пинг | `engine/quality.js`, `ui/quality.js`, `ui/hud.js` | `engine/graphics.js`, `engine/loop.js` |
 | Фонари, блики, мокрый асфальт | `engine/lighting.js` | `maps/city.js`, `engine/graphics.js` |
 | Скины, радар, интерфейс боя | `ui/skins.js`, `ui/radar.js`, `ui/hud.js` | `app/page.tsx`, `app/globals.css` в корне |
 | Топ-5 и запись результата | `ui/leaderboard.js`, `engine/session.js` | `app/api/scores/route.ts` в корне |

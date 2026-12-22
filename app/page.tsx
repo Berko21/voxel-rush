@@ -24,7 +24,7 @@ export default function Page(){
  </section>
  <footer><button id="help"><I id="keys"/>Управление</button><button id="share"><I id="share"/>Поделиться</button></footer>
  </div>
- <div id="tools"><button id="sound" aria-label="Звук"><I id="sound"/></button><button id="full" aria-label="На весь экран"><I id="expand"/></button></div>
+ <div id="tools"><button id="graphics"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 2H4V1H6V2H15V4H6V5H4V4H1ZM1 7H10V6H12V7H15V9H12V10H10V9H1ZM1 12H6V11H8V12H15V14H8V15H6V14H1Z"/></svg>Графика</button><button id="sound" aria-label="Звук"><I id="sound"/></button><button id="full" aria-label="На весь экран"><I id="expand"/></button></div>
  <div id="screen" hidden/>
  <div id="hud" hidden>
  <div id="evade" hidden/><div id="partner" hidden/><div id="network" hidden/><div id="vignette"/><canvas id="radar" width="192" height="192"/><div id="bossbar"/><div id="alarm" hidden/>

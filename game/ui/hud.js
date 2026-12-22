@@ -19,13 +19,6 @@ export function drawHud(nearest, angle) {
   if (danger) $('evade').textContent = 'Выйди из зоны · ' + max(0.1, danger.time).toFixed(1) + ' с'
   const a = game.ammo[game.slot]
   show('partner', !!game.friend)
-  show('network', !!game.friend)
-  if (game.friend) {
-    const status =
-      (game.room.direct ? 'P2P' : 'Сервер') +
-      (game.room.rtt != null ? ' · ' + Math.round(game.room.rtt) + ' мс' : '')
-    if ($('network').textContent !== status) $('network').textContent = status
-  }
   if (game.friend)
     $('partner').textContent =
       game.p.hp <= 0
@@ -102,4 +95,27 @@ export function drawHud(nearest, angle) {
   $('threat').style.transform = 'rotate(' + angle + 'rad)'
   put('threat', nearest < 12 && cos(angle) < 0.67 ? '<b></b>' : '')
   show('message', game.info > 0 && !game.warning)
+}
+
+export function performanceLabel(fps, room) {
+  const label = fps + ' FPS'
+  if (!room) return label
+  const ping = Number.isFinite(room.rtt) ? Math.round(room.rtt) : '…'
+  return label + (room.direct ? ' · P2P · ' : ' · Сервер · ') + ping + ' мс'
+}
+
+export function updatePerformance(now) {
+  let fps = '…'
+  if (game.fpsStart == null) {
+    show('network', true)
+  } else {
+    game.fpsFrames++
+    const elapsed = now - game.fpsStart
+    if (elapsed < 500) return
+    fps = Math.round((1000 * game.fpsFrames) / elapsed)
+  }
+  game.fpsStart = now
+  game.fpsFrames = 0
+  const status = performanceLabel(fps, game.friend && game.room)
+  if ($('network').textContent !== status) $('network').textContent = status
 }

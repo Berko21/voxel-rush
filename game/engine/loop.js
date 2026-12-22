@@ -13,6 +13,7 @@ import { predict } from '../multiplayer/prediction.js'
 import { asPartner, guest, team } from '../multiplayer/team.js'
 import { localMotion } from '../player/motion.js'
 import { collect } from '../player/pickups.js'
+import { updatePerformance } from '../ui/hud.js'
 import { grenadeTick } from '../weapons/grenades.js'
 import { weaponTick } from '../weapons/guns.js'
 import { updateBullet } from '../weapons/projectiles.js'
@@ -123,6 +124,7 @@ export function frame(now) {
       delta -= step
     }
     paint()
+    updatePerformance(now)
   }
   requestAnimationFrame(frame)
 }

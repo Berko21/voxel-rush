@@ -1,3 +1,4 @@
+import { quality } from './quality.js'
 import {
   allies,
   arms,
@@ -136,7 +137,7 @@ export function paint() {
     game.p.pitch + game.kick * 0.007 + game.shake * sin(game.elapsed * 80) * 0.044,
   )
   game.render.background((d) => city(d, game.p))
-  if (!houses.some((h) => abs(h.x - game.p.x) < h.w && abs(h.z - game.p.z) < h.d))
+  if (quality.level !== 'low' && !houses.some((h) => abs(h.x - game.p.x) < h.w && abs(h.z - game.p.z) < h.d))
     draw(rain, game.p.x, -((game.elapsed * 7) % 3), game.p.z)
   if (game.friend && game.friend.hp > 0) {
     const v = game.friend

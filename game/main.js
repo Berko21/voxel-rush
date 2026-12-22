@@ -10,6 +10,7 @@ import { bindInput } from './player/input.js'
 import { $, close, modal, toast } from './ui/dom.js'
 import { ranks } from './ui/leaderboard.js'
 import { fullscreen, icon, menu } from './ui/menu.js'
+import { graphicsMenu } from './ui/quality.js'
 import { choose, showSkins } from './ui/skins.js'
 
 $('nick').value = get('nick', '')
@@ -30,6 +31,7 @@ for (let i = 0; i < 34; i++) {
 }
 $('sound').classList.toggle('mute', !game.sound)
 $('sound').onclick = toggleSound
+$('graphics').onclick = graphicsMenu
 $('full').onclick = fullscreen
 $('share').onclick = async () => {
   const url = location.origin + '/'

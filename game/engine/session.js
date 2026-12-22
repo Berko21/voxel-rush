@@ -10,6 +10,7 @@ import { guest } from '../multiplayer/team.js'
 import { release } from '../player/input.js'
 import { $, hide, modal, note, show } from '../ui/dom.js'
 import { api, ranks } from '../ui/leaderboard.js'
+import { bindQuality, picker } from '../ui/quality.js'
 import { fullscreen, identify, menu } from '../ui/menu.js'
 
 export const clock = (t) =>
@@ -89,9 +90,12 @@ export function pause() {
       game.p.damage.toFixed(2) +
       '</p><button class="orange" id="resume">Продолжить</button><div class="two"><button id="pauseSound">' +
       (game.sound ? 'Звук включён' : 'Звук выключен') +
-      '</button><button id="pauseFull">На весь экран</button></div><button id="exit">В меню без сохранения</button>',
+      '</button><button id="pauseFull">На весь экран</button></div>' +
+      '<p class="sub">Качество графики</p>' + picker +
+      '<button id="exit">В меню без сохранения</button>',
     resume,
   )
+  bindQuality()
   $('resume').onclick = resume
   $('exit').onclick = menu
   $('pauseSound').onclick = toggleSound
@@ -108,6 +112,7 @@ export function resume() {
   show('hud', true)
   game.mode = 'play'
   game.last = performance.now()
+  game.fpsStart = null
   lock()
 }
 export function start() {
