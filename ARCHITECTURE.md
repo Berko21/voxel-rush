@@ -18,6 +18,7 @@
 | Аптечки, выпадение, подбор | `maps/supply.js`, `engine/damage.js` | `player/pickups.js` |
 | Дома, коллизии, обзор | `maps/city.js` | `enemies/navigation.js` |
 | АК-47 и M4 от первого лица, GLB | `assets/viewmodel.js`, `engine/glb.js` | `tools/blender/README.md` и `tests/viewmodel.mjs` в корне |
+| Модели и движения обычных врагов | `assets/npcs.js`, `engine/glb.js` | `tools/blender/npcs.py`, `tests/npcs.mjs` в корне |
 | Модели, позы и туман | `assets/models.js`, `engine/scene.js` | `engine/graphics.js` |
 | Качество графики, FPS и пинг | `engine/quality.js`, `ui/quality.js`, `ui/hud.js` | `engine/graphics.js`, `engine/loop.js` |
 | Фонари, блики, мокрый асфальт | `engine/lighting.js` | `maps/city.js`, `engine/graphics.js` |

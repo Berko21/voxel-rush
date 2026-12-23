@@ -1,3 +1,4 @@
+import { drawNPC } from '../assets/npcs.js'
 import { quality } from './quality.js'
 import {
   allies,
@@ -41,6 +42,20 @@ export function drawActor(draw, e, u) {
     arm = t === 3 ? 0.881 : t === 4 ? 0.54 : t === 6 ? 0.93 : 0.631
   if (e.state !== 'walk' && e.state !== 'recover') u = e.aim
   draw(shadow, e.x, 0.07, e.z, u, k)
+  if (e.state === 'aim' || e.state === 'jetWarn' || e.state === 'jet') {
+    draw(line, e.x, 0, e.z, u, max(0.3, hypot(e.tx - e.x, e.tz - e.z)), false, 0, 1)
+    draw(
+      telegraph,
+      e.x + sin(u) * 1.34,
+      1.15,
+      e.z + cos(u) * 1.34,
+      game.elapsed * 8,
+      0.96 + 0.46 * sin(game.elapsed * 25),
+    )
+  }
+  if (e.state === 'swing' && t === 4) draw(sector, e.x, 0, e.z, u, sweep, false, 0, 1)
+  if (e.state === 'leap') draw(target, e.tx, 0, e.tz, u, landing, false, 0, 1)
+  if (t < 3 && drawNPC(draw, e, u, k, game.elapsed)) return
   if (t !== 1) {
     let stride = e.state === 'walk' ? sin(game.elapsed * 10 + e.phase) * 0.16 * k : 0
     for (let f of [-1, 1])
@@ -55,19 +70,6 @@ export function drawActor(draw, e, u) {
   } else
     for (let f of [-1, 1])
       draw(rotor, e.x + f * 0.99 * cos(u), e.y + 0.44, e.z - f * 0.99 * sin(u), game.elapsed * 25)
-  if (e.state === 'aim' || e.state === 'jetWarn' || e.state === 'jet') {
-    draw(line, e.x, 0, e.z, u, max(0.3, hypot(e.tx - e.x, e.tz - e.z)), false, 0, 1)
-    draw(
-      telegraph,
-      e.x + sin(u) * 1.34,
-      1.15,
-      e.z + cos(u) * 1.34,
-      game.elapsed * 8,
-      0.96 + 0.46 * sin(game.elapsed * 25),
-    )
-  }
-  if (e.state === 'swing' && t === 4) draw(sector, e.x, 0, e.z, u, sweep, false, 0, 1)
-  if (e.state === 'leap') draw(target, e.tx, 0, e.tz, u, landing, false, 0, 1)
   if (t < 3) {
     draw(bots[t], e.x, e.y + max(0, e.blink), e.z, u, k)
     return

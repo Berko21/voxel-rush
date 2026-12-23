@@ -65,6 +65,13 @@ const ctx = {
 client.document.createElement = () => ({ style: {}, getContext: (name) => name === '2d' ? ctx : null })
 const root = { clientWidth: 640, clientHeight: 360, style: {}, replaceChildren() {}, append() {} }
 const render = client.get('engine/graphics').renderer(root)
+render.begin(0, 0, 0, 0, 0)
+assert(render.draw.inView(0, 0, 5, 1.75))
+assert(render.draw.inView(0, 0, -1, 1.75))
+assert(!render.draw.inView(0, 0, -5, 1.75))
+assert(!render.draw.inView(30, 0, 5, 1.75))
+render.begin(0, 0, 0, Math.PI / 2, 0)
+assert(render.draw.inView(5, 0, 0, 1.75))
 for (const slot of [0, 1]) {
   for (const kick of [0, 1]) {
     render.begin(0, 0, 0, 0, 0)

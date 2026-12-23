@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const [asset, ...args] = process.argv.slice(2)
-if (!['ash', 'frost'].includes(asset)) throw Error('Expected ash or frost')
+if (!['ash', 'frost', 'npcs'].includes(asset)) throw Error('Expected ash, frost or npcs')
 const script = fileURLToPath(new URL('../tools/blender/' + asset + '.py', import.meta.url))
 const result = spawnSync(process.env.BLENDER_BIN || 'blender', [
   '--background', '--factory-startup', '--python-exit-code', '1', '--python', script, '--', ...args,

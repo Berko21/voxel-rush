@@ -293,6 +293,16 @@ export function renderer(root) {
       false,
     )
   }
+  // Reject a whole articulated model before visiting its triangles on the CPU.
+  draw.inView = (x, y, z, radius) => {
+    const dx = x - px, dy = y - py, dz = z - pz
+    const along = s * dx + c * dz
+    const d = S * dy + C * along
+    if (d < -radius) return false
+    const limit = (d + radius) / (2 * F)
+    return Math.abs(c * dx - s * dz) <= width * limit + radius &&
+      Math.abs(C * dy - S * along) <= height * limit + radius
+  }
   draw.halo = (x, y, z, radius, color, strength, visible) => {
     if (quality.level === 'low') return
     const dx = x - px,

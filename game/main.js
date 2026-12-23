@@ -1,3 +1,4 @@
+import { preloadNPCs } from './assets/npcs.js'
 import { preloadRifles } from './assets/viewmodel.js'
 import { guns } from './balance/weapons.js'
 import { play, toggleSound } from './engine/audio.js'
@@ -105,7 +106,10 @@ $('nick').onkeydown = (e) => {
   if (e.key === 'Enter') start()
 }
 bindInput()
-if (typeof fetch === 'function') void preloadRifles()
+if (typeof fetch === 'function') {
+  preloadRifles()
+  preloadNPCs()
+}
 requestAnimationFrame(frame)
 choose(game.skinIndex)
 $('duo').onclick = () => showSkins()
