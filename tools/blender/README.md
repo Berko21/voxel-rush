@@ -37,3 +37,11 @@ npm run model:ash -- --studio
 Сохраняй имена и точки вращения десяти частей модели. Это Body, Head и парные Leg, Upper, Fore, Fist с суффиксами L и R. В исходной позе сегменты рук направлены вниз. Положение глыбы задаёт `game/engine/scene.js`, а `game/assets/ernarius.js` подводит к ней обе руки. Правила атаки остаются в `game/bosses/ernarius.js`.
 
 `node --experimental-vm-modules tests/ernarius.mjs` проверяет хват на разных стадиях подъёма, разметку атак и отрисовку со встроенной моделью до загрузки GLB.
+
+## Кириллица
+
+`npm run model:kirillitsa` собирает `public/models/kirillitsa.glb` из `tools/blender/kirillitsa.py`. Функция `portrait` задаёт геометрию лица и прядей. Фотографии для сборки не нужны. Флаг `-- --studio` добавляет сцену `work/Kirillitsa.blend`, портрет `work/Kirillitsa-Face.png` и общий вид `work/Kirillitsa.png`.
+
+У модели 11 частей. Точка вращения Pipe находится в центре хвата, сопло направлено вдоль локальной оси +Y Blender. За положение рук отвечает `game/assets/kirillitsa.js`. Сектор удара и линия прицеливания остаются в `game/engine/scene.js`. При выстреле по прыгающему игроку последнее необязательное поле пакета врага задаёт высоту цели. Без этого поля используется высота 1.
+
+`node --experimental-vm-modules tests/kirillitsa.mjs` проверяет встроенную замену, замах, предупреждения и наклон трубы у обоих игроков.

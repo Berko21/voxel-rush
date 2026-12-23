@@ -231,6 +231,8 @@ export function packScene(enemies, bullets, bombs, particles, stains) {
       e.tz == null ? null : round(e.tz),
       Math.ceil(e.hp),
       e.max,
+      // Append height only when the water jet targets a player above ground.
+      ...((e.state === 'jetWarn' || e.state === 'jet') && e.ty > 1 ? [round(e.ty)] : []),
     ]),
     shots: bullets.map((b) =>
       b.stone
@@ -263,7 +265,7 @@ export function packScene(enemies, bullets, bombs, particles, stains) {
 export function unpackScene(s) {
   return {
     enemies: s.units.map(
-      ([id, type, x, y, z, state, time, aim, swing, blink, phase, cycle, tx, tz, hp, max]) => ({
+      ([id, type, x, y, z, state, time, aim, swing, blink, phase, cycle, tx, tz, hp, max, ty]) => ({
         id,
         type,
         x,
@@ -277,6 +279,7 @@ export function unpackScene(s) {
         phase,
         cycle,
         tx,
+        ty,
         tz,
         hp,
         max,

@@ -1,4 +1,5 @@
 import { poseErnarius } from './ernarius.js'
+import { poseKirillitsa } from './kirillitsa.js'
 import { decodeActor } from '../engine/glb.js'
 
 const definitions = [
@@ -6,6 +7,7 @@ const definitions = [
   ['drone', ['Body', 'FanL', 'FanR']],
   ['shooter', ['Body', 'LegL', 'LegR', 'Weapon']],
   ['ernarius', ['Body', 'Head', 'LegL', 'LegR', 'UpperL', 'UpperR', 'ForeL', 'ForeR', 'FistL', 'FistR']],
+  ['kirillitsa', ['Body', 'Head', 'LegL', 'LegR', 'UpperL', 'UpperR', 'ForeL', 'ForeR', 'HandL', 'HandR', 'Pipe']],
 ]
 const actors = []
 
@@ -15,7 +17,7 @@ export async function loadNPC(type, request = fetch) {
     const response = await request('/models/' + name + '.glb')
     if (!response.ok) return false
     const decoded = decodeActor(await response.arrayBuffer(), name, parts)
-    actors[type] = type === 3 ? Object.fromEntries(decoded.map(p => [p.part, p])) : decoded
+    actors[type] = type >= 3 ? Object.fromEntries(decoded.map(p => [p.part, p])) : decoded
     return true
   } catch (error) {
     console.warn('Using built-in ' + name, error)
@@ -33,6 +35,11 @@ export function drawNPC(draw, e, yaw, scale, elapsed, stone) {
   if (!parts) return false
   if (e.type === 3) {
     poseErnarius(draw, parts, e, yaw, scale, elapsed, stone)
+    return true
+  }
+  if (e.type === 4) {
+    if (!draw.inView || draw.inView(e.x,e.y+scale*1.32,e.z,scale*3.1))
+      poseKirillitsa(draw, parts, e, yaw, scale, elapsed)
     return true
   }
   // Include reaching arms, both rotors and the barrel. Warnings are drawn separately.
