@@ -1,3 +1,4 @@
+import { poseChinazavr } from './chinazavr.js'
 import { poseErnarius } from './ernarius.js'
 import { poseKirillitsa } from './kirillitsa.js'
 import { decodeActor } from '../engine/glb.js'
@@ -8,6 +9,7 @@ const definitions = [
   ['shooter', ['Body', 'LegL', 'LegR', 'Weapon']],
   ['ernarius', ['Body', 'Head', 'LegL', 'LegR', 'UpperL', 'UpperR', 'ForeL', 'ForeR', 'FistL', 'FistR']],
   ['kirillitsa', ['Body', 'Head', 'LegL', 'LegR', 'UpperL', 'UpperR', 'ForeL', 'ForeR', 'HandL', 'HandR', 'Pipe']],
+  ['chinazavr', ['Body', 'Head', 'ThighL', 'ThighR', 'BootL', 'BootR', 'ArmL', 'ArmR', 'GloveL', 'GloveR']],
 ]
 const actors = []
 
@@ -40,6 +42,11 @@ export function drawNPC(draw, e, yaw, scale, elapsed, stone) {
   if (e.type === 4) {
     if (!draw.inView || draw.inView(e.x,e.y+scale*1.32,e.z,scale*3.1))
       poseKirillitsa(draw, parts, e, yaw, scale, elapsed)
+    return true
+  }
+  if (e.type === 5) {
+    if (!draw.inView || draw.inView(e.x, e.y+scale*1.32, e.z, 1.85*scale))
+      poseChinazavr(draw, parts, e, yaw, scale, elapsed)
     return true
   }
   // Include reaching arms, both rotors and the barrel. Warnings are drawn separately.

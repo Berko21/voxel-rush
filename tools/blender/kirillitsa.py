@@ -1,14 +1,15 @@
 """Kirillitsa, local +Y forward, +Z up. The head is replaceable independently."""
 import sys
 from pathlib import Path
-from math import cos, sin, pi, exp
+from math import cos, sin, pi
 import bpy
 from mathutils import Matrix, Vector
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from parts import (ROOT, WORK, scene, material, palette, finish, block, rod, tube,
-                   loft, brass, ink, steel, edge, rail, pewter, rubber, glow, verts, faces, colors)
+from parts import (ROOT, scene, material, finish, block, rod, tube,
+                   loft, brass, ink, steel, edge, rail, pewter, rubber, glow)
+from boss_studio import face_surface, studio_shots
 
 blue = material('Indigo denim',0x304d80)
 light = material('Faded cotton',0x5378a5)
@@ -108,49 +109,14 @@ def portrait():
         (2.383,.313,.314,-.291),(2.492,.29,.272,-.26),(2.578,.2,.203,-.201),
         (2.641,.062,.061,-.06)]
 
-    def section(z):
-        for a,b in zip(levels,levels[1:]):
-            if z<=b[0]:
-                f=max(0,(z-a[0])/(b[0]-a[0]))
-                return [i+(j-i)*f for i,j in zip(a[1:],b[1:])]
-        return levels[-1][1:]
-
-    def face(x,z):
-        w,front,back=section(z)
-        t=abs(x)
-        a=min(t/w,1)
-        def g(u,v,dx,dz):
-            return exp(-((t-u)/dx)**2-((z-v)/dz)**2)
-        relief = (.096*g(0,2.113,.047,.13)+.105*g(0,2.022,.054,.05)
+    def relief(g):
+        return (.096*g(0,2.113,.047,.13)+.105*g(0,2.022,.054,.05)
                   +.05*g(.054,2.018,.026,.026)-.011*g(.035,2.005,.013,.011)
                   +.016*g(.104,2.26,.117,.038)-.028*g(.139,2.192,.086,.044)
                   +.026*g(.196,2.112,.081,.061)-.009*g(.207,2.0,.067,.069)
                   +.017*g(0,1.924,.127,.053)+.013*g(0,1.798,.092,.039)
                   -.008*g(0,1.856,.067,.024))
-        return (front+back)/2+(front-back)/2*(1-a**2.44)**(1/2.44)+(1-a**4)*relief
-
-    def ribbon(rows,mat,d=.005):
-        k=len(verts)
-        for x,low,high in rows:
-            for z in (low,high):
-                verts.append((x,face(x,z)+d,z))
-        for i in range(len(rows)-1):
-            j=k+i*2
-            q=(j,j+1,j+3,j+2)
-            faces.append(q if rows[1][0]>rows[0][0] else q[::-1])
-            colors.append(mat)
-
-    rows=[]
-    for z in [1.737,1.756,1.775,1.794,1.821,1.85,1.873,1.894,1.91,1.924,1.939,
-              1.961,1.982,1.997,2.009,2.021,2.035,2.054,2.075,2.099,2.123,
-              2.148,2.168,2.19,2.213,2.236,2.256,2.279,2.308,2.36,2.415,2.49,2.58,2.641]:
-        w,front,back=section(z)
-        xs=[0,.05,.105,.155,.213,.267,.327,.398,.468,.533,.601,.675,.75,.821,.898,.963,1]
-        row=[(a*w,face(a*w,z),z) for a in xs[:0:-1]+[-a for a in xs]]
-        row += [(w*cos(pi+pi*i/12),(front+back)/2+(front-back)*.5*sin(pi+pi*i/12),z)
-                for i in range(1,12)]
-        rows.append(row)
-    loft(rows,skin)
+    section,face,ribbon=face_surface(levels,relief,skin)
     for s in (-1,1):
         def strip(points,m,d=.006):
             ribbon([(s*x,z-h,z+h) for x,z,h in points],m,d)
@@ -321,52 +287,9 @@ def studio(draft):
     parts['Pipe'].location = parts['HandR'].location
     parts['Pipe'].rotation_euler = (.58,0,-.69)
     parts['HandR'].rotation_euler = parts['Pipe'].rotation_euler
-    scene.render.engine = 'CYCLES'
-    scene.cycles.samples = 4 if draft else 28
-    scene.cycles.use_denoising = False
-    scene.world = bpy.data.worlds.new('Dusk')
-    scene.world.color = (.17,.205,.32)
-    scene.view_settings.view_transform = 'AgX'
-    scene.view_settings.look = 'AgX - Medium High Contrast'
-
-    def aim(obj,t):
-        obj.rotation_euler = (Vector(t)-obj.location).to_track_quat('-Z','Y').to_euler()
-
-    for pos,energy,color,size in [((2.2,3.6,4.4),355,(1,.85,.69),3),
-                                  ((-2.6,2.4,2.91),135,(.63,.77,1),3),
-                                  ((1.95,-1.85,3),480,(1,.36,.12),2),
-                                  ((-2,-1.7,3.7),510,(.25,.66,1),1.75)]:
-        bpy.ops.object.light_add(type='AREA',location=pos)
-        lamp=bpy.context.object
-        lamp.data.energy, lamp.data.shape, lamp.data.size=energy,'DISK',size
-        lamp.data.color=color
-        aim(lamp,(0,0,1.68))
-    bpy.ops.mesh.primitive_plane_add(size=130,location=(0,0,-.001))
-    bpy.context.object.data.materials.append(palette[material('Slate',0x192331,.29,.46)])
-    bpy.ops.mesh.primitive_plane_add(size=50,location=(0,-7,7),rotation=(pi/2,0,0))
-    bpy.context.object.data.materials.append(palette[material('Backdrop',0x142034)])
-    bpy.ops.object.camera_add()
-    camera=scene.camera=bpy.context.object
-
-    def shot(name,pos,target,lens,w,h):
-        camera.location=pos
-        camera.data.lens=lens
-        aim(camera,target)
-        scene.render.resolution_x=w
-        scene.render.resolution_y=h
-        scene.render.resolution_percentage=49 if draft else 100
-        if not draft and name=='Kirillitsa':
-            bpy.ops.object.select_all(action='DESELECT')
-            for area in bpy.context.screen.areas:
-                if area.type=='VIEW_3D':
-                    area.spaces.active.region_3d.view_perspective='CAMERA'
-                    area.spaces.active.shading.color_type='MATERIAL'
-            scene.render.filepath='//Kirillitsa.png'
-            bpy.ops.wm.save_as_mainfile(filepath=str(WORK/'Kirillitsa.blend'),compress=True)
-        scene.render.filepath=str(WORK/(name+('-draft' if draft else '')+'.png'))
-        bpy.ops.render.render(write_still=True)
-    shot('Kirillitsa-Face',(-.67,2.67,2.13),(0,.034,2.15),73,1210,1180)
-    shot('Kirillitsa',(-1.76,6.63,2.69),(.49,.28,1.322),65,1440,1300)
+    studio_shots('Kirillitsa', draft,
+                 ((-.67,2.67,2.13),(0,.034,2.15),73,1210,1180),
+                 ((-1.76,6.63,2.69),(.49,.28,1.322),65,1440,1300))
 
 
 if '--draft' in sys.argv or '--studio' in sys.argv:
