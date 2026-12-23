@@ -1,9 +1,11 @@
+import { poseErnarius } from './ernarius.js'
 import { decodeActor } from '../engine/glb.js'
 
 const definitions = [
   ['runner', ['Body', 'LegL', 'LegR', 'ArmL', 'ArmR']],
   ['drone', ['Body', 'FanL', 'FanR']],
   ['shooter', ['Body', 'LegL', 'LegR', 'Weapon']],
+  ['ernarius', ['Body', 'Head', 'LegL', 'LegR', 'UpperL', 'UpperR', 'ForeL', 'ForeR', 'FistL', 'FistR']],
 ]
 const actors = []
 
@@ -12,7 +14,8 @@ export async function loadNPC(type, request = fetch) {
   try {
     const response = await request('/models/' + name + '.glb')
     if (!response.ok) return false
-    actors[type] = decodeActor(await response.arrayBuffer(), name, parts)
+    const decoded = decodeActor(await response.arrayBuffer(), name, parts)
+    actors[type] = type === 3 ? Object.fromEntries(decoded.map(p => [p.part, p])) : decoded
     return true
   } catch (error) {
     console.warn('Using built-in ' + name, error)
@@ -25,9 +28,13 @@ export function preloadNPCs() {
 }
 
 // Pose only local meshes. Simulation, target locking and the warning line stay independent.
-export function drawNPC(draw, e, yaw, scale, elapsed) {
+export function drawNPC(draw, e, yaw, scale, elapsed, stone) {
   const parts = actors[e.type]
   if (!parts) return false
+  if (e.type === 3) {
+    poseErnarius(draw, parts, e, yaw, scale, elapsed, stone)
+    return true
+  }
   // Include reaching arms, both rotors and the barrel. Warnings are drawn separately.
   const center = e.y + (e.type === 1 ? 0 : scale)
   if (draw.inView && !draw.inView(e.x, center, e.z, 1.75 * scale)) return true

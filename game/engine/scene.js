@@ -55,7 +55,16 @@ export function drawActor(draw, e, u) {
   }
   if (e.state === 'swing' && t === 4) draw(sector, e.x, 0, e.z, u, sweep, false, 0, 1)
   if (e.state === 'leap') draw(target, e.tx, 0, e.tz, u, landing, false, 0, 1)
-  if (t < 3 && drawNPC(draw, e, u, k, game.elapsed)) return
+  const lifting = e.state === 'lift'
+  const lift = lifting ? clamp((1.35 - e.time) / 0.88, 0, 1) : 0
+  const stoneY = 0.5 + 3.49 * lift, stoneZ = 1.54 - 0.38 * lift
+  if (lifting) {
+    draw(rock, e.x + sin(u) * stoneZ, stoneY, e.z + cos(u) * stoneZ, u)
+    draw(target, e.tx, 0, e.tz, u, blast, false, 0, 1)
+  }
+  if (e.state === 'dashWarn') draw(stripe, e.x, 0, e.z, e.aim, 11.3, false, 0, 1)
+  const stone = lifting ? { y: stoneY, z: stoneZ, lift } : null
+  if (t <= 3 && drawNPC(draw, e, u, k, game.elapsed, stone)) return
   if (t !== 1) {
     let stride = e.state === 'walk' ? sin(game.elapsed * 10 + e.phase) * 0.16 * k : 0
     for (let f of [-1, 1])
@@ -74,15 +83,7 @@ export function drawActor(draw, e, u) {
     draw(bots[t], e.x, e.y + max(0, e.blink), e.z, u, k)
     return
   }
-  const lifting = e.state === 'lift',
-    lift = clamp((1.35 - e.time) / 0.88, 0, 1)
-  const stoneY = 0.5 + 3.49 * lift,
-    stoneZ = 1.54 - 0.38 * lift
   draw(champions[t - 3], e.x, e.y + max(0, e.blink), e.z, u, k, false, lifting ? -0.34 * (1 - lift) : 0)
-  if (lifting) {
-    draw(rock, e.x + sin(u) * stoneZ, stoneY, e.z + cos(u) * stoneZ, u)
-    draw(target, e.tx, 0, e.tz, u, blast, false, 0, 1)
-  }
   for (let f of [-1, 1]) {
     const punch = f === 1 && e.swing > 0 ? sin((e.swing / 0.31) * PI) : 0
     let ahead = 0.12 + punch * 0.77 + (e.state === 'dash' ? 0.4 : 0)
@@ -126,7 +127,6 @@ export function drawActor(draw, e, u) {
       )
     }
   }
-  if (e.state === 'dashWarn') draw(stripe, e.x, 0, e.z, e.aim, 11.3, false, 0, 1)
   if (e.state === 'jump' && e.cycle === 2) draw(safeZone, e.x, 0, e.z, e.aim)
 }
 export function paint() {

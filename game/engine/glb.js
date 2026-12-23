@@ -92,7 +92,7 @@ function readParts(bytes, articulated) {
   return groups
 }
 
-const lights = new Set(['Phosphor', 'Scanner', 'Infrared', 'Hot', 'Sulphur'])
+const lights = new Set(['Phosphor', 'Scanner', 'Infrared', 'Hot', 'Sulphur', 'Embers'])
 
 function bake({ parts, count }, tint, actor) {
   check(count > 0)
@@ -126,6 +126,6 @@ export function decodeActor(bytes, name, parts) {
     const group = groups.get(name + '.' + part)
     check(group)
     const [x, y, z] = group.pivot
-    return { part, x, y, z: -z, mesh: bake(group, null, true) }
+    return { part, x, y, z: -z, mesh: { ...bake(group, null, true), part } }
   })
 }
