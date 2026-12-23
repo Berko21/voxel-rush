@@ -32,6 +32,7 @@
 | Фонари, блики, мокрый асфальт | `engine/lighting.js` | `maps/city.js`, `engine/graphics.js` |
 | Скины, радар, интерфейс боя | `ui/skins.js`, `ui/radar.js`, `ui/hud.js` | `app/page.tsx`, `app/globals.css` в корне |
 | Автономная сборка и сервер домашней сети | `scripts/portable/build.mjs`, `scripts/portable/lan.mjs` в корне | `tests/portable.mjs`, `tests/lan.mjs` в корне |
+| Проверки сборки и Chromium | `.github/workflows/check.yml` в корне | `tests/browser.mjs`, `package.json` в корне |
 | Топ-5 и запись результата | `ui/leaderboard.js`, `engine/session.js` | `app/api/scores/route.ts` в корне |
 
 ## Жизненный цикл
