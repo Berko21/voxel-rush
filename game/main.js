@@ -1,4 +1,4 @@
-import { loadViewModel } from './assets/viewmodel.js'
+import { preloadRifles } from './assets/viewmodel.js'
 import { guns } from './balance/weapons.js'
 import { play, toggleSound } from './engine/audio.js'
 import { frame } from './engine/loop.js'
@@ -105,7 +105,7 @@ $('nick').onkeydown = (e) => {
   if (e.key === 'Enter') start()
 }
 bindInput()
-if (typeof fetch === 'function') void loadViewModel()
+if (typeof fetch === 'function') void preloadRifles()
 requestAnimationFrame(frame)
 choose(game.skinIndex)
 $('duo').onclick = () => showSkins()

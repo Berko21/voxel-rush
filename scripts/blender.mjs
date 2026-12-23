@@ -1,9 +1,11 @@
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
-const script = fileURLToPath(new URL('../tools/blender/ash.py', import.meta.url))
+const [asset, ...args] = process.argv.slice(2)
+if (!['ash', 'frost'].includes(asset)) throw Error('Expected ash or frost')
+const script = fileURLToPath(new URL('../tools/blender/' + asset + '.py', import.meta.url))
 const result = spawnSync(process.env.BLENDER_BIN || 'blender', [
-  '--background', '--factory-startup', '--python-exit-code', '1', '--python', script, '--', ...process.argv.slice(2),
+  '--background', '--factory-startup', '--python-exit-code', '1', '--python', script, '--', ...args,
 ], { stdio: 'inherit' })
 if (result.error) {
   console.error('Set BLENDER_BIN to the Blender executable.', result.error.message)
