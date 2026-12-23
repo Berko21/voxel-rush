@@ -473,6 +473,9 @@ export function renderer(root) {
   }
   return {
     background,
+    invalidateBackground() {
+      previous = ''
+    },
     draw,
     begin,
     resize,

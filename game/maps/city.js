@@ -1,3 +1,4 @@
+import { drawBlock21 } from '../assets/block21.js'
 import { lampX, lampZ } from '../engine/lighting.js'
 import { model, shade } from '../engine/graphics.js'
 const { abs, cos, sin, max, hypot, floor, ceil } = Math
@@ -84,6 +85,74 @@ function lot(x, z, id) {
     accent = neon[id % 4],
     word = signs[(id + floor(id / 6) * 3) % signs.length]
   if (!park) houses.push({ x, z, w, d, id })
+  let fallback
+  function buildHouse(b) {
+    for (let axis = 0; axis < 2; axis++)
+      for (let s of [-1, 1]) {
+        const half = axis ? d : w,
+          out = axis ? w : d
+        const wall = (a, y, l, u, h, t, c, style = 0) =>
+          axis ? b(s * (out + l), y, a, t, h, u, c, style) : b(a, y, s * (out + l), u, h, t, c, style)
+        for (const k of [-1, 1]) {
+          let span = half - 2.35,
+            at = k * (half + 2.35) * 0.5
+          if (axis) solid(x + s * out, z + at, 0.55, span)
+          else solid(x + at, z + s * out, span, 0.55)
+          wall(at, 2.75, 0, span, 5.5, 0.55, col)
+          wall(at, 0.43, 0, span, 0.78, 0.62, 0x483e52)
+          wall(at, 2.54, 0, span - 0.88, 2.66, 0.61, 0x252940)
+          wall(at, 2.54, 0, span - 1.14, 2.36, 0.64, id % 3 ? 0x3a536d : 0x76495e)
+          wall(at, 2.5, 0, 0.13, 2.55, 0.68, 0x1e2c3d)
+          wall(at, 3.44, 0, span - 1.09, 0.13, 0.68, 0xa78984)
+          wall(k * 2.42, 2.42, 0, 0.24, 4.8, 0.81, 0x24243e)
+          wall(k * 2.42, 4.2, 0, 0.14, 1.12, 0.84, accent, 1)
+          wall(at, 1.13, 0, span - 0.6, 0.18, 0.89, 0xc9ad95)
+        }
+        wall(0, 5.15, 0, 4.78, 0.7, 0.56, col)
+        wall(0, 5.53, 0, half * 2 + 0.75, 0.38, 1.04, 0x332f46)
+        wall(0, 5.79, 0, half * 2 + 0.82, 0.12, 0.89, accent, 1)
+        wall(0, 4.93, 0.75, 5.4, 0.23, 1.32, 0x313049)
+        wall(0, 4.97, 1.41, 5.42, 0.17, 0.065, accent, 1)
+        wall(0, 4.89, -0.34, 3.15, 0.18, 0.05, 0x6fffd6, 1)
+        if (!axis) {
+          wall(0, 6.89, 0.59, word.length * 1.14 + 0.61, 1.94, 0.4, 0x27263d)
+          for (let j = 0; j < word.length; j++) {
+            const bits = letters[word[j]]
+            for (let k = 0; k < 15; k++)
+              if (bits[k] === '1')
+                wall(
+                  -s * ((j - word.length / 2) * 4 + (k % 3) + 0.98) * 0.28,
+                  7.45 - floor(k / 3) * 0.28,
+                  0.83,
+                  0.284,
+                  0.282,
+                  0.12,
+                  accent,
+                  1,
+                )
+          }
+        }
+        for (let j = 0; j < floors; j++) {
+          let h = 7.7 + j * 3.65
+          wall(0, h, 0, 2 * half + 0.42, 3.69, 0.42, shade(col, 0.89))
+          for (let i = -2; i <= 2; i++) {
+            const a = i * 2.35
+            wall(a, h, 0.23, 1.69, 2.14, 0.17, 0x282940)
+            wall(a, h, 0.34, 1.4, 1.84, 0.08, rng() < 0.36 ? 0xffb359 : 0x20354e, 1)
+            wall(a, h, 0.4, 0.09, 1.91, 0.06, 0x302942)
+            wall(a, h - 0.99, 0.38, 1.88, 0.18, 0.49, 0xecd2a3)
+          }
+        }
+      }
+    b(0, 5.7, 0, 2 * w, 0.32, 2 * d, 0x46384c)
+    b(0, 5.49, 0, 4, 0.09, 0.38, 0xffdfae, 1)
+    const high = 5.92 + floors * 3.65
+    b(0, high, 0, w * 2 + 1, 0.6, d * 2 + 1, 0x393346)
+    b(0, high + 0.42, 0, w * 2 + 0.6, 0.28, d * 2 + 0.6, 0xd6ae90)
+    b(-2, high + 1.3, 1, 4, 2, 3, 0x696279)
+    b(-2, high + 3, 1, 0.18, 5, 0.18, 0x3b3244)
+    b(-2, high + 5.5, 1, 0.36, 0.36, 0.36, 0xff3451, 1)
+  }
   const mesh = model((b) => {
     const rect = (x, z, w, d, c, y = 0.018) => b(x, y - 0.005, z, w, 0.01, d, c, 2)
     function tree(a, c) {
@@ -137,71 +206,10 @@ function lot(x, z, id) {
       rect(0, 0, 2 * w, 2 * d, 0x5d5260, 0.038)
       rect(0, 0, 4.45, 2 * d, 0x897b77, 0.04)
       rect(0, 0, 2 * w, 4.45, 0x897b77, 0.041)
-      for (let axis = 0; axis < 2; axis++)
-        for (let s of [-1, 1]) {
-          const half = axis ? d : w,
-            out = axis ? w : d
-          const wall = (a, y, l, u, h, t, c, style = 0) =>
-            axis ? b(s * (out + l), y, a, t, h, u, c, style) : b(a, y, s * (out + l), u, h, t, c, style)
-          for (const k of [-1, 1]) {
-            let span = half - 2.35,
-              at = k * (half + 2.35) * 0.5
-            if (axis) solid(x + s * out, z + at, 0.55, span)
-            else solid(x + at, z + s * out, span, 0.55)
-            wall(at, 2.75, 0, span, 5.5, 0.55, col)
-            wall(at, 0.43, 0, span, 0.78, 0.62, 0x483e52)
-            wall(at, 2.54, 0, span - 0.88, 2.66, 0.61, 0x252940)
-            wall(at, 2.54, 0, span - 1.14, 2.36, 0.64, id % 3 ? 0x3a536d : 0x76495e)
-            wall(at, 2.5, 0, 0.13, 2.55, 0.68, 0x1e2c3d)
-            wall(at, 3.44, 0, span - 1.09, 0.13, 0.68, 0xa78984)
-            wall(k * 2.42, 2.42, 0, 0.24, 4.8, 0.81, 0x24243e)
-            wall(k * 2.42, 4.2, 0, 0.14, 1.12, 0.84, accent, 1)
-            wall(at, 1.13, 0, span - 0.6, 0.18, 0.89, 0xc9ad95)
-          }
-          wall(0, 5.15, 0, 4.78, 0.7, 0.56, col)
-          wall(0, 5.53, 0, half * 2 + 0.75, 0.38, 1.04, 0x332f46)
-          wall(0, 5.79, 0, half * 2 + 0.82, 0.12, 0.89, accent, 1)
-          wall(0, 4.93, 0.75, 5.4, 0.23, 1.32, 0x313049)
-          wall(0, 4.97, 1.41, 5.42, 0.17, 0.065, accent, 1)
-          wall(0, 4.89, -0.34, 3.15, 0.18, 0.05, 0x6fffd6, 1)
-          if (!axis) {
-            wall(0, 6.89, 0.59, word.length * 1.14 + 0.61, 1.94, 0.4, 0x27263d)
-            for (let j = 0; j < word.length; j++) {
-              const bits = letters[word[j]]
-              for (let k = 0; k < 15; k++)
-                if (bits[k] === '1')
-                  wall(
-                    -s * ((j - word.length / 2) * 4 + (k % 3) + 0.98) * 0.28,
-                    7.45 - floor(k / 3) * 0.28,
-                    0.83,
-                    0.284,
-                    0.282,
-                    0.12,
-                    accent,
-                    1,
-                  )
-            }
-          }
-          for (let j = 0; j < floors; j++) {
-            let h = 7.7 + j * 3.65
-            wall(0, h, 0, 2 * half + 0.42, 3.69, 0.42, shade(col, 0.89))
-            for (let i = -2; i <= 2; i++) {
-              const a = i * 2.35
-              wall(a, h, 0.23, 1.69, 2.14, 0.17, 0x282940)
-              wall(a, h, 0.34, 1.4, 1.84, 0.08, rng() < 0.36 ? 0xffb359 : 0x20354e, 1)
-              wall(a, h, 0.4, 0.09, 1.91, 0.06, 0x302942)
-              wall(a, h - 0.99, 0.38, 1.88, 0.18, 0.49, 0xecd2a3)
-            }
-          }
-        }
-      b(0, 5.7, 0, 2 * w, 0.32, 2 * d, 0x46384c)
-      b(0, 5.49, 0, 4, 0.09, 0.38, 0xffdfae, 1)
-      const high = 5.92 + floors * 3.65
-      b(0, high, 0, w * 2 + 1, 0.6, d * 2 + 1, 0x393346)
-      b(0, high + 0.42, 0, w * 2 + 0.6, 0.28, d * 2 + 0.6, 0xd6ae90)
-      b(-2, high + 1.3, 1, 4, 2, 3, 0x696279)
-      b(-2, high + 3, 1, 0.18, 5, 0.18, 0x3b3244)
-      b(-2, high + 5.5, 1, 0.36, 0.36, 0.36, 0xff3451, 1)
+      // Build the fallback even when a GLB is available. It registers the same
+      // collision walls and consumes the same random sequence for later lots.
+      if (id === 21) fallback = model(buildHouse)
+      else buildHouse(b)
     } else {
       rect(0, 0, 4.8, 20, 0xbf9972, 0.035)
       rect(0, 0, 20, 4.8, 0xbf9972, 0.036)
@@ -274,7 +282,7 @@ function lot(x, z, id) {
         }
     }
   })
-  chunks.push({ x, z, mesh, accent, park, d, id })
+  chunks.push({ x, z, mesh, accent, park, d, id, fallback })
 }
 for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) lot(a * 28 - 70, b * 28 - 70, a * 6 + b)
 const horizon = model((b) => {
@@ -313,10 +321,12 @@ export function city(draw, p) {
   for (const part of chunks) {
     const a = part.x - p.x,
       b = part.z - p.z,
-      z = a * s + b * f
-    if (z < -21 || hypot(a, b) > 78) continue
+      z = a * s + b * f,
+      distance = hypot(a, b)
+    if (z < -21 || distance > 78) continue
     if (abs(p.pitch) < 0.65 && abs(a * f - b * s) > max(0, z) * t + 23 * (1 + t)) continue
     draw(part.mesh, part.x, 0, part.z)
+    if (part.fallback) drawBlock21(draw, part, distance)
     if (draw.halo && a * a + b * b < 42 * 42) {
       if (part.id % 3 !== 1) {
         const sign = part.id % 2 ? -1 : 1

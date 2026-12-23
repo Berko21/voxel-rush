@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const [asset, ...args] = process.argv.slice(2)
-if (!['ash', 'frost', 'npcs', 'ernarius', 'kirillitsa', 'chinazavr', 'bali'].includes(asset)) throw Error('Expected ash, frost, npcs, ernarius, kirillitsa, chinazavr or bali')
+if (!['ash', 'frost', 'npcs', 'ernarius', 'kirillitsa', 'chinazavr', 'bali', 'block21'].includes(asset)) throw Error('Expected ash, frost, npcs, ernarius, kirillitsa, chinazavr, bali or block21')
 const script = fileURLToPath(new URL('../tools/blender/' + asset + '.py', import.meta.url))
 const result = spawnSync(process.env.BLENDER_BIN || 'blender', [
   '--background', '--factory-startup', '--python-exit-code', '1', '--python', script, '--', ...args,

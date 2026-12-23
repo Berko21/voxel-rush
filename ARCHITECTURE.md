@@ -17,6 +17,7 @@
 | Комната и приглашения | `multiplayer/room.js` | `app/api/room/route.ts` в корне |
 | Аптечки, выпадение, подбор | `maps/supply.js`, `engine/damage.js` | `player/pickups.js` |
 | Дома, коллизии, обзор | `maps/city.js` | `enemies/navigation.js` |
+| Дом №21, фасад и дальняя детализация | `maps/city.js`, `assets/block21.js`, `engine/glb.js` | `tools/blender/block21.py`, `tests/block21.mjs` в корне |
 | АК-47 и M4 от первого лица, GLB | `assets/viewmodel.js`, `engine/glb.js` | `tools/blender/README.md` и `tests/viewmodel.mjs` в корне |
 | Модели и движения обычных врагов | `assets/npcs.js`, `engine/glb.js` | `tools/blender/npcs.py`, `tests/npcs.mjs` в корне |
 | Модель и движения Ернариуса | `assets/ernarius.js`, `assets/npcs.js` | `tools/blender/ernarius.py`, `tests/ernarius.mjs` в корне |

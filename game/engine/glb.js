@@ -129,3 +129,14 @@ export function decodeActor(bytes, name, parts) {
     return { part, x, y, z: -z, mesh: { ...bake(group, null, true), part } }
   })
 }
+
+// Both layers use the lot origin, with no animated pivots or additional transforms.
+export function decodeBlock(bytes, name) {
+  const groups = readParts(bytes, true)
+  function layer(key) {
+    const group = groups.get(name + '.' + key)
+    check(group && group.pivot.every(n => n === 0))
+    return bake(group, null, false)
+  }
+  return { shell: layer('Shell'), detail: layer('Detail') }
+}
