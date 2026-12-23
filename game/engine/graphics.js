@@ -180,10 +180,12 @@ export function renderer(root) {
     render = (a, m, x, y, z, hands) => {
       let b = cache.get(a)
       if (!b) {
-        const n = a.length / 24,
-          out = new Float32Array(n * 36)
-        for (let i = 0, j = 0; i < a.length; i += 24)
-          for (const t of [0, 6, 12, 0, 12, 18]) for (let k = 0; k < 6; k++) out[j++] = a[i + t + k]
+        let out = a.triangles
+        if (!out) {
+          out = new Float32Array((a.length / 24) * 36)
+          for (let i = 0, j = 0; i < a.length; i += 24)
+            for (const t of [0, 6, 12, 0, 12, 18]) for (let k = 0; k < 6; k++) out[j++] = a[i + t + k]
+        }
         b = gl.createBuffer()
         cache.set(a, b)
         gl.bindBuffer(gl.ARRAY_BUFFER, b)
@@ -194,7 +196,7 @@ export function renderer(root) {
       gl.uniformMatrix3fv(view, false, m)
       gl.uniform3f(offset, x, y, z)
       gl.uniform1f(gun, hands ? 0 : 1)
-      gl.drawArrays(gl.TRIANGLES, 0, a.length / 4)
+      gl.drawArrays(gl.TRIANGLES, 0, a.triangles ? a.triangles.length / 6 : a.length / 4)
     }
   } else {
     ctx = canvas.getContext('2d')
@@ -410,10 +412,12 @@ export function renderer(root) {
     A = X.slice(),
     B = X.slice(),
     D = X.slice()
-  function software(a, m, x, y, z) {
-    for (let i = 0; i < a.length; i += 24) {
+  function software(mesh, m, x, y, z) {
+    const a = mesh.triangles || mesh
+    const vertices = mesh.triangles ? 3 : 4
+    for (let i = 0; i < a.length; i += vertices * 6) {
       let n = 0
-      for (let j = 0, k = i; j < 4; j++, k += 6) {
+      for (let j = 0, k = i; j < vertices; j++, k += 6) {
         const u = a[k],
           v = a[k + 1],
           w = a[k + 2]
@@ -425,8 +429,8 @@ export function renderer(root) {
       if (n === 0) continue
       let cnt = 0,
         mask = 15
-      for (let j = 0, l = 3; j < 4; l = j++) {
-        if (n < 4 && Z[j] > 0.025 !== Z[l] > 0.025) {
+      for (let j = 0, l = vertices - 1; j < vertices; l = j++) {
+        if (n < vertices && Z[j] > 0.025 !== Z[l] > 0.025) {
           const f = (0.025 - Z[l]) / (Z[j] - Z[l])
           A[cnt] = width / 2 + F * (X[l] + f * (X[j] - X[l])) * 40
           B[cnt] = height / 2 - F * (Y[l] + f * (Y[j] - Y[l])) * 40

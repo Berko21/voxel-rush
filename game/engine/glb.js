@@ -1,0 +1,102 @@
+// Static GLB 2.0 profile for pre-transformed meshes with opaque base colours.
+// No runtime dependencies, external buffers, textures, rigs or animation tracks.
+function check(ok) {
+  if (!ok) throw Error('Unsupported or damaged static GLB')
+}
+
+function parse(bytes) {
+  const view = new DataView(bytes)
+  const u32 = (p) => view.getUint32(p, true)
+  check(bytes.byteLength >= 28 && bytes.byteLength <= 8 * 1024 * 1024)
+  check(u32(0) === 0x46546c67 && u32(4) === 2 && u32(8) === bytes.byteLength)
+  const size = u32(12)
+  const bin = 28 + size
+  check(size % 4 === 0 && bin <= bytes.byteLength && u32(16) === 0x4e4f534a)
+  check(u32(bin - 4) === 0x004e4942 && bin + u32(bin - 8) === bytes.byteLength)
+  const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, size)))
+  check(doc.asset.version === '2.0' && !doc.extensionsRequired?.length)
+  check(doc.buffers.length === 1 && !doc.buffers[0].uri && !doc.animations?.length)
+  check(doc.buffers[0].byteLength <= bytes.byteLength - bin)
+  function accessor(id, position) {
+    const a = doc.accessors[id]
+    const buffer = doc.bufferViews[a.bufferView]
+    const indexTypes = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array }
+    const Type = position ? Float32Array : indexTypes[a.componentType]
+    check(position ? a.type === 'VEC3' && a.componentType === 5126 : a.type === 'SCALAR' && Type)
+    check(!a.sparse && !a.normalized && buffer.buffer === 0 && !buffer.byteStride)
+    const length = a.count * (position ? 3 : 1)
+    const start = buffer.byteOffset ?? 0, offset = a.byteOffset ?? 0
+    check([start, offset, a.count, buffer.byteLength].every((n) => Number.isSafeInteger(n) && n >= 0))
+    check(start + buffer.byteLength <= doc.buffers[0].byteLength)
+    check(offset + length * Type.BYTES_PER_ELEMENT <= buffer.byteLength)
+    return new Type(bytes, bin + start + offset, length)
+  }
+  return { doc, accessor }
+}
+
+// Bake the cool key light and warm rim into flat face colours once, for both renderers.
+function face(out, start, p, a, b, c, base, metal, luminous) {
+  const u = p[b] - p[a], v = p[b+1] - p[a+1], w = p[b+2] - p[a+2]
+  const i = p[c] - p[a], j = p[c+1] - p[a+1], k = p[c+2] - p[a+2]
+  const x = v*k - w*j, y = w*i - u*k, z = u*j - v*i
+  const length = Math.hypot(x,y,z) || 1
+  const key = Math.max(0, (-.46*x + .81*y + .36*z) / length)
+  const rim = Math.max(0, (.79*x + .46*y - .40*z) / length) ** 4
+  const spec = metal * 74 * key ** 12
+  const f = luminous ? 1 : .52 + .66 * key
+  const r = Math.min(255, base[0] * f + spec + rim * 72)
+  const g = Math.min(255, base[1] * f + spec + rim * 30)
+  const blue = Math.min(255, base[2] * f + spec + rim * 12 + 4)
+  // glTF looks down -Z. The game looks down +Z with clockwise front faces.
+  for (const index of [a, c, b]) {
+    out[start++] = p[index]
+    out[start++] = p[index+1]
+    out[start++] = -p[index+2]
+    out[start++] = r
+    out[start++] = g
+    out[start++] = blue
+  }
+}
+
+export function decodeGLB(bytes) {
+  const { doc, accessor } = parse(bytes)
+  const parts = []
+  let count = 0
+  for (const id of doc.scenes[doc.scene ?? 0].nodes) {
+    const node = doc.nodes[id]
+    check(!node.children?.length && node.skin == null && !node.matrix &&
+      !node.translation && !node.scale && !node.rotation)
+    for (const prim of doc.meshes[node.mesh].primitives) {
+      check((prim.mode ?? 4) === 4 && !prim.targets)
+      const pos = accessor(prim.attributes.POSITION, true)
+      const idx = prim.indices == null ? null : accessor(prim.indices, false)
+      const n = idx ? idx.length : pos.length / 3
+      count += n
+      check(n % 3 === 0 && count <= 300000 && pos.every(Number.isFinite))
+      check(!idx || idx.every((i) => i < pos.length / 3))
+      const mat = doc.materials?.[prim.material] ?? {}
+      const pbr = mat.pbrMetallicRoughness ?? {}
+      check(!pbr.baseColorTexture && (mat.alphaMode ?? 'OPAQUE') === 'OPAQUE')
+      const rgb = (pbr.baseColorFactor ?? [1,1,1,1]).slice(0,3).map((v) => 255 * v ** (1/2.2))
+      parts.push({ pos, idx, n, mat, rgb, metal: pbr.metallicFactor ?? 1 })
+    }
+  }
+  check(count > 0)
+  const cache = new Map()
+  return (tint) => {
+    if (cache.has(tint)) return cache.get(tint)
+    const triangles = new Float32Array(count * 6)
+    let at = 0
+    for (const { pos, idx, n, mat, rgb, metal } of parts) {
+      const base = mat.name === 'Suit' && tint != null ? [tint >> 16, (tint >> 8) & 255, tint & 255] : rgb
+      const vertex = (j) => 3 * (idx ? idx[j] : j)
+      for (let t = 0; t < n; t += 3) {
+        face(triangles, at, pos, vertex(t), vertex(t+1), vertex(t+2), base, metal, mat.name === 'Phosphor')
+        at += 18
+      }
+    }
+    const mesh = { triangles }
+    cache.set(tint, mesh)
+    return mesh
+  }
+}

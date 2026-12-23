@@ -3,7 +3,7 @@ import { createContext, SourceTextModule } from 'node:vm'
 import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 
-export async function createClient() {
+export async function createClient(browser = {}) {
   const noop = () => {}
   const nodes = new Map()
   function element() {
@@ -27,6 +27,7 @@ export async function createClient() {
     addEventListener: noop,
   }
   const context = createContext({
+    TextDecoder,
     document,
     innerWidth: 1280,
     innerHeight: 720,
@@ -37,6 +38,7 @@ export async function createClient() {
     addEventListener: noop,
     console,
     performance,
+    ...browser,
   })
   const cache = new Map()
   function load(identifier) {
