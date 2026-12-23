@@ -55,3 +55,11 @@ npm run model:ash -- --studio
 Сохраняй десять точек вращения. Это Body, Head и парные Thigh, Boot, Arm, Glove с суффиксами L и R. Boot вращается в колене, Glove в локте. Высоту прыжка и угол безопасного сектора задаёт `game/bosses/chinazavr.js`. Движение частей модели задаёт `game/assets/chinazavr.js`. В `game/engine/scene.js` сектор рисуется независимо от видимости и загрузки модели.
 
 Команда `node --experimental-vm-modules tests/chinazavr.mjs` проверяет приземление, смену волн, границы сектора, позу у второго игрока и показ встроенной модели до загрузки GLB.
+
+## Бали
+
+`npm run model:bali` создаёт `public/models/bali.glb` из `tools/blender/bali.py`. Для чернового просмотра без замены GLB запусти `npm run model:bali -- --draft`. Для экспорта модели и студийной сцены запусти `npm run model:bali -- --studio`. В каталоге `work/` появятся `Bali.blend`, `Bali-Face.png`, `Bali.png` и вид со спины `Bali-Back.png`.
+
+Сохраняй 11 точек вращения. Это Body, Head, Hair и парные Thigh, Boot, Arm, Fore с суффиксами L и R. Короткие завитки входят в Head. Длинные локоны Hair крепятся к затылку и отклоняются в прыжке. Время полёта задаёт `game/bosses/bali.js`, позы рассчитывает `game/assets/bali.js` по таймерам, доступным обоим игрокам.
+
+Команда `node --experimental-vm-modules tests/bali.mjs` проверяет позы при подготовке, прыжке и приземлении, видимость предупреждения, загрузку модели и позу у второго игрока.

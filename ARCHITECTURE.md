@@ -22,6 +22,7 @@
 | Модель и движения Ернариуса | `assets/ernarius.js`, `assets/npcs.js` | `tools/blender/ernarius.py`, `tests/ernarius.mjs` в корне |
 | Модель, хват трубы и направление струи Кириллицы | `assets/kirillitsa.js`, `assets/npcs.js`, `multiplayer/link.js` | `tools/blender/kirillitsa.py`, `tests/kirillitsa.mjs` в корне |
 | Модель Чиназавра, прыжок и приземление | `assets/chinazavr.js`, `assets/npcs.js`, `engine/scene.js` | `tools/blender/chinazavr.py`, `tests/chinazavr.mjs` в корне |
+| Модель Бали, кудри и позы в прыжке | `assets/bali.js`, `assets/npcs.js`, `bosses/bali.js` | `tools/blender/bali.py`, `tests/bali.mjs` в корне |
 | Модели, позы и туман | `assets/models.js`, `engine/scene.js` | `engine/graphics.js` |
 | Качество графики, FPS и пинг | `engine/quality.js`, `ui/quality.js`, `ui/hud.js` | `engine/graphics.js`, `engine/loop.js` |
 | Фонари, блики, мокрый асфальт | `engine/lighting.js` | `maps/city.js`, `engine/graphics.js` |

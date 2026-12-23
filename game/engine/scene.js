@@ -65,7 +65,7 @@ export function drawActor(draw, e, u) {
   if (e.state === 'dashWarn') draw(stripe, e.x, 0, e.z, e.aim, 11.3, false, 0, 1)
   const stone = lifting ? { y: stoneY, z: stoneZ, lift } : null
   if (e.state === 'jump' && e.cycle === 2) draw(safeZone, e.x, 0, e.z, e.aim)
-  if (t <= 5 && drawNPC(draw, e, u, k, game.elapsed, stone)) return
+  if (drawNPC(draw, e, u, k, game.elapsed, stone)) return
   if (t !== 1) {
     let stride = e.state === 'walk' ? sin(game.elapsed * 10 + e.phase) * 0.16 * k : 0
     for (let f of [-1, 1])

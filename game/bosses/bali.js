@@ -7,11 +7,15 @@ import { game } from '../engine/state.js'
 import { blocked, clear } from '../maps/city.js'
 import { note } from '../ui/dom.js'
 
+export function leapProgress(time) {
+  const phase = clamp(1 - time / 1.15, 0, 1)
+  return max(0, (phase - .22) / .78)
+}
+
 export function bali(e, dt, d, a, visible) {
   const t = e.type
   if (e.state === 'leap') {
-    const f = clamp(1 - e.time / 1.15, 0, 1),
-      v = max(0, (f - 0.22) / 0.78)
+    const v = leapProgress(e.time)
     e.y = sin(v * PI) * 3.69
     e.x = e.fromX + (e.tx - e.fromX) * v
     e.z = e.fromZ + (e.tz - e.fromZ) * v

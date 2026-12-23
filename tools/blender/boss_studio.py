@@ -1,7 +1,7 @@
 """Shared head topology and portrait camera for Blender boss assets."""
 from math import cos, sin, pi, exp
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from parts import WORK, scene, palette, material, loft, verts, faces, colors
 
 
@@ -47,7 +47,7 @@ def face_surface(levels, relief, skin):
     return section, face, ribbon
 
 
-def studio_shots(title, draft, portrait, full):
+def studio_shots(title, draft, portrait, full, rear=None):
     scene.render.engine = 'CYCLES'
     scene.cycles.samples = 4 if draft else 28
     scene.cycles.use_denoising = False
@@ -94,3 +94,10 @@ def studio_shots(title, draft, portrait, full):
         bpy.ops.render.render(write_still=True)
     shot(title+'-Face', *portrait)
     shot(title, *full)
+    if rear:
+        # Keep the camera and studio lighting fixed for the reverse view.
+        turn=Vector((0,0,1))
+        for obj in list(scene.objects):
+            if obj.name.startswith(title.lower()+'.'):
+                obj.matrix_world=Matrix.Rotation(pi,4,turn) @ obj.matrix_world
+        shot(title+'-Back', *rear)
