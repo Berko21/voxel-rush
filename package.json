@@ -31,7 +31,9 @@
     "typecheck": "tsc --noEmit",
     "test:session": "node --experimental-vm-modules tests/session.mjs",
     "lint:game": "eslint game tests --rule no-undef:error --max-warnings 0",
-    "db:init:local": "node scripts/init-local-db.mjs"
+    "db:init:local": "node scripts/init-local-db.mjs",
+    "test:browser": "node --import ./scripts/sites-env.mjs tests/browser.mjs",
+    "check": "npm test && npm run lint:game && npm run typecheck && npm run build && npm run test:portable && npm run test:browser"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -73,6 +75,7 @@
     "eslint": "9.39.4",
     "eslint-config-next": "16.3.4",
     "json-rpc-2.0": "1.7.1",
+    "playwright-core": "1.62.1",
     "raw-body": "3.0.2",
     "react-server-dom-webpack": "19.2.6",
     "tailwindcss": "4.2.1",
