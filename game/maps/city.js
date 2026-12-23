@@ -1,3 +1,5 @@
+import { lots, drawDistrict, showDetails } from '../assets/district.js'
+import { signboard, canopy, parkFloor, streetDetails, car, perimeter } from './streets.js'
 import { drawBlock21 } from '../assets/block21.js'
 import { lampX, lampZ } from '../engine/lighting.js'
 import { model, shade } from '../engine/graphics.js'
@@ -37,53 +39,14 @@ export function move(o, dx, dz, r) {
   if (!blocked(o.x + dx, o.z, r)) o.x += dx
   if (!blocked(o.x, o.z + dz, r)) o.z += dz
 }
-const letters = {
-  A: '010101111101101',
-  B: '110101110101110',
-  C: '111100100100111',
-  E: '111100110100111',
-  F: '111100110100100',
-  G: '111100101101111',
-  H: '101101111101101',
-  I: '111010010010111',
-  K: '101101110101101',
-  L: '100100100100111',
-  M: '101111111101101',
-  N: '101111111111101',
-  O: '111101101101111',
-  P: '111101111100100',
-  R: '110101110101101',
-  S: '111100111001111',
-  T: '111010010010010',
-  U: '101101101101111',
-  V: '101101101101010',
-  X: '101101010101101',
-  Z: '111001010100111',
-}
-const signs = [
-  'CAFE',
-  'HOTEL',
-  'BAR',
-  'MARKET',
-  'BANK',
-  'CLUB',
-  'PIZZA',
-  'METRO',
-  'RUSH',
-  'KINO',
-  'POST',
-  'SHOP',
-]
 const paints = [0x874f42, 0x957862, 0x336265, 0x764550, 0x536180, 0x50415a, 0x84694f, 0x395567]
-const neon = [0x72f9fd, 0xffbf4b, 0xff537c, 0xffe99e]
 function lot(x, z, id) {
-  const park = [2, 9, 12, 23, 26, 33].includes(id),
+  const { kind, sign, accent } = lots[id]
+  const park = !kind,
     w = 7,
     d = id % 3 ? 7 : 6,
     floors = 1 + floor(rng() * 3)
-  let col = paints[(id * 3 + floor(id / 6)) % 8],
-    accent = neon[id % 4],
-    word = signs[(id + floor(id / 6) * 3) % signs.length]
+  const col = paints[(id * 3 + floor(id / 6)) % 8]
   if (!park) houses.push({ x, z, w, d, id })
   let fallback
   function buildHouse(b) {
@@ -114,24 +77,7 @@ function lot(x, z, id) {
         wall(0, 4.93, 0.75, 5.4, 0.23, 1.32, 0x313049)
         wall(0, 4.97, 1.41, 5.42, 0.17, 0.065, accent, 1)
         wall(0, 4.89, -0.34, 3.15, 0.18, 0.05, 0x6fffd6, 1)
-        if (!axis) {
-          wall(0, 6.89, 0.59, word.length * 1.14 + 0.61, 1.94, 0.4, 0x27263d)
-          for (let j = 0; j < word.length; j++) {
-            const bits = letters[word[j]]
-            for (let k = 0; k < 15; k++)
-              if (bits[k] === '1')
-                wall(
-                  -s * ((j - word.length / 2) * 4 + (k % 3) + 0.98) * 0.28,
-                  7.45 - floor(k / 3) * 0.28,
-                  0.83,
-                  0.284,
-                  0.282,
-                  0.12,
-                  accent,
-                  1,
-                )
-          }
-        }
+        wall(0, 6.57, 0.48, 6.94, 1.59, 0.48, 0x182435)
         for (let j = 0; j < floors; j++) {
           let h = 7.7 + j * 3.65
           wall(0, h, 0, 2 * half + 0.42, 3.69, 0.42, shade(col, 0.89))
@@ -157,29 +103,14 @@ function lot(x, z, id) {
     const rect = (x, z, w, d, c, y = 0.018) => b(x, y - 0.005, z, w, 0.01, d, c, 2)
     function tree(a, c) {
       solid(x + a, z + c, 0.72, 0.72, 5)
-
-      b.hull(
-        a,
-        0,
-        c,
-        [
-          [0, 0.52, 0.46],
-          [1, 0.29, 0.32],
-          [3.6, 0.16, 0.15],
-        ],
-        0x513834,
-        6,
-      )
-      const leaf = id % 3 === 1 ? 0x943b27 : 0x216051
-      b.gem(a, 3.25, c, 1.9, 1.67, 1.7, leaf, 7)
-      b.gem(a - 0.59, 4.45, c, 1.38, 1.48, 1.2, shade(leaf, 1.18), 6)
+      canopy(b, a, c, id, park)
     }
-    rect(0, 0, 28.01, 28.01, 0x283344, 0)
+    rect(0, 0, 28.01, 28.01, 0x242e3e, 0)
     for (let v = 0; v < 2; v++)
       for (let j = -12; j <= 12; j += 4) {
         let l = v ? -14 : j,
           k = v ? j : -14
-        rect(l, k, v ? 0.16 : 2, v ? 2 : 0.16, 0xf1b35b, 0.008)
+        rect(l, k, v ? 0.16 : 2, v ? 2 : 0.16, 0xc28b43, 0.008)
         for (let side of [-1, 1])
           rect(
             l + (v ? side * 3 : 0),
@@ -196,10 +127,10 @@ function lot(x, z, id) {
         rect(11.85 * v, i * 0.99, 1.3, 0.59, 0xdac9b4, 0.012)
       }
     rect(0, 0, 20.9, 20.9, 0x8891a1)
-    rect(0, 0, 20.5, 20.5, park ? 0x668354 : 0x575767, 0.026)
+    rect(0, 0, 20.5, 20.5, park ? 0x354f46 : 0x4d505d, 0.026)
     for (let j = -9; j <= 9; j += 2) {
-      rect(j, 0, 0.033, 20.4, park ? 0x658652 : 0x756d73, 0.03)
-      rect(0, j, 20.4, 0.033, park ? 0x658652 : 0x756d73, 0.03)
+      rect(j, 0, 0.033, 20.4, park ? 0x314940 : 0x756d73, 0.03)
+      rect(0, j, 20.4, 0.033, park ? 0x314940 : 0x756d73, 0.03)
     }
     if (!park) {
       rect(-1, 1, w * 2 + 3, d * 2 + 3, 0x6d6471, 0.034)
@@ -208,19 +139,19 @@ function lot(x, z, id) {
       rect(0, 0, 2 * w, 4.45, 0x897b77, 0.041)
       // Build the fallback even when a GLB is available. It registers the same
       // collision walls and consumes the same random sequence for later lots.
-      if (id === 21) fallback = model(buildHouse)
-      else buildHouse(b)
+      fallback = model(buildHouse)
+      if (sign) signboard(b, sign, accent, d)
     } else {
-      rect(0, 0, 4.8, 20, 0xbf9972, 0.035)
-      rect(0, 0, 20, 4.8, 0xbf9972, 0.036)
+      parkFloor(rect, id)
       for (let k of [-1, 1])
         for (let j of [-1, 1]) {
           tree(k * 6, j * 6)
-          b(k * 5, 0.38, j * 4, 3, 0.68, 1, 0x38704c)
+          b(k * 5, 0.19, j * 4, 2.63, 0.38, 0.82, 0x293541)
+          b(k * 5, 0.54, j * 4, 3, 0.32, 1, id % 2 ? 0x825947 : 0x427067)
           solid(x + k * 5, z + j * 4, 3, 1, 0.73)
         }
       for (let i = 0; i < 30; i++)
-        rect((rng() - 0.5) * 19, (rng() - 0.5) * 19, 0.24, 0.24, 0xecc469, 0.039)
+        rect((rng() - 0.5) * 19, (rng() - 0.5) * 19, 0.18, 0.095, 0xc48b46, 0.046)
     }
     tree(-8.53, 8.51)
     tree(8.53, -8.51)
@@ -241,53 +172,17 @@ function lot(x, z, id) {
         paint = [0xeb9b36, 0x377c98, 0xd6554e, 0xcad4da][id % 4]
       solid(x + a, z + c, 2.14, 4.4, 1.83)
       rect(a - 0.13, c + 0.16, 2.61, 4.9, 0x2a2b3b, 0.024)
-      b.hull(
-        a,
-        0,
-        c,
-        [
-          [0.3, 0.99, 2.2],
-          [0.72, 1.12, 2.35],
-          [1.12, 1.02, 2.24],
-          [1.15, 0, 0],
-        ],
-        paint,
-        8,
-      )
-      b.hull(
-        a,
-        0,
-        c,
-        [
-          [1, 1, 1.95],
-          [1.73, 0.92, 1.39, 0, -0.21],
-        ],
-        0x2c4354,
-        8,
-      )
-      for (const side of [-1, 1]) {
-        b(a, 0.57, c + side * 2.2, 1.86, 0.19, 0.21, 0x1e2833)
-        b(a, 0.85, c + side * 2.26, 0.75, 0.2, 0.11, 0x131c29)
-        b(a, 0.62, c + side * 2.325, 0.46, 0.106, 0.02, 0x8294a1)
-        for (let i = 0; i < 3; i++) b(a, 0.79 + i * 0.06, c + side * 2.325, 0.67, 0.019, 0.014, 0x586578)
-        b(a + side * 0.99, 1.34, c + 0.76, 0.29, 0.134, 0.21, paint)
-      }
-      b(a, 1.76, c - 0.23, 1.94, 0.18, 2.6, paint)
-      b(a, 1.38, c - 0.15, 1.86, 0.67, 0.18, paint)
-      for (let u of [-1, 1])
-        for (let v of [-1, 1]) {
-          b(a + u * 0.98, 0.42, c + v * 1.35, 0.3, 0.82, 0.87, 0x242537)
-          b(a + u * 1.01, 0.42, c + v * 1.35, 0.31, 0.43, 0.46, 0x8f94a5)
-          b(a + u * 0.7, 0.84, c + v * 2.19, 0.49, 0.27, 0.08, v === 1 ? 0xff3c34 : 0xffefba, 1)
-        }
+      car(b, a, c, paint, id)
     }
   })
-  chunks.push({ x, z, mesh, accent, park, d, id, fallback })
+  const street = model(b => streetDetails(b, id, park, d, accent))
+  chunks.push({ x, z, mesh, street, accent, park, d, id, fallback, kind, sign })
 }
 for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) lot(a * 28 - 70, b * 28 - 70, a * 6 + b)
 const horizon = model((b) => {
   for (let k of [-1, 1])
     for (let j = 0; j < 2; j++) {
+      perimeter(b, j, k)
       b(j ? k * 84.5 : 0, 1.36, j ? 0 : k * 84.5, j ? 1 : 169, 3, j ? 169 : 1, 0x534456)
       b(j ? k * 84.5 : 0, 2.89, j ? 0 : k * 84.5, j ? 1.03 : 169, 0.16, j ? 169 : 1.03, 0xff9d43)
       for (let i = -84; i <= 84; i += 8) {
@@ -326,7 +221,9 @@ export function city(draw, p) {
     if (z < -21 || distance > 78) continue
     if (abs(p.pitch) < 0.65 && abs(a * f - b * s) > max(0, z) * t + 23 * (1 + t)) continue
     draw(part.mesh, part.x, 0, part.z)
-    if (part.fallback) drawBlock21(draw, part, distance)
+    if (showDetails(distance)) draw(part.street, part.x, 0, part.z)
+    if (part.id === 21) drawBlock21(draw, part, distance)
+    else if (!part.park) drawDistrict(draw, part, distance)
     if (draw.halo && a * a + b * b < 42 * 42) {
       if (part.id % 3 !== 1) {
         const sign = part.id % 2 ? -1 : 1
@@ -350,7 +247,12 @@ export function city(draw, p) {
           lz = part.z + side * lampZ
         draw.halo(lx, 4.7, lz, 2.9, '#ff8727', 0.85, clear)
         draw.halo(lx, 4.7, lz, 0.94, '#fff2bc', 0.87, clear)
-        if (!part.park && -b * side > part.d) {
+        if (part.park) continue
+        if (-a * side > 7) {
+          draw.halo(part.x + side * 8.68, 4.72, part.z, 3.1,
+            '#' + part.accent.toString(16), 0.37, clear)
+        }
+        if (-b * side > part.d) {
           draw.halo(
             part.x,
             4.6,

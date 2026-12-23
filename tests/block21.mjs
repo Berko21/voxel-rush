@@ -16,7 +16,7 @@ function scene(distance) {
   return calls
 }
 const fallback = scene(18)
-assert.equal(fallback.length, 2)
+assert.equal(fallback.length, 3)
 assert.equal(fallback[0], chunks[21].mesh)
 const { loadBlock21 } = get('assets/block21')
 assert.equal(await loadBlock21(async () => ({ok:false})), false)
@@ -27,13 +27,13 @@ assert(await loadBlock21(async url => {
 }))
 const near = scene(18), far = scene(50)
 assert.equal(near[0], fallback[0])
-assert(!near.includes(fallback[1]))
-assert.equal(near.length, 3)
+assert(!near.includes(fallback[2]))
+assert.equal(near.length, 4)
 assert.equal(far.length, 2)
-assert.equal(far[1], near[1])
+assert.equal(far[1], near[2])
 assert.equal(scene(80).length, 0)
 let total = 0
-for (const {triangles: t} of near.slice(1)) {
+for (const {triangles: t} of near.slice(2)) {
   assert(t.length && t.every(Number.isFinite))
   total += t.length/18
   for (let i = 0; i < t.length; i += 6) {

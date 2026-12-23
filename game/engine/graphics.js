@@ -36,6 +36,10 @@ export function model(build) {
         )
     }
   }
+  // Single-sided paint, glass and other flat details in clockwise order.
+  block.quad = (points, rgb) => {
+    for (const pt of points) data.push(...pt, rgb >> 16, (rgb >> 8) & 255, rgb & 255)
+  }
   // Rings describe height, lateral and forward radii, then optional offsets.
   block.hull = (x, y, z, rings, color, n = 8, lit = false, phase = Math.PI / n) => {
     const pt = ([h, w, d, dx = 0, dz = 0], a) => [x + dx + sin(a) * w, y + h, z + dz + cos(a) * d]

@@ -1,3 +1,4 @@
+import { loadDistrict } from './assets/district.js'
 import { loadBlock21 } from './assets/block21.js'
 import { preloadNPCs } from './assets/npcs.js'
 import { preloadRifles } from './assets/viewmodel.js'
@@ -111,9 +112,11 @@ if (typeof fetch === 'function') {
   preloadRifles()
   preloadNPCs()
   // The software renderer caches scenery while the camera stays still.
-  void loadBlock21().then(loaded => {
-    if (loaded) game.render?.invalidateBackground()
-  })
+  for (const load of [loadBlock21, loadDistrict]) {
+    void load().then(loaded => {
+      if (loaded) game.render?.invalidateBackground()
+    })
+  }
 }
 requestAnimationFrame(frame)
 choose(game.skinIndex)

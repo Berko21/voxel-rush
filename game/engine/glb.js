@@ -92,7 +92,7 @@ function readParts(bytes, articulated) {
   return groups
 }
 
-const lights = new Set(['Phosphor', 'Scanner', 'Infrared', 'Hot', 'Sulphur', 'Embers'])
+const lights = new Set(['Phosphor', 'Scanner', 'Infrared', 'Hot', 'Sulphur', 'Embers', 'Rose', 'Lime'])
 
 function bake({ parts, count }, tint, actor) {
   check(count > 0)
@@ -131,12 +131,20 @@ export function decodeActor(bytes, name, parts) {
 }
 
 // Both layers use the lot origin, with no animated pivots or additional transforms.
-export function decodeBlock(bytes, name) {
+export function decodeBlocks(bytes, names) {
   const groups = readParts(bytes, true)
-  function layer(key) {
+  const blocks = new Map()
+  function layer(name, key) {
     const group = groups.get(name + '.' + key)
     check(group && group.pivot.every(n => n === 0))
     return bake(group, null, false)
   }
-  return { shell: layer('Shell'), detail: layer('Detail') }
+  for (const name of names) {
+    blocks.set(name, { shell: layer(name, 'Shell'), detail: layer(name, 'Detail') })
+  }
+  return blocks
+}
+
+export function decodeBlock(bytes, name) {
+  return decodeBlocks(bytes, [name]).get(name)
 }

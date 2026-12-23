@@ -1,3 +1,4 @@
+import { showDetails } from './district.js'
 import { decodeBlock } from '../engine/glb.js'
 
 let block
@@ -16,5 +17,5 @@ export async function loadBlock21(request = fetch) {
 
 export function drawBlock21(draw, part, distance) {
   draw(block?.shell ?? part.fallback, part.x, 0, part.z)
-  if (block && distance < 38) draw(block.detail, part.x, 0, part.z)
+  if (block && showDetails(distance)) draw(block.detail, part.x, 0, part.z)
 }
