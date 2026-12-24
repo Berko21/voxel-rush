@@ -126,7 +126,7 @@ export function renderer(root) {
      float lit=step(.88,max(max(base.r,base.g),base.b));
      float bounce=.68+.32*smoothstep(.15,3.6,pos.y);
      base*=mix(vec3(.46,.64,.86)*bounce,vec3(1.),max(lit,1.-world));
-     tint=mix(base,vec3(.117,.21,.303),smoothstep(5.,mist>1.5?23.:52.,length(p))*min(1.,mist)*step(pos.y,30.));
+     tint=mix(base,vec3(.117,.21,.303),smoothstep(mist>1.5?2.:5.,mist>1.5?14.:52.,length(p))*min(1.,mist)*step(pos.y,30.));
    }`,
       ),
     )
@@ -464,7 +464,7 @@ export function renderer(root) {
         }
       }
       if (mask || cnt < 3 || (A[1] - A[0]) * (B[2] - B[0]) < (B[1] - B[0]) * (A[2] - A[0])) continue
-      let f = a[i + 1] > 30 ? 0 : min(1, max(0, ((Z[0] + Z[2]) * 0.5 - 5) / (dense ? 18 : 47)))
+      let f = a[i + 1] > 30 ? 0 : min(1, max(0, ((Z[0] + Z[2]) * 0.5 - (dense ? 2 : 5)) / (dense ? 12 : 47)))
       f = f * f * (3 - 2 * f)
       const dark = scenery && max(a[i + 3], a[i + 4], a[i + 5]) < 224
       const bounce = dark ? min(1, 0.68 + 0.09 * max(0, (a[i + 1] + a[i + 13]) * 0.5)) : 1

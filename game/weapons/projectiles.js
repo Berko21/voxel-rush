@@ -1,3 +1,4 @@
+import { bodyScale } from '../balance/events.js'
 import { detonateShot } from '../upgrades/epic.js'
 import { blast, scale } from '../balance/enemies.js'
 import { crunch } from '../engine/audio.js'
@@ -51,10 +52,11 @@ export function updateBullet(b, dt) {
       if (b.hit?.includes(e)) continue
       const t = e.type,
         fly = t === 1,
-        h = scale[t] * (t >= 3 ? 2.64 : 1.99)
+        size = bodyScale(game.event, t),
+        h = size * scale[t] * (t >= 3 ? 2.64 : 1.99)
       if (
-        (fly ? abs(b.y - at.y) > 0.58 : b.y < at.y || b.y > at.y + h) ||
-        hypot(b.x - at.x, b.z - at.z) > (fly ? 0.9 : t === 3 ? 1.46 : t === 6 ? 1.35 : scale[t] * 0.56)
+        (fly ? abs(b.y - at.y) > size * .58 : b.y < at.y || b.y > at.y + h) ||
+        hypot(b.x - at.x, b.z - at.z) > size * (fly ? 0.9 : t === 3 ? 1.46 : t === 6 ? 1.35 : scale[t] * 0.56)
       )
         continue
       b.cursed = false

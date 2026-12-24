@@ -20,7 +20,7 @@ export function predict(dt) {
   ) {
     game.kick = 1
     bang()
-    game.cool = guns[game.slot].delay / game.p.rate / (game.p.freeTime > 0 && active(game.p, 'frenzy') ? 1.5 : 1)
+    game.cool = guns[game.slot].delay / game.p.rate / (game.event === 'overdrive' && !game.rest ? 2 : 1) / (game.p.freeTime > 0 && active(game.p, 'frenzy') ? 1.5 : 1)
   }
   game.room.flash = false
   if (performance.now() - game.room.lastRemote > 145) return
@@ -31,7 +31,7 @@ export function predict(dt) {
       v.goal[k] += v.vel[k] * dt
       v[k] += (v.goal[k] - v[k]) * f
     }
-    if (v.time > 0) v.time = max(0, v.time - dt * (v.type > 2 ? bossPace : 1))
+    if (v.time > 0) v.time = max(0, v.time - dt * (v.type > 2 ? bossPace : v.type === 2 && game.event === 'overdrive' ? 2 : 1))
     if (v.blink > 0) v.blink = max(0, v.blink - dt)
   }
   for (const b of [...game.bullets, ...game.bombs, ...game.particles]) {

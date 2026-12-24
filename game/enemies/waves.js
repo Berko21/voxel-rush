@@ -1,4 +1,5 @@
-import { applyEvent, introTime, rollEvent } from '../balance/events.js'
+import { startEvent, eventTick } from './events.js'
+import { applyEvent, briefing, rollEvent } from '../balance/events.js'
 import { note } from '../ui/dom.js'
 import { clearVisuals } from '../upgrades/support.js'
 import { afterWave } from '../upgrades/effects.js'
@@ -17,18 +18,19 @@ import { upgrade } from '../upgrades/choices.js'
 
 export function wave(n, random = Math.random) {
   game.event = rollEvent(n, game.event, random)
-  game.intro = game.event === 'echo' ? introTime : 0
+  game.intro = briefing(game.event)
   game.bearing = random() * Math.PI * 2
   supply(game.loot, houses, n)
   game.stage = n
   game.waiting = plan(n)
   if (game.event === 'echo') game.waiting.splice(1, 0, game.waiting[0])
+  field(game.p)
+  startEvent()
   game.total = game.waiting.length
   game.spawned = 0
   game.rest = 0
   game.spawnIn = 0
   game.warning = ''
-  field(game.p)
   for (let i = 0; i < min(game.total, 4); i++) if (!spawn()) break
   game.spawnIn = 0.56
   note('Волна ' + n + ' · Целей ' + game.total, 1.4)
@@ -73,6 +75,7 @@ export function finishWave() {
   if (game.rest > 0 || game.mode !== 'play') return
   clearVisuals()
   game.rest = 5
+  game.meteors = []
   game.bullets = []
   game.rings = []
   game.bombs = []
@@ -133,12 +136,17 @@ export function cycle(dt) {
     }
     return
   }
+  if (eventTick(dt)) {
+    finishWave()
+    return
+  }
   if (
     game.waiting.length &&
     (game.spawnIn -= dt) <= 0 &&
     game.enemies.length < min(32, 9 + game.stage)
   ) {
-    game.spawnIn = spawn() ? max(0.18, 0.64 - game.stage * 0.025) : 0.2
+    const delay = game.event === 'horde' ? .32 : max(.18, .64 - game.stage * .025)
+    game.spawnIn = spawn() ? delay : .2
   }
 }
 

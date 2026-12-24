@@ -78,6 +78,8 @@ async function client(side) {
   }
   game.render = { canvas: {} }
   return {
+    event(name) { game.event = name; game.eventTime = 1; game.meteors = [{x:1,z:2,left:.8}] },
+    eventData() { return [game.event, game.meteors?.length, game.eventTime] },
     deal(w, full = false) {
       game.stage = w
       game.rest = 5
@@ -264,3 +266,31 @@ leader.choose(0)
 partner.receive(leader.frame())
 assert.equal(partner.inspect().mode,'play')
 console.log('Independent bonus rounds, stacked choices, replay rejection and partner wait OK')
+const hunter = await client('host'), buddy = await client('guest')
+hunter.event('meteor')
+buddy.receive(hunter.frame())
+assert.deepEqual(buddy.eventData(),['meteor',1,1])
+hunter.event('bounty')
+hunter.inspect().friend.levels={305:1,218:1}
+hunter.deal(5)
+buddy.receive(hunter.frame())
+hunter.choose(0)
+buddy.choose(0)
+hunter.receive(buddy.frame())
+for (const n of [1,2,3]) {
+  const packet=hunter.frame()
+  assert.equal(packet.round,n)
+  if(n===1) assert.ok(packet.cards.length===3 && packet.cards.every(c=>c.tier===2))
+  buddy.receive(packet)
+  buddy.choose(0)
+  if(n===1) hunter.choose(0)
+  hunter.receive(buddy.frame())
+}
+assert.ok(hunter.frame().teamRound)
+buddy.receive(hunter.frame())
+buddy.choose(0)
+hunter.choose(0)
+hunter.receive(buddy.frame())
+buddy.receive(hunter.frame())
+assert.equal(buddy.inspect().mode,'play')
+console.log('Meteor sync and bounty plus scientist, jackpot and team choices OK')

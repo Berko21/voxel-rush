@@ -1,3 +1,4 @@
+import { meteorRadius } from '../balance/events.js'
 import { PI, abs, hypot, max, min } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { obstacles } from '../maps/city.js'
@@ -16,6 +17,16 @@ export function radar() {
     if (abs(o.x - game.p.x) < 32 && abs(o.z - game.p.z) < 32)
       map.fillRect(dx(o.x) - o.w * 4.25, dz(o.z) - o.d * 4.25, max(2, o.w * 8.5), max(2, o.d * 8.5))
   for (const o of game.loot) {
+    if (game.event === 'vampire' && !game.rest && o.k === 0) continue
+    if (o.k === 3) {
+      const x = dx(o.x), z = dz(o.z), f = min(1,80/max(1,hypot(x,z)))
+      map.fillStyle = '#60ffd7'
+      map.fillRect(x*f-7,z*f-7,14,14)
+      map.fillStyle = '#10322b'
+      map.fillRect(x*f-5,z*f-1,10,2)
+      map.fillRect(x*f-1,z*f-5,2,10)
+      continue
+    }
     map.fillStyle = ['#68ffc4', '#ffdb42', '#a8ed40'][o.k]
     map.fillRect(dx(o.x) - 4, dz(o.z) - 4, 8, 8)
     if (o.home != null) {
@@ -26,13 +37,19 @@ export function radar() {
       map.fillRect(x * f - 7, z * f - 2, 14, 4)
     }
   }
+  for (const m of game.meteors || []) {
+    map.fillStyle = '#ff122b88'
+    map.beginPath()
+    map.arc(dx(m.x),dz(m.z),4.25*meteorRadius,0,2*PI)
+    map.fill()
+  }
   for (const e of game.enemies) {
     const x = dx(e.x),
       z = dz(e.z),
       f = min(1, 85 / (hypot(x, z) || 1))
-    map.fillStyle = e.type >= 3 ? '#ffb739' : e.type === 1 ? '#fb81ef' : '#ff4949'
+    map.fillStyle = game.event === 'bounty' && e.id === 1 ? '#62ffcd' : e.type >= 3 ? '#ffb739' : e.type === 1 ? '#fb81ef' : '#ff4949'
     map.beginPath()
-    map.arc(x * f, z * f, e.type > 2 ? 9 : 5, 0, 2 * PI)
+    map.arc(x * f, z * f, e.type > 2 || (game.event === 'bounty' && e.id === 1) ? 9 : 5, 0, 2 * PI)
     map.fill()
   }
   if (game.friend) {

@@ -2,6 +2,7 @@ import { tuning as t } from '../balance/epic.js'
 import { active } from '../balance/builds.js'
 import { level } from '../balance/perks.js'
 import { shove } from '../upgrades/epic.js'
+import { bodyScale } from '../balance/events.js'
 import { scale } from '../balance/enemies.js'
 import { crunch, play } from '../engine/audio.js'
 import { burst, strike } from '../engine/damage.js'
@@ -12,6 +13,7 @@ import { guest } from '../multiplayer/team.js'
 import { note } from '../ui/dom.js'
 
 export function toss() {
+  if (game.intro > 0) return
   if (guest()) {
     if (game.p.grenades && game.throwWait <= 0 && game.p.hp > 0) {
       game.room.actions.grenade++
@@ -71,7 +73,7 @@ export function grenadeTick(q, dt) {
   if (
     q.life > 0 && (q.gravity ||
     !game.enemies.some(
-      (e) => hypot(q.x - e.x, q.y - e.y - (e.type === 1 ? 0 : scale[e.type]), q.z - e.z) < 0.86,
+      (e) => hypot(q.x - e.x, q.y - e.y - (e.type === 1 ? 0 : scale[e.type]*bodyScale(game.event,e.type)), q.z - e.z) < .86*bodyScale(game.event,e.type),
     ))
   )
     return true
@@ -81,7 +83,7 @@ export function grenadeTick(q, dt) {
   crunch(0.57, 0.72, 1340)
   game.shake = 0.28
   for (let e of [...game.enemies]) {
-    const y = e.y + (e.type === 1 ? 0 : 1),
+    const y = e.y + (e.type === 1 ? 0 : bodyScale(game.event,e.type)),
       d = hypot(e.x - q.x, e.z - q.z, y - q.y)
     if (d < 6.5 && clear(q.x, q.z, e.x, e.z, 0.01, q.y, y))
       strike(e, (470 - 51 * d) * Math.sqrt(q.damage), e.x, y, e.z, false, q.byGuest)

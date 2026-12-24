@@ -1,3 +1,4 @@
+import { healPlayer } from '../upgrades/healing.js'
 import { recruit } from '../upgrades/allies.js'
 import { tuning as t } from '../balance/epic.js'
 import { bulletEffects, deathEffects, elementalHit, shove, trace } from '../upgrades/epic.js'
@@ -76,6 +77,7 @@ export function kill(e, byGuest, direct = false) {
   game.points += value
   const v = byGuest ? game.friend : game.hero
   onKill(v)
+  if (game.event === 'vampire') healPlayer(v, 5)
   recruit(v, e)
   deathEffects(e, v, byGuest, direct)
   note('+' + value + ' · ' + names[t], 0.82)

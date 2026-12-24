@@ -6,16 +6,22 @@ import { guest } from '../multiplayer/team.js'
 import { $, modal, note } from '../ui/dom.js'
 import { menu } from '../ui/menu.js'
 import { validSwap } from '../balance/builds.js'
-import { rollDeal, rollTeam } from './deal.js'
+import { bountyDeal, rollDeal, rollTeam } from './deal.js'
 import { grant } from './effects.js'
 import { endSelection } from './input.js'
 import { discoveries, renderOffer } from './panel.js'
+
+const prize = 'Охота за головой'
+function extra(p, title, ally) {
+  return title === prize ? bountyDeal(p) : rollDeal(p, game.stage, Math.random, ally, true)
+}
 
 export function upgrade() {
   if (game.mode !== 'play' || guest()) return
   stop('upgrade')
   game.rewardTitle = game.hero.lost ? 'Утрачено · ' + game.hero.lost : ''
   game.bonuses = [game.hero, game.friend].map(p => [
+    ...(p && game.event === 'bounty' ? [prize] : []),
     ...(level(p, 'scientist') ? ['Безумный учёный'] : []),
     ...(game.stage % 5 === 0 && level(p, 'jackpot') ? ['Джекпот'] : []),
   ])
@@ -61,7 +67,7 @@ export function pick(cards, index, remove = null) {
     const text = award(game.hero, game.ammo, cards[index], game.stage, remove)
     play(660)
     game.rewardTitle = game.bonuses?.[0]?.shift() || ''
-    if (game.rewardTitle) return offer(rollDeal(game.hero, game.stage, Math.random, null, true))
+    if (game.rewardTitle) return offer(extra(game.hero, game.rewardTitle, null))
     resume()
     note(discoveries(game.hero) || text)
     return
@@ -82,16 +88,16 @@ function settle() {
   if (!d || guest() || game.mode !== 'upgrade' || d.localPick == null || d.guestPick == null) return
   if (d.host.length) q.hostReward = award(game.hero, game.ammo, d.host[d.localPick], d.wave, d.localRemove)
   if (d.guest.length) q.reward = award(game.friend, game.gear.ammo, d.guest[d.guestPick], d.wave, d.guestRemove)
-  // Main, up to two personal bonuses and the team round each acknowledge separately.
-  q.inventoryWave = d.wave * 8 + (d.teamRound ? 4 : (d.round || 0) + 1)
+  // Main, up to three personal bonuses and the team round each acknowledge separately.
+  q.inventoryWave = d.wave * 8 + (d.teamRound ? 5 : (d.round || 0) + 1)
   game.rewardTitle = ''
   if (!d.teamRound && game.bonuses?.some(queue => queue.length)) {
     const [local, remote] = game.bonuses.map(queue => queue.shift())
     game.rewardTitle = local || ''
     q.deal = {
       wave: d.wave, round: (d.round || 0) + 1, title: remote,
-      host: local ? rollDeal(game.hero, d.wave, Math.random, game.friend, true) : [],
-      guest: remote ? rollDeal(game.friend, d.wave, Math.random, game.hero, true) : [],
+      host: local ? extra(game.hero, local, game.friend) : [],
+      guest: remote ? extra(game.friend, remote, game.hero) : [],
       localPick: local ? null : -1, guestPick: remote ? null : -1,
     }
     offer(q.deal.host)
@@ -127,7 +133,7 @@ export function showDeal(q, s) {
   const cards = s.cards
   const teamRound = !!s.teamRound
   const round = s.round ?? 0
-  if (![0, 1, 2].includes(round) || (teamRound && round)) return
+  if (![0, 1, 2, 3].includes(round) || (teamRound && round)) return
   if (q.deal?.wave === game.stage && !teamRound && (q.deal.round || 0) > round) return
   if (teamRound && game.stage % 10 !== 5) return
   if (q.deal?.wave === game.stage && q.deal.teamRound && !teamRound) return

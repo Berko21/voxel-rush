@@ -1,4 +1,4 @@
-import { labels, introTime } from '../balance/events.js'
+import { labels, briefing } from '../balance/events.js'
 import { discoveries } from '../upgrades/panel.js'
 import { readVisuals, visuals } from '../upgrades/support.js'
 import { level, perks } from '../balance/perks.js'
@@ -63,6 +63,8 @@ export function packet(q) {
     picked: q.deal?.guestPick != null,
     reward: q.reward,
     event: game.event || undefined,
+    eventTime: game.event ? Math.round(game.eventTime * 100) / 100 : undefined,
+    meteors: game.meteors?.length ? game.meteors : undefined,
     intro: game.intro || undefined,
     stage: game.stage,
     total: game.total,
@@ -90,7 +92,7 @@ export function readInput(q, s) {
   if (
     ![x, y, z, vy, kx, kz, yaw, pitch].every(Number.isFinite) ||
     max(abs(x), abs(z)) >= 84 ||
-    abs(y) > (level(game.friend, 'speedDemon') ? 6 : level(game.friend, 'air') ? 4.5 : 3) ||
+    abs(y) > (game.event === 'gravity' ? 3 : 1) * (level(game.friend, 'speedDemon') ? 6 : level(game.friend, 'air') ? 4.5 : 3) ||
     abs(pitch) > 1.23 ||
     !a
   )
@@ -198,7 +200,9 @@ export function readState(q, s) {
   if (s.ack?.grenade === q.actions.grenade) game.throwWait = g.throwWait
   const scene = unpackScene(s)
   game.event = Object.hasOwn(labels, s.event) ? s.event : ''
-  game.intro = game.event === 'echo' && Number.isFinite(s.intro) ? clamp(s.intro, 0, introTime) : 0
+  game.intro = Number.isFinite(s.intro) ? clamp(s.intro, 0, briefing(game.event)) : 0
+  game.eventTime = Number.isFinite(s.eventTime) ? s.eventTime : 0
+  game.meteors = game.event === 'meteor' && Array.isArray(s.meteors) ? s.meteors.slice(0,3) : []
   readVisuals(s)
   ;({
     stage: game.stage,
@@ -223,7 +227,7 @@ export function readState(q, s) {
   q.lastRemote = performance.now()
   const before = new Map(game.enemies.map((e) => [e.id, e]))
   game.enemies = scene.enemies.map((e) =>
-    smoothActor(e, oldStage === game.stage ? before.get(e.id) : null, interval),
+    smoothActor(e, oldStage === game.stage && !(game.event === 'anomaly' && game.eventTime % 10 < interval) ? before.get(e.id) : null, interval),
   )
   if (s.mode === 'dead') {
     over()

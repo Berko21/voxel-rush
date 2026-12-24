@@ -25,7 +25,7 @@ export function localMotion(dt) {
     game.p.kx *= Math.exp(-4 * dt)
     game.p.kz *= Math.exp(-4 * dt)
   }
-  game.p.vy -= dt * 17
+  game.p.vy -= dt * (game.event === 'gravity' && !game.rest ? 17 / 3 : 17)
   game.p.y = max(0, game.p.y + game.p.vy * dt)
   if (game.p.y === 0) {
     game.p.vy = 0

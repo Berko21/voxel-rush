@@ -15,10 +15,11 @@ export function enemyTick(e, dt, pace = 1) {
     t = e.type,
     a = atan2(dx, dz)
   if (t > 2) dt *= bossPace
-  e.wait -= e.neuro > 0 ? dt * .7 : dt
+  const attack = t === 2 && game.event === 'overdrive' ? 2 * dt : dt
+  e.wait -= e.neuro > 0 ? attack * .7 : attack
   e.blink -= dt
   e.swing = max(0, e.swing - dt)
-  let visible = d < (t === 1 ? 40 : t === 2 ? 34 : 26) && clear(e.x, e.z, game.p.x, game.p.z, 0.04, t === 1 ? e.y : 1, 1 + game.p.y)
+  let visible = d < (t === 1 ? 40 : t === 2 ? 34 : 26) && clear(e.x, e.z, game.p.x, game.p.z, 0.04, t === 1 ? e.y : game.event === 'tiny' ? .5 : 1, 1 + game.p.y)
   if (t > 2) {
     bossTick(e, dt, d, a, visible)
     return
@@ -26,9 +27,9 @@ export function enemyTick(e, dt, pace = 1) {
   const step = dt * pace
   if (t === 2) {
     if (e.state === 'aim') {
-      e.time -= dt
+      e.time -= attack
       if (e.time <= 0) {
-        shootAt(e, 1.14, 13.9 + min(3.6, game.stage * .144), e.power)
+        shootAt(e, game.event === 'tiny' ? .57 : 1.14, 13.9 + min(3.6, game.stage * .144), e.power)
         e.state = 'walk'
         e.wait = .82 + r() * 0.44
         e.swing = 0.16

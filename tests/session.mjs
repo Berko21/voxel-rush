@@ -77,10 +77,10 @@ const { plan } = get('balance/enemies')
 assert.equal(plan(1).length,7)
 assert.equal(plan(6).length,14)
 assert.equal(rollEvent(10,'moon',()=>.00999),'echo')
-assert.equal(rollEvent(10,'',()=>.01),'')
+assert.equal(rollEvent(10,'',()=>.01),'council')
 assert.equal(rollEvent(3,'moon',()=>0),'')
 for(const [i,name] of ['moon','elite','gold','fog'].entries()) {
-  const rolls=[.2,(i+.1)/4]
+  const rolls=[.2,(i+.1)/12]
   assert.equal(rollEvent(3,'',()=>rolls.shift()),name)
 }
 const elite={hp:100,power:10}

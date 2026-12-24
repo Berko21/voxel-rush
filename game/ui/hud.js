@@ -1,4 +1,4 @@
-import { labels, bossPace } from '../balance/events.js'
+import { labels, bossPace, survival } from '../balance/events.js'
 import { armorLimit } from '../balance/perks.js'
 import { hints, names, plan, sweep } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
@@ -47,6 +47,7 @@ export function drawHud(nearest, angle) {
     '<b>' +
       (game.rest
         ? 'Сбор · ' + ceil(game.rest) + ' с'
+        : game.event === 'horde' ? 'Орда · ' + max(0,ceil(survival-game.eventTime)) + ' с'
         : 'Волна ' +
           game.stage +
           '　' +
@@ -57,22 +58,22 @@ export function drawHud(nearest, angle) {
       (game.points + floor(game.elapsed) * 5) +
       ' очк.　' +
       clock(game.elapsed) +
-      (game.event && !game.rest ? '<br><b>' + labels[game.event] + '</b>' : ''),
+      (game.event && !game.rest ? '<br><b>' + (game.event === 'anomaly' ? 'Смена через ' + ceil(10-game.eventTime%10) + ' с' : labels[game.event]) + '</b>' : ''),
   )
   put(
     'ammo',
-    guns[game.slot].name + '<br><b>' + (game.reloading ? 'Зарядка…' : a[0] + ' / ' + a[1]) + '</b>',
+    guns[game.slot].name + '<br><b>' + (game.event === 'overdrive' && !game.rest ? '∞' : game.reloading ? 'Зарядка…' : a[0] + ' / ' + a[1]) + '</b>',
   )
   put('amount', game.p.grenades + ' / 4')
   $('toss').classList.toggle('empty', game.p.grenades === 0 || game.throwWait > 0)
-  let active = game.enemies.filter((e) => e.type > 2)
+  let active = game.enemies.filter((e) => e.type > 2 || (game.event === 'bounty' && e.id === 1))
   put(
     'bossbar',
     active
       .map(
         (e) =>
           '<div>' +
-          names[e.type] + (game.event === 'echo' && e.id === 2 ? ' · Архив' : '') +
+          (game.event === 'bounty' ? 'Цель охоты' : names[e.type]) + (game.event === 'echo' && e.id === 2 ? ' · Архив' : '') +
           ' · ' +
           ceil(e.hp) +
           '<div class="bar"><div style="width:' +

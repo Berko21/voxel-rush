@@ -1,7 +1,7 @@
 import { champions } from '../assets/models.js'
 import { bossHead } from '../assets/npcs.js'
 import { names } from '../balance/enemies.js'
-import { introTime } from '../balance/events.js'
+import { briefing, events, introTime } from '../balance/events.js'
 import { $, put } from '../ui/dom.js'
 import { game } from './state.js'
 
@@ -30,10 +30,22 @@ function portrait(mesh) {
 }
 export function encounter() {
   const active = game.intro > 0
+  const card = active && game.event !== 'echo'
+  $('screen').classList.toggle('briefing', card)
+  $('hud').classList.toggle('briefing', card)
   $('screen').classList.toggle('duel', active)
   $('screen').classList.toggle('moon', game.event === 'moon' && !game.rest)
   $('hud').classList.toggle('duel', active)
   if (!active) return false
+  if (card) {
+    const [title, hint, tint] = events[game.event]
+    const el = $('dialogue')
+    el.style.color = tint
+    put('dialogue', '<small>Волна ' + game.stage + ' · Событие</small><strong>' + title +
+      '</strong><span>' + hint + '</span><i></i>')
+    el.lastElementChild?.style.setProperty('transform', 'scaleX(' + game.intro / briefing(game.event) + ')')
+    return true
+  }
   const type = game.enemies[0]?.type
   const old = champions[type - 3]
   if (!old) return false

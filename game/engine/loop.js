@@ -1,3 +1,4 @@
+import { bodyScale } from '../balance/events.js'
 import { radius } from '../balance/enemies.js'
 import { shockHit } from '../bosses/chinazavr.js'
 import { enemyTick } from '../enemies/ai.js'
@@ -25,6 +26,7 @@ import { updateBullet } from '../weapons/projectiles.js'
 export function advance(dt) {
   field(game.p)
   cycle(dt)
+  if (game.intro > 0 || game.mode !== 'play') return
   const timeScale = game.rest ? 1 : worldTick(dt)
   const freeze = !game.rest && game.freeze
   const bossScale = freeze ? Math.min(.5, timeScale) : timeScale
@@ -52,7 +54,7 @@ export function advance(dt) {
       const a = e.x - game.p.x,
         b = e.z - game.p.z,
         d = hypot(a, b),
-        minD = radius[e.type] + 0.86
+        minD = bodyScale(game.event,e.type) * radius[e.type] + 0.86
       if (d > 0 && d < minD) move(e, (a * (minD - d)) / d, (b * (minD - d)) / d, radius[e.type])
     }
     game.p = game.hero
@@ -62,7 +64,7 @@ export function advance(dt) {
       let a = e.x - o.x,
         b = e.z - o.z,
         d = hypot(a, b),
-        gap = radius[e.type] + radius[o.type] + 0.44
+        gap = bodyScale(game.event,e.type) * (radius[e.type] + radius[o.type]) + 0.44
       if (d < gap && d > 0.001)
         move(e, (a * (gap - d) * 0.38) / d, (b * (gap - d) * 0.38) / d, radius[e.type])
     }
@@ -98,6 +100,7 @@ export function advance(dt) {
     q.life -= dt
     return q.life > 0 && q.y > 0
   })
+  for (const item of game.loot) if (item.fall > 0) item.fall = max(0, item.fall - dt)
   const hostAmmo = game.ammo
   game.loot = game.loot.filter((o) =>
     game.hero.hp <= 0 ? o.home != null || (o.life -= dt) > 0 : collect(o, dt, game.gear?.ammo),
@@ -107,7 +110,7 @@ export function advance(dt) {
       game.loot = game.loot.filter((o) => collect(o, 0, hostAmmo))
     })
   game.stains = game.stains.filter((q) => (q.life -= dt) > 0)
-  if (!game.rest && !game.enemies.length && !game.waiting.length) finishWave()
+  if (game.event !== 'horde' && !game.rest && !game.enemies.length && !game.waiting.length) finishWave()
 }
 export function tick(dt) {
   if (game.intro > 0) {

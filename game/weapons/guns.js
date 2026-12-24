@@ -1,3 +1,4 @@
+import { bodyScale } from '../balance/events.js'
 import { dragonWave } from '../upgrades/legendary.js'
 import { armShot, center, targets } from '../upgrades/epic.js'
 import { tuning as t } from '../balance/epic.js'
@@ -33,7 +34,9 @@ export function swap(i) {
   game.weaponDelay = 0.2
   play(340)
 }
+const overdrive = () => game.event === 'overdrive' && !game.rest
 export function reload() {
+  if (overdrive()) return
   if (guest()) {
     if (!game.reloading && game.ammo[game.slot][0] < magazine(game.p, guns[game.slot]) && game.ammo[game.slot][1]) {
       game.room.actions.reload++
@@ -56,7 +59,7 @@ export function reload() {
 export function fire() {
   const g = guns[game.slot],
     a = game.ammo[game.slot]
-  const endless = level(game.p, 'cursed') || game.p.freeTime > 0
+  const endless = overdrive() || level(game.p, 'cursed') || game.p.freeTime > 0
   if (endless && !a[0]) a[0] = 1
   if (!a[0]) {
     reload()
@@ -67,14 +70,14 @@ export function fire() {
   const roulette = level(p, 'roulette') && (p.rouletteCount = (p.rouletteCount || 0) + 1) % 6 === 0
   if (roulette && Math.random() < .1) {
     p.hp = max(0, p.hp - Math.ceil(p.max / 5))
-    game.cool = g.delay / p.rate
+    game.cool = g.delay / p.rate / (overdrive() ? 2 : 1)
     return
   }
   const shot = armShot(p, game.slot, a[0] === 1)
   const damage = (roulette ? 20 : 1) * g.damage * shotDamage(p, a[0] === 1, shot) * (shot.power ? 2 : 1)
   const free = active(p, 'master') && (p.freeCounter = (p.freeCounter || 0) + 1) % 5 === 0
   if (!endless && !free && (!level(p, 'save') || Math.random() >= bonus(p, 'save') / 100)) a[0]--
-  game.cool = g.delay / game.p.rate / (p.freeTime > 0 && active(p, 'frenzy') ? 1.5 : 1)
+  game.cool = g.delay / game.p.rate / (overdrive() ? 2 : 1) / (p.freeTime > 0 && active(p, 'frenzy') ? 1.5 : 1)
   game.kick = 1
   bang()
   const delay = game.p === game.friend ? clamp(game.room.viewDelay || 0, 0, 0.22) : 0
@@ -86,10 +89,11 @@ export function fire() {
       const e = delay ? { ...live, ...pastPosition(live, game.elapsed - delay) } : live
       const x = e.x - game.p.x,
         z = e.z - game.p.z,
+        size = bodyScale(game.event, e.type),
         d = hypot(x, z),
         dy =
           atan2(
-            e.y + (e.type === 1 ? 0 : e.type >= 3 ? 2.1 : e.type === 2 ? 1.65 : 1.29) - game.p.y - 1.55,
+            e.y + size * (e.type === 1 ? 0 : e.type >= 3 ? 2.1 : e.type === 2 ? 1.65 : 1.29) - game.p.y - 1.55,
             d,
           ) - game.p.pitch
       const ang = atan2(x, z) - game.p.yaw,
@@ -97,7 +101,7 @@ export function fire() {
         dif = hypot(dx, dy)
       if (
         dif < best &&
-        clear(game.p.x, game.p.z, e.x, e.z, 0, 1.55 + game.p.y, e.y + (e.type === 1 ? 0 : 1.45))
+        clear(game.p.x, game.p.z, e.x, e.z, 0, 1.55 + game.p.y, e.y + size * (e.type === 1 ? 0 : 1.45))
       ) {
         best = dif
         u = game.p.yaw + dx
@@ -157,7 +161,7 @@ export function weaponTick(dt) {
   game.cool -= dt
   game.weaponDelay = max(0, game.weaponDelay - dt)
   game.p.immune -= dt
-  if (level(game.p, 'cursed') || game.p.freeTime > 0) {
+  if (overdrive() || level(game.p, 'cursed') || game.p.freeTime > 0) {
     game.reloading = 0
     if (!game.ammo[game.slot][0]) game.ammo[game.slot][0] = 1
   }

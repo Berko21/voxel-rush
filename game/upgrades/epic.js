@@ -1,3 +1,4 @@
+import { bodyScale } from '../balance/events.js'
 import { active } from '../balance/builds.js'
 import { radius } from '../balance/enemies.js'
 import { tuning as t } from '../balance/epic.js'
@@ -7,7 +8,7 @@ import { burst, passiveHit } from '../engine/damage.js'
 import { clear, move } from '../maps/city.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-export const center = e => ({ x: e.x, y: e.y + (e.type === 1 ? 0 : e.type >= 3 ? 1.8 : 1), z: e.z })
+export const center = e => ({ x: e.x, y: e.y + (e.type === 1 ? 0 : e.type >= 3 ? 1.8 : bodyScale(game.event, e.type)), z: e.z })
 export function targets(from, range, exclude = []) {
   return game.enemies.filter(e => {
     if (e.hp <= 0 || exclude.includes(e) || distance(from, e) > range) return false

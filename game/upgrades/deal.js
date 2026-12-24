@@ -79,3 +79,14 @@ export function rollTeam(p, random = Math.random) {
   }
   return cards
 }
+
+// This extra reward is independent of luck, deals and the pity counter.
+export function bountyDeal(p, random = Math.random) {
+  const pool = catalog.filter(c => c.tier === 2 && makeCard(p, c, 2))
+  const cards = []
+  while (pool.length && cards.length < choiceCount(p)) {
+    const [perk] = pool.splice(Math.floor(random() * pool.length), 1)
+    cards.push(makeCard(p, perk, 2))
+  }
+  return cards
+}

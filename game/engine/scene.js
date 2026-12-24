@@ -1,3 +1,5 @@
+import { drawCrate, drawMeteor } from '../assets/events.js'
+import { bodyScale } from '../balance/events.js'
 import { encounter } from './encounter.js'
 import { drawSupport } from '../assets/support.js'
 import { statusFlags } from '../upgrades/elements.js'
@@ -42,7 +44,7 @@ import { drawHud } from '../ui/hud.js'
 
 export function drawActor(draw, e, u) {
   const t = e.type,
-    k = scale[t],
+    k = scale[t] * bodyScale(game.event, t),
     arm = t === 3 ? 0.881 : t === 4 ? 0.54 : t === 6 ? 0.93 : 0.631
   if (e.state !== 'walk' && e.state !== 'recover') u = e.aim
   draw(shadow, e.x, 0.07, e.z, u, k)
@@ -50,9 +52,9 @@ export function drawActor(draw, e, u) {
     draw(line, e.x, 0, e.z, u, max(0.3, hypot(e.tx - e.x, e.tz - e.z)), false, 0, 1)
     draw(
       telegraph,
-      e.x + sin(u) * 1.34,
-      1.15,
-      e.z + cos(u) * 1.34,
+      e.x + sin(u) * 1.34 * bodyScale(game.event,t),
+      1.15 * bodyScale(game.event,t),
+      e.z + cos(u) * 1.34 * bodyScale(game.event,t),
       game.elapsed * 8,
       0.96 + 0.46 * sin(game.elapsed * 25),
     )
@@ -189,7 +191,7 @@ export function paint() {
       draw(spark[0], e.x, e.y + (e.type === 1 ? .88 : 2.42), e.z, game.elapsed * 3, .33)
     const flags = e.status ?? statusFlags(e)
     if (flags && d < 32) {
-      const size = scale[e.type]
+      const size = scale[e.type] * bodyScale(game.event, e.type)
       const y = e.y + (e.type === 1 ? .7 : size * (e.type > 2 ? 2.75 : 2.12))
       for (let i = 0; i < 4; i++) {
         if (!(flags & (1 << i))) continue
@@ -197,6 +199,10 @@ export function paint() {
         draw(spark[[6, 8, 7, 9][i]], e.x + cos(phase) * .4, y + sin(phase * 2) * .1,
           e.z + sin(phase) * .4, phase, .12)
       }
+    }
+    if (game.event === 'bounty' && e.id === 1) {
+      draw(glow,e.x,2.48,e.z,game.elapsed*4,2)
+      draw(glow,e.x,2.92,e.z,game.elapsed*4,1.3)
     }
     if (d < 62)
       drawActor(
@@ -210,7 +216,10 @@ export function paint() {
           : u,
       )
   }
+  for (const m of game.meteors || []) drawMeteor(draw,m)
   for (let q of game.loot) {
+    if (q.k === 3) { drawCrate(draw,q); continue }
+    if (q.k === 0 && game.event === 'vampire' && !game.rest) continue
     draw(shadow, q.x, 0.07, q.z, 0, 0.61)
     draw(
       q.k === 2 ? grenade : drops[q.k],
