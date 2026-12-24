@@ -25,7 +25,8 @@ export function updateBullet(b, dt) {
     b.y += (b.vy * dt) / steps
     b.z += (b.vz * dt) / steps
     if (b.y < 0 || b.y > 22 || blocked(b.x, b.z, 0, b.y)) {
-      if (!b.enemy && (b.explosive || b.jackpot)) {
+      if (b.cursed) missed(b)
+      if (!b.enemy && (b.anti || b.explosive || b.jackpot)) {
         const at = { x: b.x - b.vx * dt / steps, y: b.y - b.vy * dt / steps, z: b.z - b.vz * dt / steps }
         detonateShot(at, b, b.byGuest ? game.friend : game.hero)
       }
@@ -56,6 +57,7 @@ export function updateBullet(b, dt) {
         hypot(b.x - at.x, b.z - at.z) > (fly ? 0.9 : t === 3 ? 1.46 : t === 6 ? 1.35 : scale[t] * 0.56)
       )
         continue
+      b.cursed = false
       strike(e, b.damage, b.x, b.y, b.z, !fly && b.y - at.y > h * 0.73, b.byGuest, b)
       if (!b.pierce) return false
       b.pierce--
@@ -63,7 +65,13 @@ export function updateBullet(b, dt) {
       i = -1 // Secondary hits may also have removed earlier targets.
     }
   }
+  if (b.age >= 5 && b.cursed) missed(b)
   return b.age < 5
+}
+function missed(b) {
+  const p = b.byGuest ? game.friend : game.hero
+  p.hp = Math.max(0, p.hp - 1)
+  b.cursed = false
 }
 export function stoneTick(b, dt) {
   const n = ceil(dt * 32)

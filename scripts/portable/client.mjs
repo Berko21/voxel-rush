@@ -11,16 +11,24 @@ if (!lan) {
   // Only the standalone file exposes the practice loadout. LAN games always start empty.
   $('share').textContent = 'Полигон'
   $('share').onclick = () => {
-    modal('<h2>Полигон</h2><p>Начни с дроном, турелью, рикошетом и разрывными патронами.</p>' +
-      '<p class="sub">Огонь, холод и пробитие уже открыты. Очки не попадут в топ.</p>' +
-      '<button class="orange" id="practice">Испытать сборку</button>', menu)
-    $('practice').onclick = () => {
+    modal('<h2>Полигон</h2><p class="sub">Выбери набор. Очки не попадут в топ.</p>' +
+      '<button class="orange" id="legend">Армия · четыре дрона</button>' +
+      '<button id="space">Орбита · лазер и ракеты</button>' +
+      '<button id="practice">Стихии · дрон и турель</button>', menu)
+    $('practice').onclick = () => launch(['drone', 'turret', 'bounce', 'blast', 'fire', 'ice', 'pierce'])
+    $('legend').onclick = () => launch(['army', 'drone', 'fourth', 'dragon', 'ice', 'blast'])
+    $('space').onclick = () => launch(['orbit', 'satellite', 'anti', 'chainBolt', 'pierce'])
+    function launch(keys) {
       start()
       if (game.mode !== 'play') return
       game.hero.practice = true
-      for (const key of ['drone', 'turret', 'bounce', 'blast', 'fire', 'ice', 'pierce']) {
+      for (const key of keys) {
         const q = catalog.find(c => c.key === key)
         grant(game.hero, makeCard(game.hero, q, q.tier))
+      }
+      if (keys.includes('orbit')) {
+        game.hero.orbitClock = 4
+        game.hero.satelliteClock = 2
       }
       note('Полигон · Комбинации смотри в паузе', 3)
     }

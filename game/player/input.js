@@ -24,8 +24,9 @@ export function jump() {
   const p = game.p
   if (p.hp <= 0) return
   if (p.y > 0) {
-    if (!level(p, 'air') || p.airUsed) return
-    p.airUsed = true
+    const extra = level(p, 'speedDemon') ? 2 : level(p, 'air')
+    if ((p.airUsed || 0) >= extra) return
+    p.airUsed = (p.airUsed || 0) + 1
   }
   p.vy = 6.1 * Math.sqrt(factor(p, 'jump'))
 }

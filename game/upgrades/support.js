@@ -22,7 +22,7 @@ function fire(unit, rank, owner, guest, dt) {
   const damage = (drone ? t.droneDamage : t.turretDamage)[rank - 1]
   if (drone && active(owner, 'cryo')) enemy.frozen = 2
   const { x, y, z } = unit
-  trace({ x, y, z }, enemy, damage * owner.damage, guest, drone ? 1 : 2)
+  trace({ x, y, z }, enemy, damage * owner.damage * (drone && active(owner, 'swarm') ? 1.5 : 1), guest, drone ? 1 : 2)
 }
 
 export function supportTick(dt) {
@@ -41,6 +41,19 @@ export function supportTick(dt) {
       unit.z = free ? z : p.z
       units.push(unit)
       fire(unit, drone, p, guest, dt)
+    }
+    if (level(p, 'army')) {
+      p.wing ??= [0, 1, 2].map(i => ({ kind: 0, yaw: p.yaw, wait: i * .18, flash: 0 }))
+      for (const [i, u] of p.wing.entries()) {
+        const angle = game.elapsed * .8 + i * Math.PI * 2 / 3
+        const x = p.x + Math.sin(angle) * 1.8, z = p.z + Math.cos(angle) * 1.8
+        u.y = p.y + 2.85 + .15 * Math.sin(angle)
+        const free = !blocked(x, z, .3, u.y) && clear(p.x, p.z, x, z, .24, u.y)
+        u.x = free ? x : p.x + Math.sin(angle) * .25
+        u.z = free ? z : p.z + Math.cos(angle) * .25
+        units.push(u)
+        fire(u, 1, p, guest, dt)
+      }
     }
     if (turret) {
       p.turretWait = Math.max(0, (p.turretWait || 0) - dt)
@@ -71,14 +84,14 @@ export function visuals() {
   return {
     support: game.helpers?.length ? game.helpers.map(u => [u.kind, ...point(u), q(u.yaw), +(u.flash > 0)]) : undefined,
     trails: game.rays?.length ? game.rays.slice(-8).map(r => [...point(r.from), ...point(r.to), r.color]) : undefined,
-    fields: game.zones?.length ? game.zones.map(z => [q(z.x), q(z.z), z.range]) : undefined,
+    fields: game.zones?.length ? game.zones.map(z => [q(z.x), q(z.z), z.range, +!!z.laser]) : undefined,
   }
 }
 export function readVisuals(s) {
-  game.helpers = (s.support || []).slice(0, 4).map(([kind, x, y, z, yaw, flash]) => ({ kind, x, y, z, yaw, flash }))
+  game.helpers = (s.support || []).slice(0, 10).map(([kind, x, y, z, yaw, flash]) => ({ kind, x, y, z, yaw, flash }))
   game.rays = (s.trails || []).slice(-8).map(([x, y, z, a, b, c, color]) =>
     ({ from: { x, y, z }, to: { x: a, y: b, z: c }, color, life: .14 }))
-  game.zones = (s.fields || []).slice(0, t.zoneLimit).map(([x, z, range]) => ({ x, z, range }))
+  game.zones = (s.fields || []).slice(0, t.zoneLimit).map(([x, z, range, laser]) => ({ x, z, range, laser }))
 }
 export function clearVisuals() {
   game.rays = []

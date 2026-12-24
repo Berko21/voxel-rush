@@ -32,7 +32,7 @@ function setup(p, guest = null) {
     bullets: [], particles: [], stains: [], enemies: [], kills: 0, points: 0, loot: [],
     bossKills: 0, reloading: 0, kick: 0, throwWait: 0, weaponDelay: 0, cool: 0 })
 }
-assert.equal(combos.length, 27)
+assert.equal(combos.length, 33)
 const elements = player('fire', 'ice', 'toxin', 'shock')
 setup(elements)
 assert.ok(active(elements, 'lord'))

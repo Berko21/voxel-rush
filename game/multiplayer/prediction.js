@@ -1,3 +1,4 @@
+import { active } from '../balance/builds.js'
 import { guns } from '../balance/weapons.js'
 import { bang } from '../engine/audio.js'
 import { clamp, hypot, max, min } from '../engine/math.js'
@@ -18,7 +19,7 @@ export function predict(dt) {
   ) {
     game.kick = 1
     bang()
-    game.cool = guns[game.slot].delay / game.p.rate
+    game.cool = guns[game.slot].delay / game.p.rate / (game.p.freeTime > 0 && active(game.p, 'frenzy') ? 1.5 : 1)
   }
   game.room.flash = false
   if (performance.now() - game.room.lastRemote > 145) return

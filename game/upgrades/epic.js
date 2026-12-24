@@ -29,10 +29,10 @@ export function blast(at, range, damage, guest) {
   burst(at.x, at.y, at.z, 7, 7)
   for (const e of targets(at, range)) passiveHit(e, damage, guest)
 }
-function ignite(at, damage, guest) {
+export function ignite(at, damage, guest, laser = false) {
   const zones = game.zones ??= []
   if (zones.length === t.zoneLimit) zones.shift()
-  zones.push({ ...at, y: .25, range: t.blastRadius, damage, guest, life: t.burnTime, wait: .5 })
+  zones.push({ ...at, laser, y: .25, range: t.blastRadius, damage, guest, life: t.burnTime, wait: .5 })
 }
 export function deathEffects(e, p, guest, direct) {
   const rank = level(p, 'grind')
@@ -117,6 +117,11 @@ export function armShot(p, slot, last) {
   }
 }
 export function detonateShot(at, b, p) {
+  if (b.anti) {
+    b.anti = false
+    shove(at, 8, -7)
+    blast(at, 5, b.damage * 4, b.byGuest)
+  }
   if (!b.explosive && !b.jackpot) return
   const fire = b.explosive && active(p, 'napalm')
   b.explosive = b.jackpot = false
@@ -126,7 +131,12 @@ export function detonateShot(at, b, p) {
 export function bulletEffects(e, p, b, damage) {
   const rank = level(p, 'chainBolt')
   if (rank && every(p, 'boltCount', t.chainEvery[rank - 1])) arcs(e, 3, damage * .65, b.byGuest)
+  if (level(p, 'single') && !b.headBlast && b.headshot) {
+    b.headBlast = true
+    blast(center(e), 3, b.damage * .5, b.byGuest)
+  }
   if (b.spent) return
+  if (active(p, 'doom')) blast(center(e), 4, b.damage * .3, b.byGuest)
   b.spent = true
   const at = center(e)
   const bounce = level(p, 'bounce'), shards = level(p, 'shards')
@@ -137,7 +147,7 @@ export function bulletEffects(e, p, b, damage) {
       trace(at, others[0], damage * scale, b.byGuest)
     }
     if (shards) {
-      for (const other of others.filter(o => o.hp > 0 && distance(at, o) <= 6).slice(0, t.fragmentCount[shards - 1]))
+      for (const other of others.filter(o => o.hp > 0 && distance(at, o) <= 6).slice(0, t.fragmentCount[shards - 1] + (active(p, 'storm') ? 2 : 0)))
         trace(at, other, damage * t.fragmentScale, b.byGuest, 2)
     }
   }

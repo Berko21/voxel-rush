@@ -27,8 +27,16 @@ export const combos = [
   ['jackpot', 'Большой куш', 'overload', 'last', 'Последний патрон взрывается', 1],
   ['tesla', 'Тесла', 'aura', 'chainBolt', 'Разряд ауры переходит на соседей', 1],
   ['reflect', 'Отражатель', 'shield', 'mirror', 'Щит возвращает заблокированный выстрел', 1],
+  ['storm', 'Ураган', 'twins', 'shards', 'Больше осколков от каждой из двух пуль', 1],
+  ['swarm', 'Рой', 'army', 'drone', 'Урон всех дронов выше на 50%', 1],
+  ['world', 'Конец света', 'satellite', 'orbit', 'Орбитальный удар оставляет лазерное поле', 1],
+  ['frenzy', 'Безумие', 'infinite', 'rage', '+50% к темпу огня во время бесконечных патронов', 1],
+  ['titan', 'Кровавый титан', 'blood', 'overflow', 'Вся лишняя энергия лечения переходит в броню', 1],
+  ['doom', 'Судный день', 'single', 'last', 'При попадании возникает ударная волна', 1],
   ['lord', 'Повелитель стихий', 'fire', 'ice', 'Каждый десятый выстрел накладывает четыре стихии', 1, 'shock', 'toxin'],
 ].map(([key, name, a, b, text, need = 3, ...more]) => ({ key, name, keys: [a, b, ...more], text, need }))
+const hidden = new Set(['storm', 'swarm', 'world', 'frenzy', 'titan', 'doom'])
+for (const c of combos) c.secret = hidden.has(c.key)
 const byKey = Object.fromEntries(combos.map(c => [c.key, c]))
 export function active(p, key) {
   const c = byKey[key]
@@ -62,6 +70,6 @@ export function changes(p, card, remove) {
   const next = { levels: { ...p.levels } }
   if (remove != null) delete next.levels[remove]
   next.levels[card.id] = (next.levels[card.id] || 0) + card.steps
-  return combos.filter(c => active(p, c.key) !== active(next, c.key))
+  return combos.filter(c => (!c.secret || active(p, c.key)) && active(p, c.key) !== active(next, c.key))
     .map(c => (active(next, c.key) ? 'Откроется «' : 'Пропадёт «') + c.name + '» · ' + c.text)
 }

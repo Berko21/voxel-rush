@@ -38,9 +38,9 @@ for (let w = 2; w <= 40; w++) {
   game.rest = 0
   finishWave()
   assert.equal(game.mode, 'upgrade')
-  assert.equal(game.offered.length, 3)
-  assert.equal(new Set(game.offered.map(c => c.id)).size, 3)
-  if (w % 10 === 0) assert.ok(game.offered.some(c => c.tier >= 2))
+  assert.equal(game.offered.length, level(game.p, 'fourth') ? 4 : 3)
+  assert.equal(new Set(game.offered.map(c => c.id)).size, game.offered.length)
+  if (w % 10 === 0 && !level(game.p, 'gambler')) assert.ok(game.offered.some(c => c.tier >= 2))
   pick(old, 0)
   assert.equal(game.mode, 'upgrade')
   const remove = get('balance/builds').replacements(game.p, game.offered[0], w)[0]?.id

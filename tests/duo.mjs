@@ -83,7 +83,13 @@ async function client(side) {
       game.rest = 5
       upgrade()
       assert.equal(game.room.deal.host.length, 3)
-      assert.equal(game.room.deal.guest.length, 3)
+      if (w === 15) game.room.deal.host[0] = makeCard(game.p, perks[3], 0)
+      assert.equal(game.room.deal.guest.length, game.friend.levels?.[220] ? 4 : 3)
+      if (w === 15) {
+        game.room.inventoryWave = 29
+        game.room.deal.guest[3] = makeCard(game.friend, perks[3], 0)
+        return
+      }
       assert.notEqual(game.room.deal.host, game.room.deal.guest)
       const d = game.room.deal
       if (full) {
@@ -196,3 +202,22 @@ assert.equal(b.levels[25], undefined)
 assert.equal(guest.inspect().p.levels[25], undefined)
 assert.equal(guest.inspect().p.levels[66], 1)
 console.log('Independent replacements and invalid slot rejection OK')
+b.levels[220] = 1
+host.deal(15)
+guest.receive(host.frame())
+host.choose(0)
+guest.choose(3)
+host.receive(guest.frame())
+const extra = host.frame()
+assert.equal(extra.teamRound, true)
+assert.equal(extra.cards.length, 4)
+guest.receive(extra)
+const fourthId = extra.cards[3].id
+guest.choose(3)
+host.receive(guest.frame())
+host.choose(0)
+guest.receive(host.frame())
+assert.equal(guest.inspect().mode, 'play')
+assert.equal(guest.inspect().p.levels[fourthId], 1)
+assert.equal(a.levels[220], undefined)
+console.log('Fourth card for guest only in both reward rounds OK')

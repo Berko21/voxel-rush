@@ -1,3 +1,4 @@
+import { discoveries } from '../upgrades/panel.js'
 import { readVisuals, visuals } from '../upgrades/support.js'
 import { level, perks } from '../balance/perks.js'
 import { names, plan } from '../balance/enemies.js'
@@ -19,7 +20,7 @@ import { reload, swap } from '../weapons/guns.js'
 function partnerState(p, syncLevels) {
   const { hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync } = p
   return { hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync,
-    rushTime: p.rushTime || undefined, levels: syncLevels ? p.levels : undefined }
+    freeTime: p.freeTime || undefined, rushTime: p.rushTime || undefined, levels: syncLevels ? p.levels : undefined }
 }
 
 export function packet(q) {
@@ -84,7 +85,7 @@ export function readInput(q, s) {
   if (
     ![x, y, z, vy, kx, kz, yaw, pitch].every(Number.isFinite) ||
     max(abs(x), abs(z)) >= 84 ||
-    abs(y) > (level(game.friend, 'air') ? 4.5 : 3) ||
+    abs(y) > (level(game.friend, 'speedDemon') ? 6 : level(game.friend, 'air') ? 4.5 : 3) ||
     abs(pitch) > 1.23 ||
     !a
   )
@@ -158,6 +159,7 @@ export function readState(q, s) {
   }
   for (const key of ['hp', 'max', 'damage', 'rate', 'speed', 'vamp', 'armor', 'grenades', 'velocity'])
     game.p[key] = next[key]
+  game.p.freeTime = Number.isFinite(next.freeTime) ? next.freeTime : 0
   game.p.rushTime = Number.isFinite(next.rushTime) ? next.rushTime : 0
   if (next.levels) {
     const ranks = {}
@@ -226,7 +228,7 @@ export function readState(q, s) {
   }
   if (q.deal) {
     q.deal = q.pick = null
-    if (s.reward) note(String(s.reward).slice(0, 65))
+    if (s.reward) note(discoveries(game.hero) || String(s.reward).slice(0, 65))
   }
   if (s.mode === 'paused') {
     if (game.mode !== 'waiting') {

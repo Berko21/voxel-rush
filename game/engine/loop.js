@@ -3,6 +3,7 @@ import { shockHit } from '../bosses/chinazavr.js'
 import { enemyTick } from '../enemies/ai.js'
 import { field } from '../enemies/navigation.js'
 import { cycle, finishWave } from '../enemies/waves.js'
+import { worldTick } from '../upgrades/legendary.js'
 import { supportTick } from '../upgrades/support.js'
 import { tickFields } from '../upgrades/epic.js'
 import { statusTick } from '../upgrades/elements.js'
@@ -24,6 +25,7 @@ import { updateBullet } from '../weapons/projectiles.js'
 export function advance(dt) {
   field(game.p)
   cycle(dt)
+  const timeScale = game.rest ? 1 : worldTick(dt)
   if (!game.rest) { tickFields(dt); supportTick(dt) }
   // A status tick or reflected attack can remove its source during this loop.
   for (let e of [...game.enemies]) {
@@ -43,7 +45,7 @@ export function advance(dt) {
         h.push({ x: e.x, y: e.y, z: e.z, t: game.elapsed })
       if (h.length > 20) h.shift()
     }
-    enemyTick(e, actionTime)
+    enemyTick(e, actionTime * timeScale)
     if (e.type !== 1 && e.state === 'walk') {
       const a = e.x - game.p.x,
         b = e.z - game.p.z,
@@ -67,10 +69,10 @@ export function advance(dt) {
     over()
     return
   }
-  game.bullets = game.bullets.filter((b) => updateBullet(b, dt))
+  game.bullets = game.bullets.filter((b) => updateBullet(b, b.enemy || b.stone ? dt * timeScale : dt))
   game.bombs = game.bombs.filter((q) => grenadeTick(q, dt))
   game.rings = game.rings.filter((q) => {
-    q.radius += dt * (q.high ? 9 : 7.7)
+    q.radius += dt * timeScale * (q.high ? 9 : 7.7)
     team().forEach((v, i) => {
       if (!(q.hit & (1 << i)) && shockHit(q, v)) {
         harm(q.power, v, q.sourceId)

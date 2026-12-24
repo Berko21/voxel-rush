@@ -22,6 +22,11 @@ export async function mobileRewards(browser, url) {
           Object.assign(game, {slot:0,touch:true,sound:false,stage:2,mode:'play',trigger:true})
           bindSelectionInput()
           window.checkMode = () => game.mode
+          window.fourth = () => {
+            game.p.levels = {220:1}
+            game.mode = 'play'
+            upgrade()
+          }
           window.swaps = () => {
             game.p.levels = {6:1,24:1,25:1,26:1,27:1,28:1,30:1}
             game.mode = 'upgrade'
@@ -50,6 +55,13 @@ export async function mobileRewards(browser, url) {
     assert.equal(await cards.first().getAttribute('aria-pressed'), 'false')
     assert.equal(await cards.nth(1).getAttribute('aria-pressed'), 'true')
     assert.equal(await page.evaluate(() => window.checkMode()), 'upgrade')
+    await ok.tap()
+    assert.equal(await page.evaluate(() => window.checkMode()), 'play')
+    await page.evaluate(() => window.fourth())
+    await page.waitForTimeout(550)
+    assert.equal(await cards.count(), 4)
+    await cards.nth(3).tap()
+    assert.equal(await cards.nth(3).getAttribute('aria-pressed'), 'true')
     await ok.tap()
     assert.equal(await page.evaluate(() => window.checkMode()), 'play')
     await page.evaluate(() => window.swaps())

@@ -1,4 +1,4 @@
-import { bonus, catalog, level, makeCard } from '../balance/perks.js'
+import { bonus, catalog, choiceCount, level, makeCard } from '../balance/perks.js'
 import { mythChance, rarity } from '../balance/rarity.js'
 
 function weighted(pool, luck, random) {
@@ -30,6 +30,15 @@ export function rollDeal(p, wave, random = Math.random, ally = null) {
     return makeCard(p, chosen, tier)
   }
 
+  if (level(p, 'gambler')) {
+    p.dealIndex = (p.dealIndex || 0) + 1
+    while (cards.length < choiceCount(p)) {
+      const card = (p.dealIndex % 3 === 0 && draw(3)) || draw(0)
+      if (!card) break
+      cards.push(card)
+    }
+    return cards
+  }
   if (mythChance(wave) && random() < mythChance(wave)) {
     const deal = draw(4)
     if (deal) cards.push(deal)
@@ -38,7 +47,7 @@ export function rollDeal(p, wave, random = Math.random, ally = null) {
     const guaranteed = draw(3)
     if (guaranteed) cards.push(guaranteed)
   }
-  while (cards.length < 3) {
+  while (cards.length < choiceCount(p)) {
     const tier = rarity(wave, random())
     let card = draw(tier, true)
     // On bosses prefer a higher tier to a gray fallback.
@@ -59,7 +68,7 @@ export function rollDeal(p, wave, random = Math.random, ally = null) {
 export function rollTeam(p, random = Math.random) {
   const pool = catalog.filter(q => q.tier === 5 && !level(p, q.key))
   const cards = []
-  while (pool.length && cards.length < 3) {
+  while (pool.length && cards.length < choiceCount(p)) {
     const [q] = pool.splice(Math.floor(random() * pool.length), 1)
     cards.push(makeCard(p, q, 5))
   }

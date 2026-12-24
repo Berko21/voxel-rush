@@ -97,6 +97,12 @@ export function drawSupport(draw) {
   }
   for (const v of game.zones || []) {
     draw(fireCircle, v.x, .085, v.z, 0, v.range)
+    if (v.laser) {
+      const a = game.elapsed * 3
+      for (const side of [-1, 0, 1])
+        draw(beams[1], v.x + side * Math.cos(a) * v.range * .7, 5, v.z + side * Math.sin(a) * v.range * .7, a, .065, false, 0, 10)
+      continue
+    }
     const count = low ? 4 : 10
     for (let i = 0; i < count; i++) {
       const a = i * 2.4, r = v.range * Math.sqrt((i + .25) / count) * .87

@@ -42,7 +42,7 @@ export function harm(amount, v = game.p, sourceId, projectile = false) {
   }
   if (blocked) return false
   const oldHP = p.hp
-  let mitigation = factor(p, 'skin')
+  let mitigation = factor(p, 'skin') * (level(p, 'speedDemon') ? 1.75 : 1)
   if (p.armor > 0 && active(p, 'armored')) mitigation *= .9
   if (shared(p, 'brothers') && hypot(p.x - partner(p).x, p.z - partner(p).z) <= 6) mitigation *= .85
   if (mitigation !== 1) amount = Math.max(1, Math.round(amount * mitigation))
@@ -102,6 +102,7 @@ export function strike(e, damage, x, y, z, head = false, byGuest = false, bullet
   if (!game.enemies.includes(e)) return
   const p = byGuest ? game.friend : game.hero
   if (bullet) {
+    bullet.headshot = head
     const distance = hypot(x - (bullet.x0 ?? p.x), z - (bullet.z0 ?? p.z))
     if (distance <= 5) damage *= factor(p, 'close')
     if (distance > 20) damage *= factor(p, 'far')

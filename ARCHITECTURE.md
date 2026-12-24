@@ -12,6 +12,7 @@
 | Стрелок, дрон, бегун | `enemies/ai.js`, `enemies/attacks.js` | `enemies/navigation.js` |
 | Параметры оружия | `balance/weapons.js` | `weapons/guns.js`, `weapons/grenades.js` |
 | Ходьба, мышь и сенсорное управление | `player/motion.js`, `player/input.js` | `engine/session.js` |
+| Легендарные эффекты и таймеры | `upgrades/legendary.js` | `engine/loop.js`, `tests/legendary.mjs` |
 | Эпические выстрелы, зоны, притяжение | `balance/epic.js`, `upgrades/epic.js` | `weapons/guns.js`, `weapons/projectiles.js`, `weapons/grenades.js` |
 | Помощники, эффекты, сетевые снимки | `upgrades/support.js`, `assets/support.js` | `engine/scene.js`, `multiplayer/sync.js`, `../tests/epic.mjs` |
 | Лечение и избыток HP | `upgrades/healing.js` | `upgrades/effects.js`, `player/pickups.js`, `upgrades/team.js` |
@@ -56,7 +57,7 @@ React создаёт разметку в `app/page.tsx`. После монтир
 
 `game.hero` обозначает локального персонажа, `game.friend` напарника. `game.p` временно меняется при выборе цели и расчёте инвентаря. `multiplayer/team.js` переключает экипировку только на время синхронного вызова asPartner и возвращает её в finally. Не сохраняйте ссылку на текущего игрока между кадрами без проверки.
 
-Ведущий предлагает два набора по три карточки. Гость отправляет номер волны и индекс. Повторы и устаревшие ответы отбрасываются. После двух ответов ведущий один раз применяет каждый эффект и продолжает игру. Индекс в массиве perks служит сетевым идентификатором.
+Ведущий предлагает личные наборы по три или четыре карточки. Гость отправляет номер волны и индекс. Повторы и устаревшие ответы отбрасываются. После двух ответов ведущий один раз применяет каждый эффект и продолжает игру. Индекс в массиве perks служит сетевым идентификатором.
 
 ## Хранилища и проверки
 

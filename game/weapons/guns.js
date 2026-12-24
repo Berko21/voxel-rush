@@ -1,3 +1,4 @@
+import { dragonWave } from '../upgrades/legendary.js'
 import { armShot, center, targets } from '../upgrades/epic.js'
 import { tuning as t } from '../balance/epic.js'
 import { active } from '../balance/builds.js'
@@ -55,17 +56,25 @@ export function reload() {
 export function fire() {
   const g = guns[game.slot],
     a = game.ammo[game.slot]
+  const endless = level(game.p, 'cursed') || game.p.freeTime > 0
+  if (endless && !a[0]) a[0] = 1
   if (!a[0]) {
     reload()
     game.cool = 0.28
     return
   }
   const p = game.p
+  const roulette = level(p, 'roulette') && (p.rouletteCount = (p.rouletteCount || 0) + 1) % 6 === 0
+  if (roulette && Math.random() < .1) {
+    p.hp = max(0, p.hp - Math.ceil(p.max / 5))
+    game.cool = g.delay / p.rate
+    return
+  }
   const shot = armShot(p, game.slot, a[0] === 1)
-  const damage = g.damage * shotDamage(p, a[0] === 1, shot) * (shot.power ? 2 : 1)
+  const damage = (roulette ? 20 : 1) * g.damage * shotDamage(p, a[0] === 1, shot) * (shot.power ? 2 : 1)
   const free = active(p, 'master') && (p.freeCounter = (p.freeCounter || 0) + 1) % 5 === 0
-  if (!free && (!level(p, 'save') || Math.random() >= bonus(p, 'save') / 100)) a[0]--
-  game.cool = g.delay / game.p.rate
+  if (!endless && !free && (!level(p, 'save') || Math.random() >= bonus(p, 'save') / 100)) a[0]--
+  game.cool = g.delay / game.p.rate / (p.freeTime > 0 && active(p, 'frenzy') ? 1.5 : 1)
   game.kick = 1
   bang()
   const delay = game.p === game.friend ? clamp(game.room.viewDelay || 0, 0, 0.22) : 0
@@ -104,9 +113,11 @@ export function fire() {
       v = atan2(to.y - p.y - 1.55, hypot(to.x - p.x, to.z - p.z))
     }
   }
+  if (level(p, 'dragon') && (p.dragonCount = (p.dragonCount || 0) + 1) % 10 === 0) dragonWave(p, u)
+  const anti = level(p, 'anti') && (p.antiCount = (p.antiCount || 0) + 1) % 20 === 0
   let speed = min(220, g.spd * game.p.velocity)
   const bullet = {
-    slot: game.slot, crit: shot.crit, x0: p.x, z0: p.z, pierce: level(p, 'pierce'),
+    slot: game.slot, crit: shot.crit, x0: p.x, z0: p.z, pierce: level(p, 'single') ? Infinity : level(p, 'pierce'),
     x: game.p.x,
     y: game.p.y + 1.55,
     z: game.p.z,
@@ -120,7 +131,7 @@ export function fire() {
     byGuest: game.p === game.friend,
     angle: u,
   }
-  game.bullets.push({ ...bullet, explosive: shot.explosive, jackpot: shot.jackpot, elements: shot.elements })
+  game.bullets.push({ ...bullet, anti, cursed: !!level(p, 'cursed'), explosive: shot.explosive, jackpot: shot.jackpot, elements: shot.elements })
   if (level(p, 'twins')) game.bullets.push({ ...bullet })
   if (level(p, 'double') && Math.random() < bonus(p, 'double') / 100)
     game.bullets.push({ ...bullet })
@@ -146,6 +157,10 @@ export function weaponTick(dt) {
   game.cool -= dt
   game.weaponDelay = max(0, game.weaponDelay - dt)
   game.p.immune -= dt
+  if (level(game.p, 'cursed') || game.p.freeTime > 0) {
+    game.reloading = 0
+    if (!game.ammo[game.slot][0]) game.ammo[game.slot][0] = 1
+  }
   if (game.reloading > 0) {
     game.reloading = max(0, game.reloading - dt)
     if (game.reloading === 0) {

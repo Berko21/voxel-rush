@@ -97,6 +97,24 @@ epic(22, 'aura', 'Электрическая аура', 'Разряд кажды
 epic(23, 'gravity', 'Чёрная дыра', 'Граната стягивает обычных врагов с 6 м перед взрывом. На II уровне с 9 м')
 epic(27, 'mirror', 'Зеркало', 'Шанс вернуть выстрел отправителю 20%. На II уровне 35%')
 
+register(202, 'infinite', 'Бесконечность', 3, 1, '5 убийств за 4 с дают бесконечные патроны на 8 с')
+register(203, 'dragon', 'Дыхание дракона', 3, 1, 'Каждый десятый выстрел выпускает огненную волну')
+register(204, 'orbit', 'Орбитальный удар', 3, 1, 'Каждые 25 с удар по самой плотной группе врагов')
+register(205, 'anti', 'Антиматерия', 3, 1, 'Каждая двадцатая пуля стягивает врагов и взрывается')
+register(207, 'phoenix', 'Феникс', 3, 1, 'Один раз за забег воскресни с полным HP и огненным взрывом')
+register(208, 'undying', 'Бессмертие', 3, 1, 'Смертельный удар оставляет 1 HP и защищает на 5 с. Откат 120 с')
+register(212, 'army', 'Армия', 3, 1, 'Три боевых дрона сопровождают тебя')
+register(214, 'satellite', 'Спутник', 3, 1, 'Каждые 15 с лазер атакует сильнейшую цель в течение 3 с')
+register(215, 'emp', 'Электромагнитный импульс', 3, 1, 'Раз в 20 с оглушает обычных врагов и уничтожает снаряды в радиусе 12 м')
+register(216, 'slow', 'Повелитель времени', 3, 1, 'Ниже 25% HP враги и их снаряды замедляются на 70% на 5 с. Откат 45 с')
+register(220, 'fourth', 'Четвёртое измерение', 3, 1, 'Четыре карты на выбор, включая выдачи дуо')
+register(302, 'single', 'Один выстрел', 4, 1, '+900% урона, сквозная пуля и взрыв при выстреле в голову. В магазине один патрон')
+register(306, 'gambler', 'Азартный игрок', 4, 1, 'Каждая третья личная выдача легендарная. Остальные только серые')
+register(307, 'speedDemon', 'Демон скорости', 4, 1, 'Двойные скорость и темп стрельбы, тройной прыжок. +75% входящего урона')
+register(310, 'cursed', 'Проклятый патрон', 4, 1, 'Бесконечные патроны и +50% к темпу огня. Каждый промах отнимает 1 HP')
+register(312, 'roulette', 'Русская рулетка', 4, 1, 'Каждый шестой выстрел наносит ×20 урона. С шансом 10% вместо выстрела теряешь 20% максимума HP')
+
+export const choiceCount = p => level(p, 'fourth') ? 4 : 3
 const chances = { fire: [0, 15, 25, 35], ice: [0, 15, 25, 35], toxin: [0, 15, 25, 35], shock: [0, 5, 8, 12] }
 export const proc = (p, key) => chances[key]?.[level(p, key)] ?? 0
 export const catalog = perks.filter(Boolean)
@@ -104,10 +122,14 @@ export const level = (p, key) => p?.levels?.[byKey[key].id] || 0
 export const bonus = (p, key) => level(p, key) * byKey[key].step
 export const factor = (p, key) => 1 + bonus(p, key) / 100
 export const armorLimit = p => level(p, 'glass') ? 0 : Math.floor(p.max * 1.5)
-export const magazine = (p, gun) => Math.round(gun.mag * factor(p, 'mag'))
+export const magazine = (p, gun) => level(p, 'single') ? 1 : Math.round(gun.mag * factor(p, 'mag'))
 export const loadTime = (p, gun) => gun.load * factor(p, 'reload')
 
 export function remaining(p, q) {
+  if (q.tier === 3 && p.legendHistory?.includes(q.id)) return 0
+  if (level(p, 'single') && ['mag', 'pierce'].includes(q.key)) return 0
+  if (level(p, 'cursed') && ['reload', 'save', 'infinite'].includes(q.key)) return 0
+  if (q.key === 'air' && level(p, 'speedDemon')) return 0
   if (q.key === 'armor') return Math.ceil(Math.max(0, armorLimit(p) - p.armor) / q.step)
   if (['plate', 'rescue', 'reactive', 'overflow'].includes(q.key) && level(p, 'glass')) return 0
   if (q.key === 'medic' && level(p, 'contract')) return 0

@@ -1,4 +1,4 @@
-import { makeCard, perks } from '../balance/perks.js'
+import { choiceCount, level, makeCard, perks } from '../balance/perks.js'
 import { play } from '../engine/audio.js'
 import { resume, stop } from '../engine/session.js'
 import { game } from '../engine/state.js'
@@ -9,7 +9,7 @@ import { validSwap } from '../balance/builds.js'
 import { rollDeal, rollTeam } from './deal.js'
 import { grant } from './effects.js'
 import { endSelection } from './input.js'
-import { renderOffer } from './panel.js'
+import { discoveries, renderOffer } from './panel.js'
 
 export function upgrade() {
   if (game.mode !== 'play' || guest()) return
@@ -30,6 +30,15 @@ function offer(cards) {
   game.offered = cards
   renderOffer(cards, (i, remove) => pick(cards, i, remove))
 }
+function award(p, ammo, card, wave, remove) {
+  const text = grant(p, card, wave, remove)
+  if (level(p, 'single')) for (const a of ammo) {
+    const surplus = Math.max(0, a[0] - 1)
+    a[1] += surplus
+    a[0] -= surplus
+  }
+  return text
+}
 export function pick(cards, index, remove = null) {
   if (game.mode !== 'upgrade' || cards !== game.offered || !Number.isInteger(index) || !cards[index]) return
   if (!validSwap(game.hero, cards[index], game.stage, remove)) return
@@ -38,10 +47,10 @@ export function pick(cards, index, remove = null) {
   endSelection()
   game.offered = null
   if (!game.friend) {
-    const text = grant(game.hero, cards[index], game.stage, remove)
+    const text = award(game.hero, game.ammo, cards[index], game.stage, remove)
     play(660)
     resume()
-    note(text)
+    note(discoveries(game.hero) || text)
     return
   }
   d.localPick = index
@@ -58,8 +67,8 @@ export function pick(cards, index, remove = null) {
 function settle() {
   const q = game.room, d = q.deal
   if (!d || guest() || game.mode !== 'upgrade' || d.localPick == null || d.guestPick == null) return
-  q.hostReward = grant(game.hero, d.host[d.localPick], d.wave, d.localRemove)
-  q.reward = grant(game.friend, d.guest[d.guestPick], d.wave, d.guestRemove)
+  q.hostReward = award(game.hero, game.ammo, d.host[d.localPick], d.wave, d.localRemove)
+  q.reward = award(game.friend, game.gear.ammo, d.guest[d.guestPick], d.wave, d.guestRemove)
   // The two selections on the same wave need distinct acknowledgements.
   q.inventoryWave = d.wave * 2 + Number(!!d.teamRound)
   if (!d.teamRound && d.wave % 10 === 5) {
@@ -73,7 +82,7 @@ function settle() {
   }
   q.deal = null
   resume()
-  note(q.hostReward)
+  note(discoveries(game.hero) || q.hostReward)
   q.link.wake()
 }
 export function receiveChoice(q, choice) {
@@ -93,7 +102,7 @@ export function showDeal(q, s) {
   if (teamRound && game.stage % 10 !== 5) return
   if (q.deal?.wave === game.stage && q.deal.teamRound && !teamRound) return
   if (q.deal?.wave !== game.stage || !!q.deal.teamRound !== teamRound) {
-    if (!Array.isArray(cards) || !cards.length || cards.length > 3 ||
+    if (!Array.isArray(cards) || !cards.length || cards.length > choiceCount(game.hero) ||
       cards.some(c => {
         if (!c || (c.tier === 5) !== teamRound || !Number.isInteger(c.id) || !perks[c.id]) return true
         const card = makeCard(game.hero, perks[c.id], c.tier)

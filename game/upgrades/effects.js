@@ -7,6 +7,9 @@ import { armorLimit, bonus, factor, level, makeCard, perks } from '../balance/pe
 function removePerk(p, id) {
   const key = perks[id].key
   delete p.levels[id]
+  if (key === 'army') p.wing = null
+  if (key === 'infinite') { p.freeTime = 0; p.rapidKills = [] }
+  if (key === 'slow') p.slowTime = 0
   if (key === 'heart') { p.max -= p.heartBonus; p.heartBonus = 0 }
   if (key === 'devour') { p.max -= p.mealBonus || 0; p.meals = p.mealBonus = 0 }
   if (key === 'donor') p.donation = 0
@@ -40,6 +43,7 @@ export function grant(p, card, wave = 0, remove = null) {
   if (remove != null) removePerk(p, remove)
   const tank = active(p, 'tank')
   p.levels ??= {}
+  if (q.tier === 3) (p.legendHistory ??= []).push(q.id)
   p.levels[q.id] = level(p, q.key) + card.steps
   switch (q.key) {
     case 'armor': p.armor += card.n; break
@@ -66,8 +70,10 @@ export function grant(p, card, wave = 0, remove = null) {
   if (!tank && active(p, 'tank')) { p.max += 50; p.hp += 50 }
   p.damage = factor(p, 'power') * (level(p, 'glass') ? 3 : level(p, 'contract') ? 2.5 : level(p, 'immortal') ? .5 : 1)
   p.velocity = factor(p, 'velocity')
-  p.rate = factor(p, 'rate')
+  if (level(p, 'single')) p.damage *= 10
+  p.rate = factor(p, 'rate') * (level(p, 'speedDemon') ? 2 : level(p, 'cursed') ? 1.5 : 1)
   p.speed = 5.7 * factor(p, 'speed') * (level(p, 'immortal') ? .8 : 1)
+  if (level(p, 'speedDemon')) p.speed *= 2
   p.vamp = bonus(p, 'vamp') + 3 * level(p, 'contract')
   return q.name
 }
@@ -87,6 +93,9 @@ export function revive(p) {
 }
 
 export function combatTick(p, dt, inBattle) {
+  for (const key of ['freeTime', 'slowTime', 'slowWait', 'deathWait'])
+    if (p[key] > 0) p[key] = Math.max(0, p[key] - dt)
+  if (p.rapidKills) p.rapidKills = p.rapidKills.map(age => age + dt).filter(age => age <= 4)
   if (p.survivorWait > 0) p.survivorWait = Math.max(0, p.survivorWait - dt)
   if (p.rushTime > 0) p.rushTime = Math.max(0, p.rushTime - dt)
   if (active(p, 'healthy')) {
@@ -131,7 +140,22 @@ export function onHit(p, oldHP) {
     p.hp = 1
     return
   }
+  if (p.hp <= 0 && level(p, 'undying') && !p.deathWait) {
+    p.hp = 1
+    p.immune = 5
+    p.deathWait = 120
+    return
+  }
+  if (p.hp <= 0 && level(p, 'phoenix') && !p.phoenixUsed) {
+    p.hp = p.max
+    p.reborn = p.phoenixUsed = true
+    return
+  }
   if (p.hp <= 0) return revive(p)
+  if (level(p, 'slow') && !p.slowWait && oldHP >= p.max / 4 && p.hp < p.max / 4) {
+    p.slowTime = 5
+    p.slowWait = 45
+  }
   if (!p.rescued && oldHP >= p.max * .25 && p.hp < p.max * .25) {
     p.armor = Math.min(armorLimit(p), p.armor + bonus(p, 'rescue'))
     p.rescued = true
@@ -144,6 +168,11 @@ export function onHit(p, oldHP) {
 
 export function onKill(p) {
   if (!p || p.hp <= 0) return
+  if (level(p, 'infinite')) {
+    const recent = p.rapidKills ??= []
+    recent.push(0)
+    if (recent.length >= 5) { p.freeTime = 8; p.rapidKills = [] }
+  }
   if (level(p, 'devour') && (p.meals = (p.meals || 0) + 1) % 5 === 0) {
     p.max++
     p.mealBonus = (p.mealBonus || 0) + 1
