@@ -4,13 +4,13 @@
 
 | Что нужно | Где искать |
 | --- | --- |
-| Последний подтверждённый выпуск | Sites, версия 8, публичный доступ |
-| Исходники этого выпуска | [releases/site-v8](https://github.com/Berko21/voxel-rush/tree/releases/site-v8) · [a7ad6b6](https://github.com/Berko21/voxel-rush/commit/a7ad6b6c9ca45c5bb7ed072a5519f6c06a9a1bae) |
-| Текущая разработка | [main](https://github.com/Berko21/voxel-rush/tree/main) · [отличия от выпуска](https://github.com/Berko21/voxel-rush/compare/releases/site-v8...main) |
+| Последний подтверждённый выпуск | Sites, версия 9, публичный доступ |
+| Исходники этого выпуска | [releases/site-v9](https://github.com/Berko21/voxel-rush/tree/releases/site-v9) · [bbc1ee0](https://github.com/Berko21/voxel-rush/commit/bbc1ee0978abd9cc31fad358dc2110c6e21a9584) |
+| Текущая разработка | [main](https://github.com/Berko21/voxel-rush/tree/main) · [отличия от выпуска](https://github.com/Berko21/voxel-rush/compare/releases/site-v9...main) |
 | Файл для конкретной задачи | [Карта кода](ARCHITECTURE.md) · [Модели](ASSETS.md) · [Правила игры](GAME_DESIGN.md) |
 | Что дальше | [Примочки и синергии](docs/perks/README.md) · [План](ROADMAP.md) · [Ошибки и проверки](BUGS.md) |
 
-**В main готова [тестовая прокачка](GAME_DESIGN.md#улучшения-в-main).** На сайте остаётся версия 8. Сборки с разными правилами выдачи нельзя смешивать в одной комнате.
+**Выпуск 9** включает [прокачку и события](GAME_DESIGN.md#волны-и-события). [Проверки](https://github.com/Berko21/voxel-rush/actions/runs/51642424622) пройдены. Сборки с разными правилами выдачи нельзя смешивать в одной комнате.
 
 В игре 36 участков, 11 моделей GLB, четыре босса, соло и кооператив на двоих. Ведущий рассчитывает бой. Каждый игрок выбирает примочку отдельно. Общий топ-5 доступен в соло, сезон `night02`.
 
