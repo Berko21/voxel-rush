@@ -7,7 +7,7 @@ import { atan2, hypot, max, min, r, sin } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { clear, move } from '../maps/city.js'
 
-export function enemyTick(e, dt) {
+export function enemyTick(e, dt, pace = 1) {
   const dx = game.p.x - e.x,
     dz = game.p.z - e.z,
     d = hypot(dx, dz) || 0.001,
@@ -21,6 +21,7 @@ export function enemyTick(e, dt) {
     bossTick(e, dt, d, a, visible)
     return
   }
+  const step = dt * pace
   if (t === 2) {
     if (e.state === 'aim') {
       e.time -= dt
@@ -33,11 +34,11 @@ export function enemyTick(e, dt) {
       }
       return
     }
-    if (!visible || d > 11) steer(e, game.p, dt)
+    if (!visible || d > 11) steer(e, game.p, step)
     else {
       const strafe = sin(e.phase + game.elapsed * 1.7) * 1.82,
         back = d < 5 ? -2.4 : 0
-      move(e, (dt * (dx * back + dz * strafe)) / d, (dt * (dz * back - dx * strafe)) / d, 0.42)
+      move(e, (step * (dx * back + dz * strafe)) / d, (step * (dz * back - dx * strafe)) / d, 0.42)
     }
     if (visible && d < 17 && e.wait <= 0) {
       aimAt(e, a)
@@ -49,14 +50,14 @@ export function enemyTick(e, dt) {
   }
   if (t === 1) {
     e.y = 3.14 + 0.43 * sin(game.elapsed * 1.8 + e.phase)
-    if (!visible || d > 9.4) steer(e, game.p, dt)
+    if (!visible || d > 9.4) steer(e, game.p, step)
     else {
       const dir = d < 5 ? -1 : 0,
         drift = sin(game.elapsed * 0.9 + e.phase) * 1.8
       move(
         e,
-        dt * ((dx / d) * dir * e.speed + (dz / d) * drift),
-        dt * ((dz / d) * dir * e.speed - (dx / d) * drift),
+        step * ((dx / d) * dir * e.speed + (dz / d) * drift),
+        step * ((dz / d) * dir * e.speed - (dx / d) * drift),
         0.49,
       )
     }
@@ -84,5 +85,5 @@ export function enemyTick(e, dt) {
       e.wait = t === 2 ? 1.43 : 1.08
       e.swing = 0.24
     }
-  } else steer(e, game.p, dt)
+  } else steer(e, game.p, step)
 }

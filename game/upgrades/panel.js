@@ -15,6 +15,7 @@ function amount(q, n) {
 function preview(card) {
   const q = perks[card.id], p = game.p, gun = guns[game.slot]
   const before = level(p, q.key), after = before + card.steps
+  if (q.key === 'mimic') return 'Мимик · ' + perks[card.target].name + ' · ' + (p.levels?.[card.target] ? 'максимум' : 'новая карта')
   const next = { levels: { ...p.levels, [q.id]: after } }
   if (q.key === 'mag') return gun.name + ' · ' + magazine(p, gun) + ' → ' + magazine(next, gun) + ' патр.'
   if (q.key === 'reload') return gun.name + ' · ' + num(loadTime(p, gun)) + ' → ' + num(loadTime(next, gun)) + ' с'
@@ -65,8 +66,8 @@ export function inventory(p) {
 
 export function renderOffer(cards, commit) {
   let selected = -1, deal = false, remove = null
-  const heading = cards[0].tier === 5 ? 'Бонус дуо · Выбери командную карту' : game.stage % 10 === 0 ? 'Победа над боссом' :
-    game.stage % 5 === 0 ? 'Повышенный шанс редких' : 'Выбери примочку'
+  const heading = game.rewardTitle || (cards[0].tier === 5 ? 'Бонус дуо · Выбери командную карту' : game.stage % 10 === 0 ? 'Победа над боссом' :
+    game.stage % 5 === 0 ? 'Повышенный шанс редких' : 'Выбери примочку')
   const content = cards.map((card, i) => {
     const q = perks[card.id]
     const rank = level(game.p, q.key)
@@ -75,7 +76,7 @@ export function renderOffer(cards, commit) {
     const opens = changes(game.p, card, null).length > 0
     return '<button type="button" aria-pressed="false" data-pick="' + i + '" data-combo="' + opens + '" style="--type:' +
       colors[card.tier] + '"><span>' + labels[card.tier] + (opens ? ' · Комбо' : '') + '</span><strong>' + lead +
-      '</strong><b>' + q.name + '</b><small>' + q.description + '</small></button>'
+      '</strong><b>' + q.name + '</b><small>' + (q.key === 'mimic' ? preview(card) : q.description) + '</small></button>'
   }).join('')
   modal('<div class="rewards"><header><b>Волна ' + game.stage + '</b> ' + heading +
     '</header><div class="choices" style="--count:' + cards.length + '">' + content +

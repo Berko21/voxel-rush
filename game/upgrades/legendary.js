@@ -23,9 +23,20 @@ function due(p, key, dt, seconds) {
 }
 export function worldTick(dt) {
   let scale = 1
+  game.freeze = false
+  game.haste = false
   for (const p of team()) {
     if (p.hp <= 0) continue
     const guest = p === game.friend
+    if (level(p, 'timeLord')) {
+      p.timeCycle = (p.timeCycle || 0) + dt
+      if (p.timeCycle >= 20 - 1e-8) {
+        p.timeCycle = Math.max(0, p.timeCycle - 20)
+        p.timeStarted = true
+      }
+      if (p.timeStarted && p.timeCycle < 4 - 1e-8) game.freeze = true
+      else game.haste = true
+    }
     if (p.slowTime > 0 && level(p, 'slow')) scale = .3
     if (p.reborn) {
       p.reborn = false

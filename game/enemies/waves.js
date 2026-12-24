@@ -90,7 +90,15 @@ export function finishWave() {
   refill(game.hero, game.ammo)
   play(410, 0.27, 0.08, 'triangle', 880)
   for (const player of team()) {
-    afterWave(player)
+    afterWave(player, game.stage)
+    if (player.lost) {
+      const ammo = player === game.hero ? game.ammo : game.gear.ammo
+      ammo.forEach((a, i) => {
+        const extra = max(0, a[0] - magazine(player, guns[i]))
+        a[0] -= extra
+        a[1] += extra
+      })
+    }
     teamWave(player, game.stage)
     for (let i = 0; i < level(player, 'smuggle'); i++) {
       const items = [1]

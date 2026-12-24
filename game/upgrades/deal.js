@@ -1,4 +1,4 @@
-import { bonus, catalog, choiceCount, level, makeCard } from '../balance/perks.js'
+import { bonus, catalog, choiceCount, level, makeCard, mimicPool } from '../balance/perks.js'
 import { mythChance, rarity } from '../balance/rarity.js'
 
 function weighted(pool, luck, random) {
@@ -8,7 +8,7 @@ function weighted(pool, luck, random) {
 }
 
 // Called once per player by the host, never during retransmission.
-export function rollDeal(p, wave, random = Math.random, ally = null) {
+export function rollDeal(p, wave, random = Math.random, ally = null, extra = false) {
   const luck = level(p, 'luck')
   const cards = []
   const boostChance = luck * .05 + (level(ally, 'sharedLuck') ? bonus(ally, 'luck') / 200 : 0)
@@ -27,7 +27,12 @@ export function rollDeal(p, wave, random = Math.random, ally = null) {
       const higher = draw(tier + 1)
       if (higher) return higher
     }
-    return makeCard(p, chosen, tier)
+    const card = makeCard(p, chosen, tier)
+    if (chosen.key === 'mimic') {
+      const pool = mimicPool(p)
+      card.target = pool[Math.floor(random() * pool.length)].id
+    }
+    return card
   }
 
   if (level(p, 'gambler')) {
@@ -39,7 +44,7 @@ export function rollDeal(p, wave, random = Math.random, ally = null) {
     }
     return cards
   }
-  if (mythChance(wave) && random() < mythChance(wave)) {
+  if (!extra && mythChance(wave) && random() < mythChance(wave)) {
     const deal = draw(4)
     if (deal) cards.push(deal)
   }
@@ -48,7 +53,7 @@ export function rollDeal(p, wave, random = Math.random, ally = null) {
     if (guaranteed) cards.push(guaranteed)
   }
   while (cards.length < choiceCount(p)) {
-    const tier = rarity(wave, random())
+    const tier = rarity(wave, random(), level(p, 'gold'))
     let card = draw(tier, true)
     // On bosses prefer a higher tier to a gray fallback.
     if (!card && wave % 10 === 0) card = draw(2) || draw(3)

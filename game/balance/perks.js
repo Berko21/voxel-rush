@@ -114,6 +114,28 @@ register(307, 'speedDemon', 'Демон скорости', 4, 1, 'Двойные
 register(310, 'cursed', 'Проклятый патрон', 4, 1, 'Бесконечные патроны и +50% к темпу огня. Каждый промах отнимает 1 HP')
 register(312, 'roulette', 'Русская рулетка', 4, 1, 'Каждый шестой выстрел наносит ×20 урона. С шансом 10% вместо выстрела теряешь 20% максимума HP')
 
+register(213, 'clone', 'Клон', 3, 1, 'Копия с твоим оружием стреляет по ближайшим целям с 40% твоего урона')
+register(217, 'necro', 'Некромант', 3, 1, 'Шанс 15% поднять убитого обычного врага на 15 с. До трёх союзников')
+register(218, 'jackpot', 'Джекпот', 3, 1, 'Ещё один личный выбор после каждой пятой волны')
+register(219, 'mimic', 'Мимик', 3, 1, 'Улучшает случайную эпическую до максимума или даёт новую')
+register(305, 'scientist', 'Безумный учёный', 4, 1, 'Два личных выбора за волну. Каждую пятую волну теряешь случайную немифическую карту целиком')
+register(308, 'king', 'Король мертвецов', 4, 1, 'Каждый третий обычный враг служит 15 с, до пяти. −60% личного урона и −3 HP при гибели слуги')
+register(309, 'timeLord', 'Хозяин времени', 4, 1, 'Каждые 20 с заморозка на 4 с, боссы вдвое медленнее. В остальное время враги ходят на 25% быстрее')
+register(311, 'gold', 'Золотая лихорадка', 4, 1, 'Шансы эпических и легендарных ×3, двойной дроп. −2 максимума HP за волну до 30')
+
+export function mimicPool(p) {
+  const pool = catalog.filter(c => c.tier === 2 && remaining(p, c) > 0)
+  const owned = pool.filter(c => level(p, c.key))
+  return owned.length ? owned : pool
+}
+export function effectiveCard(p, card) {
+  if (card.id !== 219) return card
+  const target = mimicPool(p).find(c => c.id === card.target)
+  if (!target) throw Error('Invalid mimic target')
+  const rank = level(p, target.key)
+  return { id: target.id, steps: rank ? target.cap - rank : 1 }
+}
+
 export const choiceCount = p => level(p, 'fourth') ? 4 : 3
 const chances = { fire: [0, 15, 25, 35], ice: [0, 15, 25, 35], toxin: [0, 15, 25, 35], shock: [0, 5, 8, 12] }
 export const proc = (p, key) => chances[key]?.[level(p, key)] ?? 0
@@ -141,6 +163,10 @@ export function makeCard(p, q, tier) {
   if (tier !== q.tier && !(q.tier === 0 && tier === 1)) return null
   const steps = tier === 1 && !q.tier ? 2 : 1
   if (remaining(p, q) < steps) return null
+  if (q.key === 'mimic') {
+    const target = mimicPool(p)[0]
+    return target ? { id: q.id, tier, n: 0, steps, target: target.id } : null
+  }
   const amount = q.step * steps
   const n = q.key === 'armor' ? Math.min(amount, armorLimit(p) - p.armor) : amount
   return { id: q.id, tier, n, steps }

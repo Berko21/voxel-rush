@@ -75,6 +75,7 @@ export function drawSupport(draw) {
   for (const u of game.helpers || []) {
     const { x, y, z, yaw } = u
     const sin = Math.sin(yaw), cos = Math.cos(yaw)
+    if (u.kind >= 2) continue
     if (u.kind === 0) {
       draw(droneBody, x, y, z, yaw)
       if (!low) for (const a of [-.41, .41]) for (const d of [-.25, .25])

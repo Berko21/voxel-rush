@@ -152,6 +152,21 @@ export function paint() {
     draw(allies[v.skin], v.x, v.y, v.z, v.yaw)
     draw(glow, v.x, v.y + 2.21, v.z, game.elapsed * 3, 1.45)
   }
+  for (const u of game.helpers || []) {
+    if (u.kind < 2 || u.kind > 5) continue
+    const { x, y, z, yaw } = u
+    if (u.kind === 2) {
+      draw(shadow, x, .07, z)
+      for (const sign of [-1, 1])
+        draw(leg, x + sign * cos(yaw) * .18, y - 1.3, z - sign * sin(yaw) * .18, yaw)
+      draw(allies[u.skin] || allies[0], x, y - 1.3, z, yaw)
+    } else {
+      drawActor(draw, { x, y: u.kind === 4 ? y : 0, z, type: u.kind - 3, state: 'walk',
+        phase: x, blink: 0, swing: u.flash ? .1 : 0 }, yaw)
+    }
+    draw(glow, x, y + 1.12, z, game.elapsed * 3, 1.5)
+    draw(glow, x, y + 1.42, z, game.elapsed * 3, .8)
+  }
   drawSupport(draw)
   for (let q of game.stains) draw(blood[q.k], q.x, 0.069, q.z, q.angle, q.size)
   for (let q of game.rings)

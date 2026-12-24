@@ -60,6 +60,14 @@ for (const [button, combo] of [['legend', 'Рой'], ['space', 'Конец св�
   el('pause').onclick()
   assert.ok(el('modal').innerHTML.includes('✓ ' + combo))
 }
+for (const [button, name] of [['court','Король мертвецов'], ['lab','Безумный учёный']]) {
+  el('exit').onclick()
+  el('share').onclick()
+  el(button).onclick()
+  frame(performance.now()+16)
+  el('pause').onclick()
+  assert.ok(el('modal').innerHTML.includes(name))
+}
 el('exit').onclick()
 el('start').onclick()
 el('pause').onclick()

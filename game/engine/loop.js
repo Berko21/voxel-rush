@@ -26,11 +26,13 @@ export function advance(dt) {
   field(game.p)
   cycle(dt)
   const timeScale = game.rest ? 1 : worldTick(dt)
+  const freeze = !game.rest && game.freeze
+  const bossScale = freeze ? Math.min(.5, timeScale) : timeScale
   if (!game.rest) { tickFields(dt); supportTick(dt) }
   // A status tick or reflected attack can remove its source during this loop.
   for (let e of [...game.enemies]) {
     const actionTime = statusTick(e, dt, passiveHit)
-    if (e.hp <= 0 || !actionTime) continue
+    if (e.hp <= 0 || !actionTime || (freeze && e.type < 3)) continue
     if (
       game.friend &&
       (game.hero.hp <= 0 ||
@@ -45,7 +47,7 @@ export function advance(dt) {
         h.push({ x: e.x, y: e.y, z: e.z, t: game.elapsed })
       if (h.length > 20) h.shift()
     }
-    enemyTick(e, actionTime * timeScale)
+    enemyTick(e, actionTime * (e.type > 2 ? bossScale : timeScale), game.haste && !game.rest ? 1.25 : 1)
     if (e.type !== 1 && e.state === 'walk') {
       const a = e.x - game.p.x,
         b = e.z - game.p.z,
@@ -69,10 +71,13 @@ export function advance(dt) {
     over()
     return
   }
-  game.bullets = game.bullets.filter((b) => updateBullet(b, b.enemy || b.stone ? dt * timeScale : dt))
+  game.bullets = game.bullets.filter(b => {
+    if (freeze && b.enemy && !b.bossShot && !b.stone) return true
+    return updateBullet(b, b.enemy || b.stone ? dt * bossScale : dt)
+  })
   game.bombs = game.bombs.filter((q) => grenadeTick(q, dt))
   game.rings = game.rings.filter((q) => {
-    q.radius += dt * timeScale * (q.high ? 9 : 7.7)
+    q.radius += dt * bossScale * (q.high ? 9 : 7.7)
     team().forEach((v, i) => {
       if (!(q.hit & (1 << i)) && shockHit(q, v)) {
         harm(q.power, v, q.sourceId)

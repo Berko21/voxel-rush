@@ -86,14 +86,14 @@ async function client(side) {
       if (w === 15) game.room.deal.host[0] = makeCard(game.p, perks[3], 0)
       assert.equal(game.room.deal.guest.length, game.friend.levels?.[220] ? 4 : 3)
       if (w === 15) {
-        game.room.inventoryWave = 29
+        game.room.inventoryWave = w * 8
         game.room.deal.guest[3] = makeCard(game.friend, perks[3], 0)
         return
       }
       assert.notEqual(game.room.deal.host, game.room.deal.guest)
       const d = game.room.deal
       if (full) {
-        game.room.inventoryWave = w * 2 - 1
+        game.room.inventoryWave = w * 8
         d.host[0] = makeCard(game.hero, perks[66], 1)
         d.guest = [66, 64, 65].map(id => makeCard(game.friend, perks[id], 1))
         return
@@ -221,3 +221,46 @@ assert.equal(guest.inspect().mode, 'play')
 assert.equal(guest.inspect().p.levels[fourthId], 1)
 assert.equal(a.levels[220], undefined)
 console.log('Fourth card for guest only in both reward rounds OK')
+
+const leader = await client('host'), partner = await client('guest')
+leader.inspect().friend.levels = {305:1,218:1}
+leader.deal(5)
+partner.receive(leader.frame())
+leader.choose(1)
+partner.choose(1)
+let prior = partner.frame()
+leader.receive(prior)
+for (const round of [1,2]) {
+  const offer = leader.frame()
+  assert.equal(offer.round,round)
+  leader.receive(prior)
+  assert.equal(leader.frame().round, round)
+  partner.receive(offer)
+  partner.choose(0)
+  prior = partner.frame()
+  assert.equal(prior.pick.round, round)
+  leader.receive(prior)
+}
+assert.equal(leader.frame().teamRound,true)
+partner.receive(leader.frame())
+leader.choose(0)
+partner.choose(0)
+leader.receive(partner.frame())
+partner.receive(leader.frame())
+assert.equal(partner.inspect().mode,'play')
+assert.equal(leader.inspect().mode,'play')
+assert.equal(leader.inspect().p.levels[305], undefined)
+leader.inspect().p.levels = {305:1}
+leader.inspect().friend.levels = {}
+leader.deal(6)
+partner.receive(leader.frame())
+leader.choose(1)
+partner.choose(1)
+leader.receive(partner.frame())
+const waiting = leader.frame()
+assert.equal(waiting.cards.length,0)
+partner.receive(waiting)
+leader.choose(0)
+partner.receive(leader.frame())
+assert.equal(partner.inspect().mode,'play')
+console.log('Independent bonus rounds, stacked choices, replay rejection and partner wait OK')

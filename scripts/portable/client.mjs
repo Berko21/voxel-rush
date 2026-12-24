@@ -12,9 +12,13 @@ if (!lan) {
   $('share').textContent = 'Полигон'
   $('share').onclick = () => {
     modal('<h2>Полигон</h2><p class="sub">Выбери набор. Очки не попадут в топ.</p>' +
-      '<button class="orange" id="legend">Армия · четыре дрона</button>' +
+      '<button class="orange" id="court">Клон · Король мертвецов</button>' +
+      '<button id="lab">Лаборатория · двойной выбор</button>' +
+      '<button id="legend">Армия · четыре дрона</button>' +
       '<button id="space">Орбита · лазер и ракеты</button>' +
       '<button id="practice">Стихии · дрон и турель</button>', menu)
+    $('court').onclick = () => launch(['clone', 'necro', 'king'])
+    $('lab').onclick = () => launch(['scientist', 'jackpot', 'fourth'])
     $('practice').onclick = () => launch(['drone', 'turret', 'bounce', 'blast', 'fire', 'ice', 'pierce'])
     $('legend').onclick = () => launch(['army', 'drone', 'fourth', 'dragon', 'ice', 'blast'])
     $('space').onclick = () => launch(['orbit', 'satellite', 'anti', 'chainBolt', 'pierce'])

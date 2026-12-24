@@ -56,6 +56,8 @@ export function packet(q) {
     ack: q.ack,
     hits: q.hits || 0,
     cards: q.deal?.guest,
+    round: q.deal?.round,
+    title: q.deal?.title || (q.deal && !q.deal.teamRound && !q.deal.round && game.friend.lost ? 'Утрачено · ' + game.friend.lost : undefined),
     teamRound: q.deal?.teamRound || undefined,
     picked: q.deal?.guestPick != null,
     reward: q.reward,

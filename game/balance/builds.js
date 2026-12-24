@@ -1,4 +1,4 @@
-import { catalog, level, perks } from './perks.js'
+import { catalog, effectiveCard, level, perks } from './perks.js'
 
 export const combos = [
   ['marksman', 'Снайпер', 'power', 'head', 'Убийство в голову возвращает патрон'],
@@ -46,19 +46,20 @@ export function active(p, key) {
 export function slots(p, wave) {
   const used = [0, 0, 0, 0, 0, 0]
   const limit = [Infinity, 6 + (wave >= 10), 4 + (wave >= 20), 3 + (wave >= 30), 1, 3]
-  for (const q of catalog) if (q.tier && level(p, q.key)) used[q.tier]++
+  for (const q of catalog) if (q.key !== 'mimic' && q.tier && level(p, q.key)) used[q.tier]++
   const extra = used.findIndex((n, tier) => n > limit[tier])
   if (extra >= 0) limit[extra]++
   return { used, limit, extra, free: wave >= 40 && extra < 0 }
 }
 
 export function replacements(p, card, wave) {
+  card = effectiveCard(p, card)
   const q = perks[card.id]
   if (!q.tier || q.tier === 4 || level(p, q.key)) return []
   const { used, limit, free, extra } = slots(p, wave)
   if (free || used[q.tier] < limit[q.tier]) return []
   // A player can move Bali's extra slot by removing a card from the overflowing tier.
-  return catalog.filter(c => (c.tier === q.tier || (wave >= 40 && c.tier === extra)) && level(p, c.key))
+  return catalog.filter(c => c.key !== 'mimic' && (c.tier === q.tier || (wave >= 40 && c.tier === extra)) && level(p, c.key))
 }
 
 export function validSwap(p, card, wave, remove) {
@@ -67,6 +68,7 @@ export function validSwap(p, card, wave, remove) {
 }
 
 export function changes(p, card, remove) {
+  card = effectiveCard(p, card)
   const next = { levels: { ...p.levels } }
   if (remove != null) delete next.levels[remove]
   next.levels[card.id] = (next.levels[card.id] || 0) + card.steps

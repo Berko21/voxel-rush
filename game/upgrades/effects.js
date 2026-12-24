@@ -2,11 +2,19 @@ import { tuning as t } from '../balance/epic.js'
 import { healPlayer } from './healing.js'
 import { active, validSwap } from '../balance/builds.js'
 import { aid } from './team.js'
-import { armorLimit, bonus, factor, level, makeCard, perks } from '../balance/perks.js'
+import { armorLimit, catalog, effectiveCard, bonus, factor, level, makeCard, perks } from '../balance/perks.js'
 
 function removePerk(p, id) {
   const key = perks[id].key
+  if (key === 'health') p.max -= bonus(p, key)
+  if (key === 'armor') p.armor = 0
+  const tank = active(p, 'tank')
   delete p.levels[id]
+  if (tank && !active(p, 'tank')) p.max -= 50
+  if (key === 'satellite') p.laserTicks = 0
+  if (key === 'clone') p.copyUnit = null
+  if (key === 'necro' && !level(p, 'king')) p.raised = []
+  if (key === 'survivor') p.survivorWait = 0
   if (key === 'army') p.wing = null
   if (key === 'infinite') { p.freeTime = 0; p.rapidKills = [] }
   if (key === 'slow') p.slowTime = 0
@@ -30,7 +38,7 @@ function removePerk(p, id) {
   if (key === 'regen') p.regenTime = 0
   if (key === 'shield') p.shieldWait = 0
   if (key === 'ghost') p.ghostWait = 0
-  p.max = Math.max(1, p.max)
+  p.max = Math.max(level(p, 'gold') ? 30 : 1, p.max)
   p.hp = Math.min(p.hp, p.max)
   p.armor = Math.min(p.armor, armorLimit(p))
 }
@@ -45,6 +53,10 @@ export function grant(p, card, wave = 0, remove = null) {
   p.levels ??= {}
   if (q.tier === 3) (p.legendHistory ??= []).push(q.id)
   p.levels[q.id] = level(p, q.key) + card.steps
+  if (q.key === 'mimic') {
+    const { id, steps } = effectiveCard(p, card)
+    p.levels[id] = (p.levels[id] || 0) + steps
+  }
   switch (q.key) {
     case 'armor': p.armor += card.n; break
     case 'health': p.max += card.n; p.hp += card.n; break
@@ -68,17 +80,37 @@ export function grant(p, card, wave = 0, remove = null) {
       break
   }
   if (!tank && active(p, 'tank')) { p.max += 50; p.hp += 50 }
+  recalculate(p)
+  return q.name
+}
+
+function recalculate(p) {
   p.damage = factor(p, 'power') * (level(p, 'glass') ? 3 : level(p, 'contract') ? 2.5 : level(p, 'immortal') ? .5 : 1)
+  if (level(p, 'king')) p.damage *= .4
   p.velocity = factor(p, 'velocity')
   if (level(p, 'single')) p.damage *= 10
   p.rate = factor(p, 'rate') * (level(p, 'speedDemon') ? 2 : level(p, 'cursed') ? 1.5 : 1)
   p.speed = 5.7 * factor(p, 'speed') * (level(p, 'immortal') ? .8 : 1)
   if (level(p, 'speedDemon')) p.speed *= 2
   p.vamp = bonus(p, 'vamp') + 3 * level(p, 'contract')
-  return q.name
 }
 
-export function afterWave(p) {
+export function afterWave(p, wave = 0, random = Math.random) {
+  p.lost = ''
+  if (level(p, 'scientist') && wave && wave % 5 === 0) {
+    const pool = catalog.filter(c => c.tier !== 4 && c.key !== 'mimic' && level(p, c.key))
+    if (pool.length) {
+      const lost = pool[Math.floor(random() * pool.length)]
+      removePerk(p, lost.id)
+      recalculate(p)
+      p.lost = lost.name
+    }
+  }
+  if (level(p, 'gold') && p.max > 30) {
+    p.max = Math.max(30, p.max - 2)
+    p.hp = Math.min(p.hp, p.max)
+    p.armor = Math.min(p.armor, armorLimit(p))
+  }
   healPlayer(p, bonus(p, 'heal'))
   p.survived = false
   p.armor = Math.min(armorLimit(p), p.armor + bonus(p, 'plate'))

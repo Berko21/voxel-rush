@@ -1,3 +1,4 @@
+import { allies } from './allies.js'
 import { active } from '../balance/builds.js'
 import { tuning as t } from '../balance/epic.js'
 import { level } from '../balance/perks.js'
@@ -30,6 +31,7 @@ export function supportTick(dt) {
   for (const p of team()) {
     if (p.hp <= 0) continue
     const guest = p === game.friend
+    allies(p, guest, dt, units)
     const drone = level(p, 'drone'), turret = level(p, 'turret'), aura = level(p, 'aura')
     if (drone) {
       const unit = p.droneUnit ??= { kind: 0, yaw: p.yaw, wait: 0, flash: 0 }
@@ -82,13 +84,13 @@ const q = n => Math.round(n * 100) / 100
 const point = v => [q(v.x), q(v.y), q(v.z)]
 export function visuals() {
   return {
-    support: game.helpers?.length ? game.helpers.map(u => [u.kind, ...point(u), q(u.yaw), +(u.flash > 0)]) : undefined,
+    support: game.helpers?.length ? game.helpers.map(u => [u.kind, ...point(u), q(u.yaw), +(u.flash > 0), ...(u.kind === 2 ? [u.skin] : [])]) : undefined,
     trails: game.rays?.length ? game.rays.slice(-8).map(r => [...point(r.from), ...point(r.to), r.color]) : undefined,
     fields: game.zones?.length ? game.zones.map(z => [q(z.x), q(z.z), z.range, +!!z.laser]) : undefined,
   }
 }
 export function readVisuals(s) {
-  game.helpers = (s.support || []).slice(0, 10).map(([kind, x, y, z, yaw, flash]) => ({ kind, x, y, z, yaw, flash }))
+  game.helpers = (s.support || []).slice(0, 22).map(([kind, x, y, z, yaw, flash, skin]) => ({ kind, x, y, z, yaw, flash, skin }))
   game.rays = (s.trails || []).slice(-8).map(([x, y, z, a, b, c, color]) =>
     ({ from: { x, y, z }, to: { x: a, y: b, z: c }, color, life: .14 }))
   game.zones = (s.fields || []).slice(0, t.zoneLimit).map(([x, z, range, laser]) => ({ x, z, range, laser }))

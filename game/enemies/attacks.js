@@ -15,6 +15,7 @@ export function shootAt(e, y, speed, damage, water = false) {
     vz: dz * k,
     age: 0,
     enemy: true,
+    bossShot: e.type > 2,
     sourceId: e.id,
     damage,
     water,

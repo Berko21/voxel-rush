@@ -1,4 +1,4 @@
-import { choiceCount, level, makeCard, perks } from '../balance/perks.js'
+import { choiceCount, level, makeCard, mimicPool, perks } from '../balance/perks.js'
 import { play } from '../engine/audio.js'
 import { resume, stop } from '../engine/session.js'
 import { game } from '../engine/state.js'
@@ -14,9 +14,15 @@ import { discoveries, renderOffer } from './panel.js'
 export function upgrade() {
   if (game.mode !== 'play' || guest()) return
   stop('upgrade')
+  game.rewardTitle = game.hero.lost ? 'Утрачено · ' + game.hero.lost : ''
+  game.bonuses = [game.hero, game.friend].map(p => [
+    ...(level(p, 'scientist') ? ['Безумный учёный'] : []),
+    ...(game.stage % 5 === 0 && level(p, 'jackpot') ? ['Джекпот'] : []),
+  ])
   const cards = rollDeal(game.hero, game.stage, Math.random, game.friend)
   if (game.friend) {
     game.gear.queued = game.gear.trigger = false
+    game.room.inventoryWave = game.stage * 8
     game.room.deal = {
       wave: game.stage, host: cards, guest: rollDeal(game.friend, game.stage, Math.random, game.hero),
       localPick: null, guestPick: null,
@@ -28,6 +34,11 @@ export function upgrade() {
 function offer(cards) {
   play(500, 0.32, 0.07, 'triangle', 1200)
   game.offered = cards
+  if (!cards.length) {
+    endSelection()
+    modal('<h2>Дополнительный выбор напарника</h2><p>Ждём напарника…</p><button id="ok">Выйти из комнаты</button>', menu)
+    return
+  }
   renderOffer(cards, (i, remove) => pick(cards, i, remove))
 }
 function award(p, ammo, card, wave, remove) {
@@ -49,6 +60,8 @@ export function pick(cards, index, remove = null) {
   if (!game.friend) {
     const text = award(game.hero, game.ammo, cards[index], game.stage, remove)
     play(660)
+    game.rewardTitle = game.bonuses?.[0]?.shift() || ''
+    if (game.rewardTitle) return offer(rollDeal(game.hero, game.stage, Math.random, null, true))
     resume()
     note(discoveries(game.hero) || text)
     return
@@ -60,17 +73,31 @@ export function pick(cards, index, remove = null) {
     '<h2>Выбор сделан</h2><p class="big">' + perks[cards[index].id].name +
     '</p><p id="ready">Ждём напарника…</p><button id="ok">Выйти из комнаты</button>', menu,
   )
-  if (guest()) game.room.pick = { wave: game.stage, index, remove, teamRound: !!d.teamRound }
+  if (guest()) game.room.pick = { wave: game.stage, index, remove, teamRound: !!d.teamRound, round: d.round || 0 }
   else settle()
   game.room.link.wake()
 }
 function settle() {
   const q = game.room, d = q.deal
   if (!d || guest() || game.mode !== 'upgrade' || d.localPick == null || d.guestPick == null) return
-  q.hostReward = award(game.hero, game.ammo, d.host[d.localPick], d.wave, d.localRemove)
-  q.reward = award(game.friend, game.gear.ammo, d.guest[d.guestPick], d.wave, d.guestRemove)
-  // The two selections on the same wave need distinct acknowledgements.
-  q.inventoryWave = d.wave * 2 + Number(!!d.teamRound)
+  if (d.host.length) q.hostReward = award(game.hero, game.ammo, d.host[d.localPick], d.wave, d.localRemove)
+  if (d.guest.length) q.reward = award(game.friend, game.gear.ammo, d.guest[d.guestPick], d.wave, d.guestRemove)
+  // Main, up to two personal bonuses and the team round each acknowledge separately.
+  q.inventoryWave = d.wave * 8 + (d.teamRound ? 4 : (d.round || 0) + 1)
+  game.rewardTitle = ''
+  if (!d.teamRound && game.bonuses?.some(queue => queue.length)) {
+    const [local, remote] = game.bonuses.map(queue => queue.shift())
+    game.rewardTitle = local || ''
+    q.deal = {
+      wave: d.wave, round: (d.round || 0) + 1, title: remote,
+      host: local ? rollDeal(game.hero, d.wave, Math.random, game.friend, true) : [],
+      guest: remote ? rollDeal(game.friend, d.wave, Math.random, game.hero, true) : [],
+      localPick: local ? null : -1, guestPick: remote ? null : -1,
+    }
+    offer(q.deal.host)
+    q.link.wake()
+    return
+  }
   if (!d.teamRound && d.wave % 10 === 5) {
     q.deal = {
       wave: d.wave, teamRound: true, host: rollTeam(game.hero), guest: rollTeam(game.friend),
@@ -89,7 +116,7 @@ export function receiveChoice(q, choice) {
   const d = q.deal
   if (!d || !choice || guest() || game.mode !== 'upgrade' || choice.wave !== d.wave ||
     d.guestPick != null || !Number.isInteger(choice.index) || !d.guest[choice.index]) return
-  if (!!choice.teamRound !== !!d.teamRound ||
+  if ((choice.round ?? 0) !== (d.round || 0) || !!choice.teamRound !== !!d.teamRound ||
     !validSwap(game.friend, d.guest[choice.index], d.wave, choice.remove)) return
   d.guestPick = choice.index
   d.guestRemove = choice.remove
@@ -99,17 +126,22 @@ export function receiveChoice(q, choice) {
 export function showDeal(q, s) {
   const cards = s.cards
   const teamRound = !!s.teamRound
+  const round = s.round ?? 0
+  if (![0, 1, 2].includes(round) || (teamRound && round)) return
+  if (q.deal?.wave === game.stage && !teamRound && (q.deal.round || 0) > round) return
   if (teamRound && game.stage % 10 !== 5) return
   if (q.deal?.wave === game.stage && q.deal.teamRound && !teamRound) return
-  if (q.deal?.wave !== game.stage || !!q.deal.teamRound !== teamRound) {
-    if (!Array.isArray(cards) || !cards.length || cards.length > choiceCount(game.hero) ||
+  if (q.deal?.wave !== game.stage || (q.deal.round || 0) !== round || !!q.deal.teamRound !== teamRound) {
+    if (!Array.isArray(cards) || (!cards.length && !round) || cards.length > choiceCount(game.hero) ||
       cards.some(c => {
         if (!c || (c.tier === 5) !== teamRound || !Number.isInteger(c.id) || !perks[c.id]) return true
         const card = makeCard(game.hero, perks[c.id], c.tier)
+        if (c.id === 219 && !mimicPool(game.hero).some(t => t.id === c.target)) return true
         return !card || card.steps !== c.steps || card.n !== c.n
       }) || new Set(cards.map(c => c.id)).size !== cards.length) return
     stop('upgrade')
-    q.deal = { wave: game.stage, teamRound, localPick: null, guest: cards }
+    game.rewardTitle = String(s.title || '').replace(/[^а-яё ·]/gi, '').slice(0, 55)
+    q.deal = { wave: game.stage, teamRound, round, localPick: null, guest: cards }
     q.pick = null
     offer(cards)
   }

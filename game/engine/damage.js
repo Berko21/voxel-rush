@@ -1,3 +1,4 @@
+import { recruit } from '../upgrades/allies.js'
 import { tuning as t } from '../balance/epic.js'
 import { bulletEffects, deathEffects, elementalHit, shove, trace } from '../upgrades/epic.js'
 import { active } from '../balance/builds.js'
@@ -74,6 +75,7 @@ export function kill(e, byGuest, direct = false) {
   game.points += value
   const v = byGuest ? game.friend : game.hero
   onKill(v)
+  recruit(v, e)
   deathEffects(e, v, byGuest, direct)
   note('+' + value + ' · ' + names[t], 0.82)
   burst(e.x, e.y + 0.75, e.z, t === 1 ? 6 : 4, t > 2 ? 30 : 11)
@@ -83,11 +85,11 @@ export function kill(e, byGuest, direct = false) {
   if (chance < drop) {
     chance *= .22 / drop
     const k = chance < 0.046 ? 2 : chance < 0.109 ? 0 : 1
-    if (
-      (k !== 0 || game.loot.filter((o) => o.k === 0).length < 4) &&
-      (k !== 2 || team().some((v) => v.grenades < 4))
-    )
-      game.loot.push({ x: e.x, z: e.z, k, life: 30 })
+    for (let i = 0; i <= level(v, 'gold'); i++) {
+      if (k === 0 && game.loot.filter(o => o.k === 0).length >= 4) break
+      if (k === 2 && !team().some(p => p.grenades < 4)) break
+      game.loot.push({ x: e.x + i * .35, z: e.z, k, life: 30 })
+    }
   }
   play(t > 2 ? 220 : 760, t > 2 ? 0.6 : 0.14, 0.065, 'triangle', t > 2 ? 800 : 190)
 }
