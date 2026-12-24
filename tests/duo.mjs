@@ -83,11 +83,11 @@ async function client(side) {
       game.rest = 5
       upgrade()
       assert.equal(game.room.deal.host.length, 3)
-      if (w === 15) game.room.deal.host[0] = makeCard(game.p, perks[3], 0)
+      if (w === 15) game.room.deal.host.splice(0, 3, ...[3, 1, 2].map(id => makeCard(game.p, perks[id], 0)))
       assert.equal(game.room.deal.guest.length, game.friend.levels?.[220] ? 4 : 3)
       if (w === 15) {
         game.room.inventoryWave = w * 8
-        game.room.deal.guest[3] = makeCard(game.friend, perks[3], 0)
+        game.room.deal.guest = [1, 2, 4, 3].map(id => makeCard(game.friend, perks[id], 0))
         return
       }
       assert.notEqual(game.room.deal.host, game.room.deal.guest)
