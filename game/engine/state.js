@@ -9,6 +9,7 @@ export const game = {
   noticeId: undefined,
   afterClose: undefined,
   p: undefined,
+  offered: null,
   elapsed: undefined,
   enemies: undefined,
   bullets: undefined,

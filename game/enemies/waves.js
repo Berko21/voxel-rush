@@ -1,3 +1,6 @@
+import { note } from '../ui/dom.js'
+import { afterWave } from '../upgrades/effects.js'
+import { magazine } from '../balance/perks.js'
 import { names, plan, stats } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
 import { field, spawnPoint } from './navigation.js'
@@ -7,7 +10,6 @@ import { game } from '../engine/state.js'
 import { houses } from '../maps/city.js'
 import { supply } from '../maps/supply.js'
 import { team } from '../multiplayer/team.js'
-import { note } from '../ui/dom.js'
 import { upgrade } from '../upgrades/choices.js'
 
 export function wave(n) {
@@ -59,6 +61,7 @@ export function spawn() {
   return true
 }
 export function finishWave() {
+  if (game.rest > 0 || game.mode !== 'play') return
   game.rest = 5
   game.bullets = []
   game.rings = []
@@ -79,16 +82,12 @@ export function finishWave() {
           sync: v.sync + 1,
         })
       }
-    game.gear.ammo.forEach((a, i) => {
-      a[1] = max(a[1], min(guns[i].mag * 8, a[1] + guns[i].mag * (1 + floor(game.stage / 12))))
-    })
+    refill(game.friend, game.gear.ammo)
   }
-  game.ammo.forEach((a, i) => {
-    a[1] = max(a[1], min(guns[i].mag * 8, a[1] + guns[i].mag * (1 + floor(game.stage / 12))))
-  })
+  refill(game.hero, game.ammo)
   play(410, 0.27, 0.08, 'triangle', 880)
-  if (game.stage % 2 === 1 || game.stage % 10 === 0) upgrade()
-  else note('Волна пройдена · Боезапас пополнен', 1.7)
+  for (const player of team()) afterWave(player)
+  upgrade()
 }
 export function cycle(dt) {
   if (game.rest > 0) {
@@ -114,4 +113,11 @@ export function cycle(dt) {
   ) {
     game.spawnIn = spawn() ? max(0.22, 0.83 - game.stage * 0.031) : 0.2
   }
+}
+
+function refill(player, ammo) {
+  ammo.forEach((a, i) => {
+    const mag = magazine(player, guns[i])
+    a[1] = max(a[1], min(mag * 8, a[1] + mag * (1 + floor(game.stage / 12))))
+  })
 }

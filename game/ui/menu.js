@@ -1,3 +1,4 @@
+import { endSelection } from '../upgrades/input.js'
 import { floor, r } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { save } from '../engine/storage.js'
@@ -13,6 +14,7 @@ export async function fullscreen() {
   }
 }
 export function menu() {
+  endSelection()
   leaveRoom()
   game.friend = null
   show('partner', false)

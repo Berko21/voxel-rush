@@ -12,7 +12,10 @@
 | Стрелок, дрон, бегун | `enemies/ai.js`, `enemies/attacks.js` | `enemies/navigation.js` |
 | Параметры оружия | `balance/weapons.js` | `weapons/guns.js`, `weapons/grenades.js` |
 | Ходьба, мышь и сенсорное управление | `player/motion.js`, `player/input.js` | `engine/session.js` |
-| Шансы, эффекты, выдача примочек | `balance/rarity.js`, `balance/perks.js` | `upgrades/choices.js` |
+| Каталог, уровни и потолки | `balance/perks.js` | `upgrades/effects.js` |
+| Шансы, гарантии, слоты | `balance/rarity.js` | `upgrades/deal.js` |
+| Выбор и подтверждение, дуо | `upgrades/choices.js` | `multiplayer/sync.js`, `../tests/duo.mjs` |
+| Защита от касаний, карточки и инвентарь | `upgrades/input.js`, `upgrades/panel.js` | `../tests/perks.mjs`, `../tests/browser-perks.mjs` |
 | Сеть и задержка гостя | `multiplayer/link.js`, `multiplayer/prediction.js` | `multiplayer/sync.js`, `weapons/projectiles.js` |
 | Комната и приглашения | `multiplayer/room.js` | `app/api/room/route.ts` в корне |
 | Аптечки, выпадение, подбор | `maps/supply.js`, `engine/damage.js` | `player/pickups.js` |

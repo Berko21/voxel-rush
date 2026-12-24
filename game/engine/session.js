@@ -1,3 +1,4 @@
+import { inventory } from '../upgrades/panel.js'
 import { guns } from '../balance/weapons.js'
 import { field } from '../enemies/navigation.js'
 import { wave } from '../enemies/waves.js'
@@ -88,7 +89,7 @@ export function pause() {
       game.p.vamp +
       ' HP · Урон ×' +
       game.p.damage.toFixed(2) +
-      '</p><button class="orange" id="resume">Продолжить</button><div class="two"><button id="pauseSound">' +
+      '</p>' + inventory(game.p) + '<button class="orange" id="resume">Продолжить</button><div class="two"><button id="pauseSound">' +
       (game.sound ? 'Звук включён' : 'Звук выключен') +
       '</button><button id="pauseFull">На весь экран</button></div>' +
       '<p class="sub">Качество графики</p>' + picker +
@@ -130,6 +131,7 @@ export function start() {
       .then(() => screen.orientation?.lock?.('landscape'))
       .catch(() => {})
   game.round = game.room ? null : api({ name, season: 'night02' }).catch(() => null)
+  game.offered = null
   game.p = game.hero = {
     skin: game.skinIndex,
     nick: name,
@@ -143,6 +145,7 @@ export function start() {
     vy: 0,
     yaw: 0,
     pitch: 0,
+    levels: {},
     hp: 100,
     max: 100,
     speed: 5.7,
@@ -155,7 +158,7 @@ export function start() {
     grenades: 2,
   }
   game.friend = game.room
-    ? { ...game.p, x: 1.42, nick: game.room.peer.nick, skin: game.room.peer.skin }
+    ? { ...game.p, levels: {}, x: 1.42, nick: game.room.peer.nick, skin: game.room.peer.skin }
     : null
   if (game.room) {
     game.room.active = true

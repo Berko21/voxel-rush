@@ -1,3 +1,4 @@
+import { armorLimit } from '../balance/perks.js'
 import { hints, names, plan, sweep } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
 import { atan2, ceil, cos, floor, hypot, max } from '../engine/math.js'
@@ -35,7 +36,7 @@ export function drawHud(nearest, angle) {
       '%"></div></div><div class="blue">♦ ' +
       game.p.armor +
       ' / ' +
-      floor(game.p.max * 1.5) +
+      armorLimit(game.p) +
       '</div><div class="bar"><div style="background:#44ceff;width:' +
       (game.p.armor / (1.5 * game.p.max)) * 100 +
       '%"></div></div>',

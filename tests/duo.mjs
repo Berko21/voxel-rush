@@ -3,6 +3,7 @@ import { createClient } from './client.mjs'
 import { guns } from '../game/balance/weapons.js'
 async function client(side) {
   const { game, get } = await createClient()
+  const { makeCard, perks } = get('balance/perks')
   const { upgrade, pick } = get('upgrades/choices')
   const { packet, readInput, readState } = get('multiplayer/sync')
   const { guest } = get('multiplayer/team')
@@ -84,8 +85,10 @@ async function client(side) {
       assert.equal(game.room.deal.host.length, 3)
       assert.equal(game.room.deal.guest.length, 3)
       assert.notEqual(game.room.deal.host, game.room.deal.guest)
-      game.room.deal.host[0] = { id: 0, tier: 0, n: 12 }
-      game.room.deal.guest[1] = { id: 3, tier: 0, n: 10 }
+      const d = game.room.deal
+      // Deterministic offers to check both inventories across waves.
+      d.host.splice(0, 3, ...[0, 1, 3].map(id => makeCard(game.p, perks[id], 0)))
+      d.guest = [0, 3, 1].map(id => makeCard(game.friend, perks[id], id === 3 ? 1 : 0))
     },
     frame() {
       return JSON.parse(JSON.stringify(packet(game.room)))
@@ -107,10 +110,15 @@ async function client(side) {
 const host = await client('host'),
   guest = await client('guest')
 let previous
-for (const w of [1, 3, 5, 10]) {
+for (const w of [1, 2, 3, 5, 10]) {
   host.deal(w)
+  const bad = host.frame()
+  bad.cards[1].n = 99999
+  guest.receive(bad)
+  assert.equal(guest.inspect().mode, 'play')
   guest.receive(host.frame())
   assert.equal(guest.inspect().mode, 'upgrade')
+  host.receive({ pick: { wave: w, index: 3 } })
   if (previous) host.receive(previous)
   if (w < 5) host.choose(0)
   assert.equal(host.inspect().mode, 'upgrade')
@@ -127,13 +135,21 @@ for (const w of [1, 3, 5, 10]) {
   }
   host.receive(previous)
   assert.equal(host.inspect().mode, 'play')
+  // Drop the first result and ensure levels are resent until acknowledged.
+  assert.ok(host.frame().player.levels)
   guest.receive(host.frame())
+  host.receive(guest.frame())
+  assert.equal(host.frame().player.levels, undefined)
   assert.equal(guest.inspect().mode, 'play')
   assert.equal(guest.inspect().rest, 5)
   assert.equal(host.inspect().p.damage, 1)
   assert.equal(guest.inspect().p.armor, 0)
   assert.equal(guest.inspect().p.damage, host.inspect().friend.damage)
 }
-assert.equal(host.inspect().p.armor, 48)
-assert(Math.abs(guest.inspect().p.damage - 1.4) < 1e-8)
+assert.equal(host.inspect().p.armor, 60)
+assert(Math.abs(guest.inspect().p.damage - 1.7) < 1e-8)
+assert.equal(guest.inspect().p.levels[3], 10)
+assert.equal(host.inspect().p.levels[0], 5)
+assert.equal(host.inspect().p.levels[3], undefined)
+assert.equal(guest.inspect().p.levels[0], undefined)
 console.log('Two clients: independent perks, both selection orders, duplicate, lost and stale picks OK')

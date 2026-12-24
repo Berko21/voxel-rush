@@ -1,3 +1,5 @@
+import { bonus, level, loadTime, magazine } from '../balance/perks.js'
+import { combatTick, shotDamage } from '../upgrades/effects.js'
 import { guns } from '../balance/weapons.js'
 import { bang, play } from '../engine/audio.js'
 import { atan2, clamp, cos, hypot, max, min, sin } from '../engine/math.js'
@@ -29,9 +31,9 @@ export function swap(i) {
 }
 export function reload() {
   if (guest()) {
-    if (!game.reloading && game.ammo[game.slot][0] < guns[game.slot].mag && game.ammo[game.slot][1]) {
+    if (!game.reloading && game.ammo[game.slot][0] < magazine(game.p, guns[game.slot]) && game.ammo[game.slot][1]) {
       game.room.actions.reload++
-      game.reloading = guns[game.slot].load
+      game.reloading = loadTime(game.p, guns[game.slot])
       play(170, 0.12)
       game.room.link.wake()
     }
@@ -39,12 +41,12 @@ export function reload() {
   }
   const a = game.ammo[game.slot],
     g = guns[game.slot]
-  if (game.reloading || a[0] === g.mag) return
+  if (game.reloading || a[0] >= magazine(game.p, g)) return
   if (!a[1]) {
     note('Нет патронов. Смени оружие')
     return
   }
-  game.reloading = g.load
+  game.reloading = loadTime(game.p, g)
   play(170, 0.12)
 }
 export function fire() {
@@ -55,7 +57,9 @@ export function fire() {
     game.cool = 0.28
     return
   }
-  a[0]--
+  const p = game.p
+  const damage = g.damage * shotDamage(p, a[0] === 1)
+  if (!level(p, 'save') || Math.random() >= bonus(p, 'save') / 100) a[0]--
   game.cool = g.delay / game.p.rate
   game.kick = 1
   bang()
@@ -88,22 +92,28 @@ export function fire() {
     }
   }
   let speed = min(220, g.spd * game.p.velocity)
-  game.bullets.push({
+  const bullet = {
     x: game.p.x,
     y: game.p.y + 1.55,
     z: game.p.z,
     vx: sin(u) * cos(v) * speed,
     vz: cos(u) * cos(v) * speed,
     vy: sin(v) * speed,
-    damage: g.damage * game.p.damage,
+    damage: damage * (level(p, 'twins') ? .75 : 1),
     age: 0,
     enemy: false,
     delay,
     byGuest: game.p === game.friend,
     angle: u,
-  })
+  }
+  game.bullets.push(bullet)
+  if (level(p, 'twins')) game.bullets.push({ ...bullet })
+  if (level(p, 'double') && Math.random() < bonus(p, 'double') / 100)
+    game.bullets.push({ ...bullet })
 }
 export function weaponTick(dt) {
+  if (game.p.hp <= 0) return
+  combatTick(game.p, dt, !game.rest)
   if (game.p.hp <= 0) return
   game.throwWait -= dt
   game.kick = max(0, game.kick - dt * 8)
@@ -114,7 +124,7 @@ export function weaponTick(dt) {
     game.reloading = max(0, game.reloading - dt)
     if (game.reloading === 0) {
       let a = game.ammo[game.slot],
-        n = min(a[1], guns[game.slot].mag - a[0])
+        n = min(a[1], magazine(game.p, guns[game.slot]) - a[0])
       a[1] -= n
       a[0] += n
       play(380)
@@ -123,7 +133,7 @@ export function weaponTick(dt) {
   if (game.ammo.every((a) => a[0] + a[1] === 0)) {
     game.p.reserve += dt
     if (game.p.reserve >= 5) {
-      game.ammo[3][1] = guns[3].mag
+      game.ammo[3][1] = magazine(game.p, guns[3])
       swap(3)
       reload()
       note('Аварийный магазин · Искра-9')

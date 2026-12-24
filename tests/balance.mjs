@@ -26,12 +26,12 @@ for (const [wave, bosses] of [
     bosses,
   )
 assert(stats(4, 20).speed > 5.21)
-for (const w of [1, 5, 10, 15, 20, 25, 30, 40, 55]) {
+for (const w of [1, 2, 5, 8, 10, 15, 20, 25, 30, 40, 55]) {
   const count = [0, 0, 0, 0]
   for (let i = 0; i < 1000; i++) count[rarity(w, i / 1000)]++
   assert.deepEqual(
     count,
-    w % 5 ? [550, 290, 135, 25] : w % 10 ? [230, 420, 280, 70] : [100, 380, 380, 140],
+    w % 10 === 0 ? [0, 370, 450, 180] : w % 5 === 0 ? [250, 450, 240, 60] : w % 2 ? [650, 250, 90, 10] : [850, 150, 0, 0],
   )
 }
 let loot = []

@@ -1,3 +1,4 @@
+import { loadTime } from '../balance/perks.js'
 import { drawNPC } from '../assets/npcs.js'
 import { quality } from './quality.js'
 import {
@@ -207,7 +208,7 @@ export function paint() {
     draw(spark[q.k], q.x, q.y, q.z, q.life * 9, q.life * (q.k > 5 ? 0.68 : q.k >= 4 ? 0.31 : 0.22))
   game.render.weapon()
   const dip =
-    sin((PI * game.reloading) / guns[game.slot].load) * 0.35 +
+    sin((PI * game.reloading) / loadTime(game.p, guns[game.slot])) * 0.35 +
     game.weaponDelay * 0.9 +
     max(0, game.throwWait - 0.37)
   const weapon = viewModel(game.slot, game.p.skin)

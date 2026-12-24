@@ -1,3 +1,4 @@
+import { perks } from '../balance/perks.js'
 import { names, plan } from '../balance/enemies.js'
 import { crunch } from '../engine/audio.js'
 import { abs, clamp, hypot, max, min } from '../engine/math.js'
@@ -13,6 +14,13 @@ import { receiveChoice, showDeal } from '../upgrades/choices.js'
 import { toss } from '../weapons/grenades.js'
 import { reload, swap } from '../weapons/guns.js'
 
+// Do not send cooldowns, random-offer counters or other host-only combat state.
+function partnerState(p, syncLevels) {
+  const { hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync } = p
+  return { hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync,
+    levels: syncLevels ? p.levels : undefined }
+}
+
 export function packet(q) {
   const profile = q.me
   if (!q.active) return { profile }
@@ -27,6 +35,7 @@ export function packet(q) {
       profile,
       viewed,
       pick: q.pick,
+      learned: q.learned,
       pose: { x, y, z, vy, kx, kz, yaw, pitch, sync },
       actions: q.actions,
       trigger: game.trigger && game.mode === 'play',
@@ -38,7 +47,9 @@ export function packet(q) {
     profile,
     mode: game.mode,
     host: { x, y, z, yaw, hp },
-    player: game.friend,
+    // Send the inventory until acknowledged, rather than on every movement packet.
+    player: partnerState(game.friend, q.inventoryWave !== q.learned),
+    inventoryWave: q.inventoryWave,
     gear: { ammo, slot, reloading, throwWait },
     ack: q.ack,
     hits: q.hits || 0,
@@ -59,6 +70,7 @@ export function packet(q) {
   }
 }
 export function readInput(q, s) {
+  if (s.learned === q.inventoryWave) q.learned = s.learned
   if (game.mode === 'upgrade') {
     receiveChoice(q, s.pick)
     return
@@ -142,6 +154,17 @@ export function readState(q, s) {
   }
   for (const key of ['hp', 'max', 'damage', 'rate', 'speed', 'vamp', 'armor', 'grenades', 'velocity'])
     game.p[key] = next[key]
+  if (next.levels) {
+    const ranks = {}
+    for (const [id, rank] of Object.entries(next.levels)) {
+      const perk = perks[id]
+      if (!perk || String(perk.id) !== id || !Number.isSafeInteger(rank) || rank < 1 || rank > perk.cap)
+        throw Error('inventory')
+      ranks[id] = rank
+    }
+    game.p.levels = ranks
+    q.learned = s.inventoryWave
+  }
   if (next.sync !== game.p.sync)
     Object.assign(game.p, {
       sync: next.sync,

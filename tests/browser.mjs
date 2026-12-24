@@ -1,3 +1,4 @@
+import { mobileRewards } from './browser-perks.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
@@ -42,6 +43,7 @@ try {
   })
   const url = 'http://127.0.0.1:' + worker.port
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined })
+  await mobileRewards(browser, url)
   const host = await player(url, 'Host')
   const models = readdirSync('public/models').filter(f => f.endsWith('.glb')).sort()
   assert.ok(models.length > 0)

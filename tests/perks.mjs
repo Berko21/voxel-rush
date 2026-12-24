@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict'
+import { createClient } from './client.mjs'
+const { game, document, get } = await createClient()
+game.render = { canvas: {}, resize() {} }
+document.getElementById('nick').value = 'Solo'
+get('engine/session').start()
+const { finishWave } = get('enemies/waves')
+const { pick } = get('upgrades/choices')
+game.stage = 2
+game.trigger = game.queued = true
+finishWave()
+assert.equal(game.mode, 'upgrade', 'Even waves must also offer a choice')
+assert.equal(game.trigger, false)
+assert.equal(game.queued, false)
+assert.match(document.getElementById('modal').innerHTML, /Подтвердить/)
+const { grant, afterWave, combatTick, shotDamage, onKill, blockHit, revive } = get('upgrades/effects')
+const { rollDeal } = get('upgrades/deal')
+const { perks, catalog, level, makeCard, magazine, loadTime, bonus } = get('balance/perks')
+const { mythChance } = get('balance/rarity')
+const { guns } = get('balance/weapons')
+const fresh = () => ({ levels: {}, hp: 50, max: 100, armor: 0, damage: 1, vamp: 0 })
+function apply(p, key, tier) {
+  const q = catalog.find(c => c.key === key)
+  grant(p, makeCard(p, q, tier ?? q.tier))
+}
+// Start again at wave 1 for a complete run of 40 consecutive choices.
+pick(game.offered, 0)
+get('engine/session').start()
+game.stage = 1
+finishWave()
+const old = game.offered
+pick(old, 0)
+pick(old, 0)
+assert.equal(game.mode, 'play')
+assert.equal(Object.keys(game.p.levels).length, 1)
+for (let w = 2; w <= 40; w++) {
+  game.stage = w
+  game.rest = 0
+  finishWave()
+  assert.equal(game.mode, 'upgrade')
+  assert.equal(game.offered.length, 3)
+  assert.equal(new Set(game.offered.map(c => c.id)).size, 3)
+  if (w % 10 === 0) assert.ok(game.offered.some(c => c.tier >= 2))
+  pick(old, 0)
+  assert.equal(game.mode, 'upgrade')
+  pick(game.offered, 0)
+  assert.equal(game.rest, 5)
+}
+assert.equal(catalog.filter(q => q.tier === 0).length, 20)
+assert.equal(new Set(catalog.map(q => q.key)).size, catalog.length)
+for (const q of catalog) {
+  const p = fresh()
+  apply(p, q.key)
+  assert.equal(level(p, q.key), 1)
+  assert.ok(Number.isFinite(p.damage) && p.hp <= p.max)
+  if (q.cap === 1) assert.equal(makeCard(p, q, q.tier), null)
+}
+const p = fresh()
+apply(p, 'power')
+apply(p, 'power', 1)
+assert.equal(level(p, 'power'), 3)
+assert.equal(p.damage, 1.21)
+apply(p, 'heal', 1)
+apply(p, 'heal', 1)
+assert.equal(makeCard(p, perks[18], 1), null)
+apply(p, 'heal')
+assert.equal(makeCard(p, perks[18], 0), null)
+afterWave(p)
+assert.equal(p.hp, 65)
+p.hp = 99
+afterWave(p)
+assert.equal(p.hp, 100)
+apply(p, 'mag', 1)
+apply(p, 'reload', 1)
+assert.equal(magazine(p, guns[0]), 36)
+assert.equal(loadTime(p, guns[0]), 1.7 * .86)
+p.armor = 149
+assert.equal(makeCard(p, perks[0], 1), null)
+apply(p, 'armor')
+assert.equal(p.armor, 150)
+apply(p, 'glass')
+assert.equal(p.max, 30)
+assert.equal(p.armor, 0)
+assert.equal(makeCard(p, perks[0], 0), null)
+assert.equal(makeCard(p, perks[19], 0), null)
+assert.equal(makeCard(p, perks[28], 1), null)
+assert.equal(makeCard(p, perks[51], 4), null)
+assert.equal(rollDeal(p, 70, () => 0).some(c => c.tier === 4), false)
+const contract = fresh()
+apply(contract, 'contract')
+combatTick(contract, 1, false)
+assert.equal(contract.hp, 50)
+combatTick(contract, 1, true)
+assert.equal(contract.hp, 48)
+onKill(contract)
+assert.equal(contract.hp, 51)
+const immortal = fresh()
+apply(immortal, 'immortal')
+immortal.hp = 0
+revive(immortal)
+assert.equal(immortal.hp, 200)
+immortal.hp = 0
+revive(immortal)
+assert.equal(immortal.hp, 0)
+for (let i = 0; i < 5; i++) afterWave(immortal)
+revive(immortal)
+assert.equal(immortal.hp, 200)
+const special = fresh()
+apply(special, 'shield')
+assert.equal(blockHit(special), true)
+assert.ok(!blockHit(special))
+apply(special, 'justice')
+for (let i = 1; i <= 7; i++) assert.equal(shotDamage(special, false), i === 7 ? 3 : 1)
+const lucky = fresh()
+apply(lucky, 'luck', 1)
+assert.equal(bonus(lucky, 'luck'), 10)
+assert.equal(rollDeal(lucky, 2, () => 0)[0].tier, 1)
+assert.ok(rollDeal(fresh(), 10, () => 0).some(c => c.tier === 4))
+assert.deepEqual([5, 10, 30, 60, 70, 80].map(mythChance), [0, .02, .06, .12, .15, .15])
+const dry = fresh()
+for (let w = 1; w <= 20; w++) rollDeal(dry, w, () => .2)
+assert.equal(dry.dryWaves, 20)
+assert.ok(rollDeal(dry, 21, () => .2).some(c => c.tier === 3))
+assert.equal(dry.dryWaves, 0)
+console.log('Every wave, unique offers, caps, guaranteed rewards, five rarities and irreversible deals OK')
+
+// Two existing touches (walk + fire), release over the panel, then a fresh choice.
+let now = 0
+const events = {}
+const touch = await createClient({
+  performance: { now: () => now },
+  addEventListener: (name, fn, capture) => { if (capture === true) events[name] = fn },
+})
+const buttons = [0, 1, 2].map(() => ({ setAttribute(k, v) { this[k] = v } }))
+touch.document.querySelectorAll = s => s === '[data-pick]' ? buttons : []
+const node = id => touch.document.getElementById(id)
+function tap(b) {
+  b.onpointerdown({ button: 0 })
+  b.onclick({ detail: 1 })
+}
+Object.assign(touch.game, { p: fresh(), mode: 'play', slot: 0, stage: 2, touch: true, trigger: true })
+touch.game.hero = touch.game.p
+events.pointerdown({ pointerId: 1 })
+events.pointerdown({ pointerId: 2 })
+touch.get('upgrades/choices').upgrade()
+assert.equal(touch.game.trigger, false)
+now = 600
+events.pointerup({ pointerId: 1 })
+tap(buttons[0])
+assert.equal(buttons[0]['aria-pressed'], undefined)
+events.pointercancel({ pointerId: 2 })
+buttons[1].onclick({ detail: 1 })
+assert.equal(buttons[1]['aria-pressed'], undefined)
+tap(buttons[0])
+tap(buttons[1])
+assert.equal(buttons[0]['aria-pressed'], 'false')
+assert.equal(buttons[1]['aria-pressed'], 'true')
+assert.equal(touch.game.mode, 'upgrade')
+const chosen = touch.game.offered[1]
+tap(node('confirmPick'))
+assert.equal(touch.game.mode, 'play')
+assert.equal(touch.game.p.levels[chosen.id], chosen.steps)
+let deals = 0
+touch.get('upgrades/panel').renderOffer([makeCard(fresh(), perks[50], 4)], () => deals++)
+tap(buttons[0])
+assert.equal(buttons[0]['aria-pressed'], 'false')
+now += 510
+tap(buttons[0])
+tap(node('confirmPick'))
+assert.equal(node('decline').hidden, false)
+tap(node('decline'))
+now += 510
+assert.equal(deals, 0)
+tap(node('confirmPick'))
+tap(node('confirmPick'))
+assert.equal(deals, 0, 'A double tap must not buy an irreversible deal')
+now += 510
+tap(node('confirmPick'))
+assert.equal(deals, 1)
+console.log('Touch release, card switching, confirmation, cancellation and double tap OK')
+
+const capped = fresh()
+capped.armor = 150
+for (const q of catalog) if (q.tier < 4 && Number.isFinite(q.cap)) capped.levels[q.id] = q.cap
+capped.dryWaves = 20
+const depleted = rollDeal(capped, 70, () => .9)
+assert.equal(depleted.length, 1)
+assert.equal(perks[depleted[0].id].key, 'power')
+const single = rollDeal(capped, 70, () => 0)
+assert.equal(single.length, 2)
+assert.equal(single.filter(c => c.tier === 4).length, 1)
+assert.ok(single.some(c => c.tier !== 4))
+const rolls = fresh()
+// Test relative weight at fixed gray rarity rather than mixing with blue rolls.
+let hits = 0
+for (let i = 0; i < 1920; i++) {
+  let first = true
+  rolls.dryWaves = 0
+  const result = rollDeal(rolls, 2, () => first ? (first = false, 0) : (i + .5) / 1920)
+  if (result[0].id === 23) hits++
+}
+assert.equal(hits, 20)
+console.log('Exhausted inventory, optional deal, and starting luck weight OK')
