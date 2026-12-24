@@ -1,3 +1,5 @@
+import { statusFlags } from '../upgrades/elements.js'
+
 // Self-contained snapshots with monotonically increasing sequence numbers.
 // Missing or late frames never block the next one.
 export function link(q, io) {
@@ -232,7 +234,8 @@ export function packScene(enemies, bullets, bombs, particles, stains) {
       Math.ceil(e.hp),
       e.max,
       // Append height only when the water jet targets a player above ground.
-      ...((e.state === 'jetWarn' || e.state === 'jet') && e.ty > 1 ? [round(e.ty)] : []),
+      ...(statusFlags(e) ? [e.ty == null ? null : round(e.ty), statusFlags(e)] :
+        (e.state === 'jetWarn' || e.state === 'jet') && e.ty > 1 ? [round(e.ty)] : []),
     ]),
     shots: bullets.map((b) =>
       b.stone
@@ -265,7 +268,8 @@ export function packScene(enemies, bullets, bombs, particles, stains) {
 export function unpackScene(s) {
   return {
     enemies: s.units.map(
-      ([id, type, x, y, z, state, time, aim, swing, blink, phase, cycle, tx, tz, hp, max, ty]) => ({
+      ([id, type, x, y, z, state, time, aim, swing, blink, phase, cycle, tx, tz, hp, max, ty, status]) => ({
+        status,
         id,
         type,
         x,

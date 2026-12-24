@@ -43,7 +43,8 @@ for (let w = 2; w <= 40; w++) {
   if (w % 10 === 0) assert.ok(game.offered.some(c => c.tier >= 2))
   pick(old, 0)
   assert.equal(game.mode, 'upgrade')
-  pick(game.offered, 0)
+  const remove = get('balance/builds').replacements(game.p, game.offered[0], w)[0]?.id
+  pick(game.offered, 0, remove)
   assert.equal(game.rest, 5)
 }
 assert.equal(catalog.filter(q => q.tier === 0).length, 20)

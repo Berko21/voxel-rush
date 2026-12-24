@@ -1,4 +1,8 @@
-import { bonus, factor, level } from '../balance/perks.js'
+import { active } from '../balance/builds.js'
+import { partner, shared, teamHit } from '../upgrades/team.js'
+import { inflict } from '../upgrades/elements.js'
+import { guns } from '../balance/weapons.js'
+import { magazine, bonus, factor, level } from '../balance/perks.js'
 import { blockHit, onHit, onKill } from '../upgrades/effects.js'
 import { names } from '../balance/enemies.js'
 import { crunch, play } from './audio.js'
@@ -21,16 +25,23 @@ export function burst(x, y, z, k, n) {
       life: 0.14 + r() * 0.36,
     })
 }
-export function harm(amount, v = game.p) {
+export function harm(amount, v = game.p, sourceId) {
   const p = v
   if (p.immune > 0 || p.hp <= 0 || blockHit(p)) return false
   const oldHP = p.hp
-  if (level(p, 'skin')) amount = Math.max(1, Math.round(amount * factor(p, 'skin')))
+  let mitigation = factor(p, 'skin')
+  if (p.armor > 0 && active(p, 'armored')) mitigation *= .9
+  if (shared(p, 'brothers') && hypot(p.x - partner(p).x, p.z - partner(p).z) <= 6) mitigation *= .85
+  if (mitigation !== 1) amount = Math.max(1, Math.round(amount * mitigation))
   let spent = min(amount, p.armor)
   p.armor -= spent
   p.hp = max(0, p.hp - (amount - spent))
   p.immune = 0.38
   onHit(p, oldHP)
+  if (sourceId != null && level(p, 'thorns')) {
+    const source = game.enemies.find(e => e.id === sourceId)
+    if (source) passiveHit(source, min(amount, oldHP + spent) * bonus(p, 'thorns') / 100, p === game.friend)
+  }
   if (v === game.hero) game.hurt = 0.42
   game.shake = 0.12
   play(spent ? 420 : 113, 0.22, 0.14, 'sawtooth', 42)
@@ -62,12 +73,38 @@ export function kill(e, byGuest) {
   }
   play(t > 2 ? 220 : 760, t > 2 ? 0.6 : 0.14, 0.065, 'triangle', t > 2 ? 800 : 190)
 }
-export function strike(e, damage, x, y, z, head = false, byGuest = false) {
+export function passiveHit(e, damage, byGuest) {
+  if (e.hp <= 0 || !game.enemies.includes(e)) return
+  e.hp -= damage
+  e.blink = .07
+  if (e.hp <= 0) kill(e, byGuest)
+}
+
+export function strike(e, damage, x, y, z, head = false, byGuest = false, bullet = null) {
   if (!game.enemies.includes(e)) return
   const p = byGuest ? game.friend : game.hero
-  if (e.type >= 3) damage *= factor(p, 'boss')
+  if (bullet) {
+    const distance = hypot(x - (bullet.x0 ?? p.x), z - (bullet.z0 ?? p.z))
+    if (distance <= 5) damage *= factor(p, 'close')
+    if (distance > 20) damage *= factor(p, 'far')
+    if (bullet.slot >= 2) damage *= factor(p, 'cowboy')
+    if (head && bullet.crit && active(p, 'eagle')) damage *= 1.5
+    if (e.type >= 3 && level(p, 'hunt') && (p.hunts = (p.hunts || 0) + 1) % 10 === 0) damage *= 2
+    damage *= teamHit(p, e, head)
+  }
+  if (e.type >= 3) {
+    damage *= factor(p, 'boss')
+    if (active(p, 'slayer')) damage *= 1.2
+    if (shared(p, 'hunters')) damage *= 1.2
+  }
   else if (level(p, 'execute') && e.hp < e.max * bonus(p, 'execute') / 100) damage = e.hp
-  e.hp -= damage * (head ? 1.65 * factor(p, 'head') : 1)
+  damage *= head ? 1.65 * factor(p, 'head') : 1
+  e.hp -= damage
+  if (bullet && e.hp > 0) inflict(e, p, damage, byGuest)
+  if (e.hp <= 0 && head && bullet && active(p, 'marksman')) {
+    const ammo = (byGuest ? game.gear : game).ammo[bullet.slot]
+    ammo[0] = min(magazine(p, guns[bullet.slot]), ammo[0] + 1)
+  }
   e.blink = 0.11
   if (byGuest) game.room.hits = (game.room.hits || 0) + 1
   else game.hit = 0.15
@@ -91,11 +128,11 @@ export function strike(e, damage, x, y, z, head = false, byGuest = false) {
   }
   if (e.hp <= 0) kill(e, byGuest)
 }
-export function area(x, z, rad, damage, push = false) {
+export function area(x, z, rad, damage, push = false, sourceId) {
   for (const v of team()) {
     const d = hypot(v.x - x, v.z - z)
     if (d > rad || !clear(x, z, v.x, v.z, 0.03, 0.8, 1 + v.y)) continue
-    if (harm(damage, v) && push) {
+    if (harm(damage, v, sourceId) && push) {
       const a = d > 0.01 ? atan2(v.x - x, v.z - z) : v.yaw + PI
       v.kx = sin(a) * 22
       v.kz = cos(a) * 22

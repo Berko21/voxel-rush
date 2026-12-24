@@ -1,5 +1,5 @@
 import { bindSelectionInput } from '../upgrades/input.js'
-import { factor } from '../balance/perks.js'
+import { factor, level } from '../balance/perks.js'
 import { clamp, hypot, max, min } from '../engine/math.js'
 import { lock, pause } from '../engine/session.js'
 import { game } from '../engine/state.js'
@@ -21,7 +21,13 @@ export function turn(dx, dy, factor) {
   game.p.pitch = clamp(game.p.pitch - dy * factor, -1.22, 1.22)
 }
 export function jump() {
-  if (game.p.hp > 0 && game.p.y <= 0) game.p.vy = 6.1 * Math.sqrt(factor(game.p, 'jump'))
+  const p = game.p
+  if (p.hp <= 0) return
+  if (p.y > 0) {
+    if (!level(p, 'air') || p.airUsed) return
+    p.airUsed = true
+  }
+  p.vy = 6.1 * Math.sqrt(factor(p, 'jump'))
 }
 export function stick(e) {
   const rect = $('stick').getBoundingClientRect(),

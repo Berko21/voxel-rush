@@ -21,7 +21,7 @@ export function bali(e, dt, d, a, visible) {
     e.z = e.fromZ + (e.tz - e.fromZ) * v
     if (e.time <= 0) {
       e.y = 0
-      area(e.x, e.z, landing, e.power, true)
+      area(e.x, e.z, landing, e.power, true, e.id)
       burst(e.x, 0.28, e.z, 2, 32)
       play(135, 0.52, 0.24, 'sawtooth', 24)
       crunch(0.44, 0.57)

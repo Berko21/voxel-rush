@@ -130,7 +130,7 @@ export const drops = [0, 1].map((t) =>
   }),
 )
 export const spark = [
-  0xffc336, 0xff4139, 0xa28780, 0xff55d9, 0x9b091d, 0xe52235, 0xff752a, 0xffde74,
+  0xffc336, 0xff4139, 0xa28780, 0xff55d9, 0x9b091d, 0xe52235, 0xff752a, 0xffde74, 0x65edff, 0xbeff36,
 ].map((c, i) => model((b) => b(0, 0, 0, 1, 1, i === 0 ? 4 : 1, c, 1)))
 export const flash = model((b) => {
   b(0, 0, 0, 0.09, 0.09, 0.24, 0xffff86, 1)

@@ -1,25 +1,58 @@
+import { active, validSwap } from '../balance/builds.js'
+import { aid } from './team.js'
 import { armorLimit, bonus, factor, level, makeCard, perks } from '../balance/perks.js'
 
-export function grant(p, card) {
+function removePerk(p, id) {
+  const key = perks[id].key
+  delete p.levels[id]
+  if (key === 'heart') { p.max -= p.heartBonus; p.heartBonus = 0 }
+  if (key === 'devour') { p.max -= p.mealBonus || 0; p.meals = p.mealBonus = 0 }
+  if (key === 'donor') p.donation = 0
+  if (key === 'rush') p.rushTime = 0
+  if (key === 'streak') p.chain = 0
+  if (key === 'justice') p.shots = 0
+  if (key === 'blood') p.harvest = 0
+  if (key === 'hunt') p.hunts = 0
+  if (key === 'regen') p.regenTime = 0
+  if (key === 'shield') p.shieldWait = 0
+  if (key === 'ghost') p.ghostWait = 0
+  p.max = Math.max(1, p.max)
+  p.hp = Math.min(p.hp, p.max)
+  p.armor = Math.min(p.armor, armorLimit(p))
+}
+
+export function grant(p, card, wave = 0, remove = null) {
   const q = perks[card.id]
   const valid = q && makeCard(p, q, card.tier)
   if (!valid || valid.n !== card.n || valid.steps !== card.steps) throw Error('Invalid perk')
+  if (!validSwap(p, card, wave, remove)) throw Error('Invalid replacement')
+  if (remove != null) removePerk(p, remove)
+  const tank = active(p, 'tank')
   p.levels ??= {}
   p.levels[q.id] = level(p, q.key) + card.steps
   switch (q.key) {
     case 'armor': p.armor += card.n; break
     case 'health': p.max += card.n; p.hp += card.n; break
-    case 'heart': p.max = Math.round(p.max * 1.75); p.hp = p.max; break
+    case 'heart':
+      p.heartBonus = Math.round(p.max * .75)
+      p.max += p.heartBonus
+      p.hp = p.max
+      break
     case 'glass':
       p.max = Math.max(1, Math.round(p.max * .3))
+      if (p.heartBonus) p.heartBonus = Math.round(p.heartBonus * .3)
+      if (p.mealBonus) p.mealBonus = Math.round(p.mealBonus * .3)
       p.hp = Math.min(p.hp, p.max)
       p.armor = 0
       break
     case 'immortal':
       p.max *= 2
+      if (p.heartBonus) p.heartBonus *= 2
+      if (p.mealBonus) p.mealBonus *= 2
       p.reviveIn = 0
       break
   }
+  if (!tank && active(p, 'tank')) { p.max += 50; p.hp += 50 }
   p.damage = factor(p, 'power') * (level(p, 'glass') ? 3 : level(p, 'contract') ? 2.5 : level(p, 'immortal') ? .5 : 1)
   p.velocity = factor(p, 'velocity')
   p.rate = factor(p, 'rate')
@@ -42,6 +75,11 @@ export function revive(p) {
 }
 
 export function combatTick(p, dt, inBattle) {
+  if (p.rushTime > 0) p.rushTime = Math.max(0, p.rushTime - dt)
+  if (active(p, 'healthy')) {
+    p.healthyTime = (p.healthyTime || 0) + dt
+    if (p.healthyTime >= 3) { p.hp = Math.min(p.max, p.hp + 1); p.healthyTime -= 3 }
+  }
   p.shieldWait = Math.max(0, (p.shieldWait || 0) - dt)
   p.ghostWait = Math.max(0, (p.ghostWait || 0) - dt)
   p.unhurt = (p.unhurt || 0) + dt
@@ -72,7 +110,7 @@ export function blockHit(p) {
 }
 
 export function onHit(p, oldHP) {
-  p.unhurt = p.regenTime = 0
+  p.chain = p.healthyTime = p.unhurt = p.regenTime = 0
   if (p.hp <= 0) return revive(p)
   if (!p.rescued && oldHP >= p.max * .25 && p.hp < p.max * .25) {
     p.armor = Math.min(armorLimit(p), p.armor + bonus(p, 'rescue'))
@@ -86,15 +124,27 @@ export function onHit(p, oldHP) {
 
 export function onKill(p) {
   if (!p || p.hp <= 0) return
-  if (level(p, 'devour') && (p.meals = (p.meals || 0) + 1) % 5 === 0) p.max++
+  if (level(p, 'devour') && (p.meals = (p.meals || 0) + 1) % 5 === 0) {
+    p.max++
+    p.mealBonus = (p.mealBonus || 0) + 1
+  }
   const blood = level(p, 'blood') && (p.harvest = (p.harvest || 0) + 1) % 10 === 0
-  p.hp = Math.min(p.max, p.hp + p.vamp + (blood ? Math.ceil(p.max / 4) : 0))
+  if (level(p, 'rush')) p.rushTime = 3
+  if (level(p, 'streak')) p.chain = Math.min(10, (p.chain || 0) + 1)
+  const vamp = p.vamp * (active(p, 'demon') && p.hp < .3 * p.max ? 3 : 1)
+  if (level(p, 'donor')) {
+    p.donation = (p.donation || 0) + vamp * 3
+    aid(p, Math.floor(p.donation / 10))
+    p.donation %= 10
+  }
+  p.hp = Math.min(p.max, p.hp + vamp + (blood ? Math.ceil(p.max / 4) : 0))
 }
 
-export function shotDamage(p, last) {
+export function shotDamage(p, last, shot = {}) {
   const crit = bonus(p, 'crit') + 25 * level(p, 'glass')
   const triple = level(p, 'justice') && (p.shots = (p.shots || 0) + 1) % 7 === 0
-  return p.damage * (last ? factor(p, 'last') : 1) *
+  shot.crit = !!crit && Math.random() < crit / 100
+  return p.damage * (1 + (p.chain || 0) * .03) * (last ? factor(p, 'last') : 1) *
     (1 + (1 - p.hp / p.max) * level(p, 'rage')) *
-    (triple ? 3 : 1) * (crit && Math.random() < crit / 100 ? 2 : 1)
+    (triple ? 3 : 1) * (shot.crit ? 2 : 1)
 }

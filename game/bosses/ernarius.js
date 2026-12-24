@@ -21,7 +21,7 @@ export function ernarius(e, dt, d, a, visible) {
   }
   if (e.state === 'dash') {
     if (d < 2 && visible) {
-      harm(e.power + 9)
+      harm(e.power + 9, game.p, e.id)
       e.time = 0
     }
     let x = sin(e.aim) * dt * 19,
@@ -48,6 +48,7 @@ export function ernarius(e, dt, d, a, visible) {
         z = e.z + cos(e.aim) * 1.16
       game.bullets.push({
         stone: true,
+        sourceId: e.id,
         x,
         z,
         y: 3.98,

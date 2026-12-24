@@ -1,3 +1,4 @@
+import { active } from '../balance/builds.js'
 import { bonus, level, loadTime, magazine } from '../balance/perks.js'
 import { combatTick, shotDamage } from '../upgrades/effects.js'
 import { guns } from '../balance/weapons.js'
@@ -58,8 +59,10 @@ export function fire() {
     return
   }
   const p = game.p
-  const damage = g.damage * shotDamage(p, a[0] === 1)
-  if (!level(p, 'save') || Math.random() >= bonus(p, 'save') / 100) a[0]--
+  const shot = {}
+  const damage = g.damage * shotDamage(p, a[0] === 1, shot)
+  const free = active(p, 'master') && (p.freeCounter = (p.freeCounter || 0) + 1) % 5 === 0
+  if (!free && (!level(p, 'save') || Math.random() >= bonus(p, 'save') / 100)) a[0]--
   game.cool = g.delay / game.p.rate
   game.kick = 1
   bang()
@@ -93,6 +96,7 @@ export function fire() {
   }
   let speed = min(220, g.spd * game.p.velocity)
   const bullet = {
+    slot: game.slot, crit: shot.crit, x0: p.x, z0: p.z, pierce: level(p, 'pierce'),
     x: game.p.x,
     y: game.p.y + 1.55,
     z: game.p.z,
@@ -115,6 +119,18 @@ export function weaponTick(dt) {
   if (game.p.hp <= 0) return
   combatTick(game.p, dt, !game.rest)
   if (game.p.hp <= 0) return
+  if (active(game.p, 'gunner')) {
+    const idle = game.p.idle ??= [0, 0, 0, 0]
+    game.ammo.forEach((a, i) => {
+      if (i === game.slot) idle[i] = 0
+      else if ((idle[i] += dt) >= 5) {
+        const n = min(a[1], max(0, magazine(game.p, guns[i]) - a[0]))
+        a[0] += n
+        a[1] -= n
+        idle[i] = 0
+      }
+    })
+  }
   game.throwWait -= dt
   game.kick = max(0, game.kick - dt * 8)
   game.cool -= dt

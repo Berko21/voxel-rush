@@ -1,4 +1,4 @@
-import { perks } from '../balance/perks.js'
+import { level, perks } from '../balance/perks.js'
 import { names, plan } from '../balance/enemies.js'
 import { crunch } from '../engine/audio.js'
 import { abs, clamp, hypot, max, min } from '../engine/math.js'
@@ -18,7 +18,7 @@ import { reload, swap } from '../weapons/guns.js'
 function partnerState(p, syncLevels) {
   const { hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync } = p
   return { hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync,
-    levels: syncLevels ? p.levels : undefined }
+    rushTime: p.rushTime || undefined, levels: syncLevels ? p.levels : undefined }
 }
 
 export function packet(q) {
@@ -54,6 +54,7 @@ export function packet(q) {
     ack: q.ack,
     hits: q.hits || 0,
     cards: q.deal?.guest,
+    teamRound: q.deal?.teamRound || undefined,
     picked: q.deal?.guestPick != null,
     reward: q.reward,
     stage: game.stage,
@@ -81,7 +82,7 @@ export function readInput(q, s) {
   if (
     ![x, y, z, vy, kx, kz, yaw, pitch].every(Number.isFinite) ||
     max(abs(x), abs(z)) >= 84 ||
-    abs(y) > 3 ||
+    abs(y) > (level(game.friend, 'air') ? 4.5 : 3) ||
     abs(pitch) > 1.23 ||
     !a
   )
@@ -119,6 +120,7 @@ export function readState(q, s) {
     start()
   }
   if (game.mode === 'dead') return
+  if ((s.inventoryWave ?? 0) < (q.learned ?? 0) || s.stage < game.stage) return
   const next = s.player,
     g = s.gear
   if (
@@ -154,6 +156,7 @@ export function readState(q, s) {
   }
   for (const key of ['hp', 'max', 'damage', 'rate', 'speed', 'vamp', 'armor', 'grenades', 'velocity'])
     game.p[key] = next[key]
+  game.p.rushTime = Number.isFinite(next.rushTime) ? next.rushTime : 0
   if (next.levels) {
     const ranks = {}
     for (const [id, rank] of Object.entries(next.levels)) {

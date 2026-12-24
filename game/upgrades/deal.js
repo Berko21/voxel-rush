@@ -1,4 +1,4 @@
-import { catalog, level, makeCard } from '../balance/perks.js'
+import { bonus, catalog, level, makeCard } from '../balance/perks.js'
 import { mythChance, rarity } from '../balance/rarity.js'
 
 function weighted(pool, luck, random) {
@@ -8,12 +8,11 @@ function weighted(pool, luck, random) {
 }
 
 // Called once per player by the host, never during retransmission.
-export function rollDeal(p, wave, random = Math.random) {
+export function rollDeal(p, wave, random = Math.random, ally = null) {
   const luck = level(p, 'luck')
   const cards = []
-  const limits = [Infinity, 6 + (wave >= 10), 4 + (wave >= 20), 3 + (wave >= 30) + (wave >= 40), 1]
-  for (const q of catalog) if (q.tier && level(p, q.key)) limits[q.tier]--
-  const eligible = catalog.filter(q => !q.tier || level(p, q.key) || limits[q.tier] > 0)
+  const boostChance = luck * .05 + (level(ally, 'sharedLuck') ? bonus(ally, 'luck') / 200 : 0)
+  const eligible = catalog.filter(q => q.tier !== 5)
   function draw(tier, boost = false) {
     let pool = eligible.filter(q => !cards.some(c => q.id === c.id) && makeCard(p, q, tier))
     if (!pool.length) return null
@@ -23,7 +22,7 @@ export function rollDeal(p, wave, random = Math.random) {
       if (matching.length) pool = matching
     }
     const chosen = weighted(pool, luck, random)
-    if (boost && tier < 3 && luck && chosen.key !== 'luck' && random() < luck * .05) {
+    if (boost && tier < 3 && boostChance && chosen.key !== 'luck' && random() < boostChance) {
       if (tier === 0) return makeCard(p, chosen, 1) || makeCard(p, chosen, 0)
       const higher = draw(tier + 1)
       if (higher) return higher
@@ -31,7 +30,10 @@ export function rollDeal(p, wave, random = Math.random) {
     return makeCard(p, chosen, tier)
   }
 
-  if (mythChance(wave) && limits[4] && random() < mythChance(wave)) cards.push(draw(4))
+  if (mythChance(wave) && random() < mythChance(wave)) {
+    const deal = draw(4)
+    if (deal) cards.push(deal)
+  }
   if (p.dryWaves >= 20) {
     const guaranteed = draw(3)
     if (guaranteed) cards.push(guaranteed)
@@ -51,5 +53,15 @@ export function rollDeal(p, wave, random = Math.random) {
     if (guaranteed) cards[Math.floor(random() * cards.length)] = guaranteed
   }
   p.dryWaves = cards.some(c => c.tier === 3) ? 0 : (p.dryWaves || 0) + 1
+  return cards
+}
+
+export function rollTeam(p, random = Math.random) {
+  const pool = catalog.filter(q => q.tier === 5 && !level(p, q.key))
+  const cards = []
+  while (pool.length && cards.length < 3) {
+    const [q] = pool.splice(Math.floor(random() * pool.length), 1)
+    cards.push(makeCard(p, q, 5))
+  }
   return cards
 }

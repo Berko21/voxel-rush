@@ -22,6 +22,13 @@ export async function mobileRewards(browser, url) {
           Object.assign(game, {slot:0,touch:true,sound:false,stage:2,mode:'play',trigger:true})
           bindSelectionInput()
           window.checkMode = () => game.mode
+          window.swaps = () => {
+            game.p.levels = {6:1,24:1,25:1,26:1,27:1,28:1,30:1}
+            game.mode = 'upgrade'
+            renderOffer([makeCard(game.p, perks[66], 1)], (i, id) => { window.removed = id })
+          }
+          import { makeCard, perks } from './game/balance/perks.js'
+          import { renderOffer } from './game/upgrades/panel.js'
           window.dispatchEvent(new PointerEvent('pointerdown', { pointerId:90, pointerType:'touch' }))
           upgrade()
         `,
@@ -45,6 +52,19 @@ export async function mobileRewards(browser, url) {
     assert.equal(await page.evaluate(() => window.checkMode()), 'upgrade')
     await ok.tap()
     assert.equal(await page.evaluate(() => window.checkMode()), 'play')
+    await page.evaluate(() => window.swaps())
+    await page.waitForTimeout(550)
+    await cards.first().tap()
+    assert.ok(await ok.isDisabled())
+    const remove = page.locator('[data-remove="6"]')
+    await remove.tap()
+    assert.match(await page.locator('#preview').innerText(), /Пропадёт «Демон»/)
+    await page.locator('#decline').tap()
+    assert.ok(await ok.isDisabled())
+    await cards.first().tap()
+    await remove.tap()
+    await ok.tap()
+    assert.equal(await page.evaluate(() => window.removed), 6)
     console.log('Chromium: held touch, preview, change and deliberate confirmation OK')
   } finally {
     await page.close()

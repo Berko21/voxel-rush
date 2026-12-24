@@ -1,3 +1,5 @@
+import { active } from '../balance/builds.js'
+import { aid, shareAmmo } from '../upgrades/team.js'
 import { bonus, factor, level, magazine } from '../balance/perks.js'
 import { guns } from '../balance/weapons.js'
 import { play } from '../engine/audio.js'
@@ -6,15 +8,21 @@ import { game } from '../engine/state.js'
 import { clear } from '../maps/city.js'
 import { note } from '../ui/dom.js'
 
-export function collect(o, dt) {
-  const inside = hypot(o.x - game.p.x, o.z - game.p.z) < 1.72 + bonus(game.p, 'magnet') && clear(o.x, o.z, game.p.x, game.p.z, 0.1)
+export function collect(o, dt, allyAmmo) {
+  const inside = hypot(o.x - game.p.x, o.z - game.p.z) < (active(game.p, 'vacuum') ? 6 : 1.72 + bonus(game.p, 'magnet')) && clear(o.x, o.z, game.p.x, game.p.z, 0.1)
   if (
     inside &&
     (o.k === 1 || (o.k === 0 && !level(game.p, 'contract') && game.p.hp < game.p.max) || (o.k === 2 && game.p.grenades < 4))
   ) {
     if (o.k === 1) {
       if (game.ammo.every((a, i) => a[1] >= magazine(game.p, guns[i]) * 8)) return (o.life -= dt) > 0
-      game.ammo.forEach((a, i) => (a[1] = max(a[1], min(magazine(game.p, guns[i]) * 8, a[1] + magazine(game.p, guns[i])))))
+      const amounts = game.ammo.map((a, i) => {
+        const mag = magazine(game.p, guns[i])
+        const gained = max(0, min(mag, mag * 8 - a[1]))
+        a[1] += gained
+        return gained
+      })
+      shareAmmo(game.p, amounts, allyAmmo)
       note('+1 магазин для каждого оружия')
     } else if (o.k === 2) {
       game.p.grenades++
@@ -22,6 +30,7 @@ export function collect(o, dt) {
     } else {
       const heal = min(Math.round(22 * factor(game.p, 'medic')), game.p.max - game.p.hp)
       game.p.hp += heal
+      if (level(game.p, 'medicTeam')) aid(game.p, heal / 2)
       note('+' + heal + ' HP')
     }
     play(460, 0.13, 0.045, 'triangle', 900)

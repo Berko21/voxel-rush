@@ -1,3 +1,4 @@
+import { statusFlags } from '../upgrades/elements.js'
 import { loadTime } from '../balance/perks.js'
 import { drawNPC } from '../assets/npcs.js'
 import { quality } from './quality.js'
@@ -163,6 +164,17 @@ export function paint() {
     if (d < nearest) {
       nearest = d
       angle = u + PI - game.p.yaw
+    }
+    const flags = e.status ?? statusFlags(e)
+    if (flags && d < 32) {
+      const size = scale[e.type]
+      const y = e.y + (e.type === 1 ? .7 : size * (e.type > 2 ? 2.75 : 2.12))
+      for (let i = 0; i < 4; i++) {
+        if (!(flags & (1 << i))) continue
+        const phase = game.elapsed * 3 + e.phase + i * PI / 2
+        draw(spark[[6, 8, 7, 9][i]], e.x + cos(phase) * .4, y + sin(phase * 2) * .1,
+          e.z + sin(phase) * .4, phase, .12)
+      }
     }
     if (d < 62)
       drawActor(

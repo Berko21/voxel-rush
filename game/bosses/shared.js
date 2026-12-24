@@ -23,7 +23,7 @@ export function bossTick(e, dt, d, a, visible) {
           cos(atan2(x, z) - e.aim) > 0.03 &&
           clear(e.x, e.z, v.x, v.z, 0.04, 1, 1 + v.y)
         )
-          harm(e.power, v)
+          harm(e.power, v, e.id)
       }
       play(t === 4 ? 820 : 145, 0.25, 0.103, t === 4 ? 'triangle' : 'sawtooth', 68)
       crunch(0.21, 0.28, t === 4 ? 2900 : 620)

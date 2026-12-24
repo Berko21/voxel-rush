@@ -1,6 +1,7 @@
 import { note } from '../ui/dom.js'
 import { afterWave } from '../upgrades/effects.js'
-import { magazine } from '../balance/perks.js'
+import { teamWave } from '../upgrades/team.js'
+import { level, magazine } from '../balance/perks.js'
 import { names, plan, stats } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
 import { field, spawnPoint } from './navigation.js'
@@ -86,7 +87,16 @@ export function finishWave() {
   }
   refill(game.hero, game.ammo)
   play(410, 0.27, 0.08, 'triangle', 880)
-  for (const player of team()) afterWave(player)
+  for (const player of team()) {
+    afterWave(player)
+    teamWave(player, game.stage)
+    for (let i = 0; i < level(player, 'smuggle'); i++) {
+      const items = [1]
+      if (!level(player, 'contract') && game.loot.filter(o => o.k === 0).length < 4) items.push(0)
+      if (player.grenades < 4) items.push(2)
+      game.loot.push({ x: player.x, z: player.z, k: items[floor(r() * items.length)], life: 30 })
+    }
+  }
   upgrade()
 }
 export function cycle(dt) {

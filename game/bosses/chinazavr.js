@@ -21,6 +21,7 @@ export function chinazavr(e, dt, d, a, visible) {
       x: e.x,
       z: e.z,
       radius: 0,
+      sourceId: e.id,
       high,
       angle: e.aim,
       hit: 0,

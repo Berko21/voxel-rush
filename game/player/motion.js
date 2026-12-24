@@ -1,3 +1,5 @@
+import { active } from '../balance/builds.js'
+import { factor } from '../balance/perks.js'
 import { abs, cos, hypot, max, sin } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { move } from '../maps/city.js'
@@ -9,6 +11,8 @@ export function localMotion(dt) {
   if (game.keys.has('ArrowLeft')) game.p.yaw -= dt * 2
   if (game.keys.has('ArrowRight')) game.p.yaw += dt * 2
   let speed = (game.p.speed * dt) / max(1, hypot(right, forward))
+  if (game.p.rushTime > 0) speed *= factor(game.p, 'rush')
+  if (game.p.y > 0 && active(game.p, 'athlete')) speed *= 1.2
   move(
     game.p,
     (cos(game.p.yaw) * right + sin(game.p.yaw) * forward) * speed,
@@ -22,6 +26,6 @@ export function localMotion(dt) {
   }
   game.p.vy -= dt * 17
   game.p.y = max(0, game.p.y + game.p.vy * dt)
-  if (game.p.y === 0) game.p.vy = 0
+  if (game.p.y === 0) { game.p.vy = 0; game.p.airUsed = false }
   game.bob += speed * hypot(right, forward) * 1.95
 }

@@ -72,6 +72,7 @@ export function enemyTick(e, dt) {
         vz: dz * spd,
         age: 0,
         enemy: true,
+        sourceId: e.id,
         damage: e.power,
       })
       e.wait = max(1.13, 2.35 - game.stage * 0.086)
@@ -79,7 +80,7 @@ export function enemyTick(e, dt) {
     }
   } else if (d < (t === 2 ? 1.85 : 1.48) && visible) {
     if (e.wait <= 0 && game.p.y < 0.9) {
-      harm(e.power)
+      harm(e.power, game.p, e.id)
       e.wait = t === 2 ? 1.43 : 1.08
       e.swing = 0.24
     }

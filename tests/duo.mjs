@@ -78,7 +78,7 @@ async function client(side) {
   }
   game.render = { canvas: {} }
   return {
-    deal(w) {
+    deal(w, full = false) {
       game.stage = w
       game.rest = 5
       upgrade()
@@ -86,6 +86,12 @@ async function client(side) {
       assert.equal(game.room.deal.guest.length, 3)
       assert.notEqual(game.room.deal.host, game.room.deal.guest)
       const d = game.room.deal
+      if (full) {
+        game.room.inventoryWave = w * 2 - 1
+        d.host[0] = makeCard(game.hero, perks[66], 1)
+        d.guest = [66, 64, 65].map(id => makeCard(game.friend, perks[id], 1))
+        return
+      }
       // Deterministic offers to check both inventories across waves.
       d.host.splice(0, 3, ...[0, 1, 3].map(id => makeCard(game.p, perks[id], 0)))
       d.guest = [0, 3, 1].map(id => makeCard(game.friend, perks[id], id === 3 ? 1 : 0))
@@ -96,8 +102,8 @@ async function client(side) {
     receive(s) {
       return guest() ? readState(game.room, s) : readInput(game.room, s)
     },
-    choose(i) {
-      pick(guest() ? game.room.deal.guest : game.room.deal.host, i)
+    choose(i, remove) {
+      pick(guest() ? game.room.deal.guest : game.room.deal.host, i, remove)
     },
     inspect() {
       return { mode: game.mode, stage: game.stage, p: game.p, friend: game.friend, rest: game.rest }
@@ -133,6 +139,17 @@ for (const w of [1, 2, 3, 5, 10]) {
     host.receive(guest.frame())
     host.choose(0)
   }
+  if (w % 10 === 5) {
+    const next = host.frame()
+    assert.equal(next.teamRound, true)
+    assert.ok(next.cards.every(card => card.tier === 5))
+    host.receive(previous)
+    host.choose(0)
+    assert.equal(host.inspect().mode, 'upgrade')
+    guest.receive(next)
+    guest.choose(1)
+    host.receive(guest.frame())
+  }
   host.receive(previous)
   assert.equal(host.inspect().mode, 'play')
   // Drop the first result and ensure levels are resent until acknowledged.
@@ -153,3 +170,29 @@ assert.equal(host.inspect().p.levels[0], 5)
 assert.equal(host.inspect().p.levels[3], undefined)
 assert.equal(guest.inspect().p.levels[0], undefined)
 console.log('Two clients: independent perks, both selection orders, duplicate, lost and stale picks OK')
+
+// Both players receive a full rare inventory. Upgrading is slot-neutral.
+// A forged or delayed removal cannot discard another player's item.
+const a = host.inspect().p
+const b = host.inspect().friend
+for (const p of [a, b]) {
+  for (const id of [24, 25, 26, 27, 28, 60, 61]) p.levels[id] = 1
+}
+host.deal(12, true)
+guest.receive(host.frame())
+host.choose(0, 24)
+guest.choose(0, 0)
+assert.equal(guest.frame().pick, null)
+host.receive({ pick: { wave: 12, index: 0, remove: 3 } })
+assert.equal(host.inspect().mode, 'upgrade')
+guest.choose(0, 25)
+host.receive(guest.frame())
+guest.receive(host.frame())
+assert.equal(host.inspect().mode, 'play')
+assert.equal(a.levels[24], undefined)
+assert.equal(a.levels[25], 1)
+assert.equal(b.levels[24], 1)
+assert.equal(b.levels[25], undefined)
+assert.equal(guest.inspect().p.levels[25], undefined)
+assert.equal(guest.inspect().p.levels[66], 1)
+console.log('Independent replacements and invalid slot rejection OK')

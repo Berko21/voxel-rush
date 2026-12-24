@@ -3,7 +3,8 @@ import { shockHit } from '../bosses/chinazavr.js'
 import { enemyTick } from '../enemies/ai.js'
 import { field } from '../enemies/navigation.js'
 import { cycle, finishWave } from '../enemies/waves.js'
-import { harm } from './damage.js'
+import { statusTick } from '../upgrades/elements.js'
+import { harm, passiveHit } from './damage.js'
 import { clamp, hypot, max, min } from './math.js'
 import { paint } from './scene.js'
 import { over } from './session.js'
@@ -21,7 +22,10 @@ import { updateBullet } from '../weapons/projectiles.js'
 export function advance(dt) {
   field(game.p)
   cycle(dt)
-  for (let e of game.enemies) {
+  // A status tick or reflected attack can remove its source during this loop.
+  for (let e of [...game.enemies]) {
+    const actionTime = statusTick(e, dt, passiveHit)
+    if (e.hp <= 0 || !actionTime) continue
     if (
       game.friend &&
       (game.hero.hp <= 0 ||
@@ -36,7 +40,7 @@ export function advance(dt) {
         h.push({ x: e.x, y: e.y, z: e.z, t: game.elapsed })
       if (h.length > 20) h.shift()
     }
-    enemyTick(e, dt)
+    enemyTick(e, actionTime)
     if (e.type !== 1 && e.state === 'walk') {
       const a = e.x - game.p.x,
         b = e.z - game.p.z,
@@ -66,7 +70,7 @@ export function advance(dt) {
     q.radius += dt * (q.high ? 9 : 7.7)
     team().forEach((v, i) => {
       if (!(q.hit & (1 << i)) && shockHit(q, v)) {
-        harm(q.power, v)
+        harm(q.power, v, q.sourceId)
         q.hit |= 1 << i
       }
     })
@@ -84,12 +88,13 @@ export function advance(dt) {
     q.life -= dt
     return q.life > 0 && q.y > 0
   })
+  const hostAmmo = game.ammo
   game.loot = game.loot.filter((o) =>
-    game.hero.hp <= 0 ? o.home != null || (o.life -= dt) > 0 : collect(o, dt),
+    game.hero.hp <= 0 ? o.home != null || (o.life -= dt) > 0 : collect(o, dt, game.gear?.ammo),
   )
   if (game.friend && game.friend.hp > 0)
     asPartner(() => {
-      game.loot = game.loot.filter((o) => collect(o, 0))
+      game.loot = game.loot.filter((o) => collect(o, 0, hostAmmo))
     })
   game.stains = game.stains.filter((q) => (q.life -= dt) > 0)
   if (!game.rest && !game.enemies.length && !game.waiting.length) finishWave()

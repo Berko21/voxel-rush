@@ -18,7 +18,7 @@ export function updateBullet(b, dt) {
   if (b.stone) return stoneTick(b, dt)
   b.age += dt
   const steps = ceil((hypot(b.vx, b.vy, b.vz) * dt) / 0.21)
-  const rewind = b.delay > 0 ? game.enemies.map((e) => pastPosition(e, game.elapsed - b.delay)) : null
+  const rewind = b.delay > 0 ? new Map(game.enemies.map(e => [e, pastPosition(e, game.elapsed - b.delay)])) : null
   for (let j = 0; j < steps; j++) {
     b.x += (b.vx * dt) / steps
     b.y += (b.vy * dt) / steps
@@ -34,14 +34,15 @@ export function updateBullet(b, dt) {
           abs(b.y - v.y - 0.9) < 1 &&
           hypot(b.x - v.x, b.z - v.z) < (b.water ? 0.62 : 0.53)
         ) {
-          harm(b.damage, v)
+          harm(b.damage, v, b.sourceId)
           return false
         }
       continue
     }
     for (let i = 0; i < game.enemies.length; i++) {
       const e = game.enemies[i],
-        at = rewind?.[i] || e
+        at = rewind?.get(e) || e
+      if (b.hit?.includes(e)) continue
       const t = e.type,
         fly = t === 1,
         h = scale[t] * (t >= 3 ? 2.64 : 1.99)
@@ -50,8 +51,11 @@ export function updateBullet(b, dt) {
         hypot(b.x - at.x, b.z - at.z) > (fly ? 0.9 : t === 3 ? 1.46 : t === 6 ? 1.35 : scale[t] * 0.56)
       )
         continue
-      strike(e, b.damage, b.x, b.y, b.z, !fly && b.y - at.y > h * 0.73, b.byGuest)
-      return false
+      strike(e, b.damage, b.x, b.y, b.z, !fly && b.y - at.y > h * 0.73, b.byGuest, b)
+      if (!b.pierce) return false
+      b.pierce--
+      ;(b.hit ??= []).push(e)
+      if (e.hp <= 0) i--
     }
   }
   return b.age < 5
@@ -68,7 +72,7 @@ export function stoneTick(b, dt) {
       burst(b.x, b.y, b.z, 2, 29)
       crunch(0.4, 0.48)
       game.shake = 0.18
-      area(b.x, b.z, blast, b.damage)
+      area(b.x, b.z, blast, b.damage, false, b.sourceId)
       return false
     }
   }
