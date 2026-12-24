@@ -1,3 +1,5 @@
+import { tuning as t } from '../balance/epic.js'
+import { bulletEffects, deathEffects, elementalHit, shove, trace } from '../upgrades/epic.js'
 import { active } from '../balance/builds.js'
 import { partner, shared, teamHit } from '../upgrades/team.js'
 import { inflict } from '../upgrades/elements.js'
@@ -25,9 +27,20 @@ export function burst(x, y, z, k, n) {
       life: 0.14 + r() * 0.36,
     })
 }
-export function harm(amount, v = game.p, sourceId) {
+export function harm(amount, v = game.p, sourceId, projectile = false) {
   const p = v
-  if (p.immune > 0 || p.hp <= 0 || blockHit(p)) return false
+  if (p.immune > 0 || p.hp <= 0) return false
+  const shield = level(p, 'shield') && !p.shieldWait
+  const blocked = blockHit(p)
+  const mirror = level(p, 'mirror')
+  if (projectile && mirror && ((shield && active(p, 'reflect')) || Math.random() < t.mirrorChance[mirror - 1])) {
+    const shooter = game.enemies.find(e => e.id === sourceId)
+    const from = { x: p.x, y: p.y + 1, z: p.z }
+    if (shooter && clear(p.x, p.z, shooter.x, shooter.z, .01, from.y, shooter.y + 1))
+      trace(from, shooter, amount, p === game.friend, 1)
+    return false
+  }
+  if (blocked) return false
   const oldHP = p.hp
   let mitigation = factor(p, 'skin')
   if (p.armor > 0 && active(p, 'armored')) mitigation *= .9
@@ -35,6 +48,8 @@ export function harm(amount, v = game.p, sourceId) {
   if (mitigation !== 1) amount = Math.max(1, Math.round(amount * mitigation))
   let spent = min(amount, p.armor)
   p.armor -= spent
+  const reactive = level(p, 'reactive')
+  if (spent > 0 && !p.armor && reactive) shove({ x: p.x, y: p.y + 1, z: p.z }, t.knockRadius[reactive - 1], 2.6)
   p.hp = max(0, p.hp - (amount - spent))
   p.immune = 0.38
   onHit(p, oldHP)
@@ -48,8 +63,10 @@ export function harm(amount, v = game.p, sourceId) {
   crunch(0.23, 0.32, spent ? 3500 : 620)
   return true
 }
-export function kill(e, byGuest) {
-  game.enemies.splice(game.enemies.indexOf(e), 1)
+export function kill(e, byGuest, direct = false) {
+  const index = game.enemies.indexOf(e)
+  if (index < 0) return
+  game.enemies.splice(index, 1)
   game.kills++
   let t = e.type,
     value = [100, 175, 300, 1500, 1500, 1500, 1500][t]
@@ -57,6 +74,7 @@ export function kill(e, byGuest) {
   game.points += value
   const v = byGuest ? game.friend : game.hero
   onKill(v)
+  deathEffects(e, v, byGuest, direct)
   note('+' + value + ' · ' + names[t], 0.82)
   burst(e.x, e.y + 0.75, e.z, t === 1 ? 6 : 4, t > 2 ? 30 : 11)
   if (t === 1) crunch(0.26, 0.29, 1700)
@@ -100,10 +118,12 @@ export function strike(e, damage, x, y, z, head = false, byGuest = false, bullet
   else if (level(p, 'execute') && e.hp < e.max * bonus(p, 'execute') / 100) damage = e.hp
   damage *= head ? 1.65 * factor(p, 'head') : 1
   e.hp -= damage
-  if (bullet && e.hp > 0) inflict(e, p, damage, byGuest)
-  if (e.hp <= 0 && head && bullet && active(p, 'marksman')) {
+  const flags = bullet && e.hp > 0 && inflict(e, p, damage, byGuest, Math.random, bullet.elements)
+  if (e.hp <= 0 && head && bullet && guns[bullet.slot]) {
     const ammo = (byGuest ? game.gear : game).ammo[bullet.slot]
-    ammo[0] = min(magazine(p, guns[bullet.slot]), ammo[0] + 1)
+    const size = magazine(p, guns[bullet.slot])
+    const refund = t.headRefund[level(p, 'headhunter') - 1] || 0
+    ammo[0] = min(size, ammo[0] + Math.ceil(size * refund) + Number(active(p, 'marksman')))
   }
   e.blink = 0.11
   if (byGuest) game.room.hits = (game.room.hits || 0) + 1
@@ -126,7 +146,9 @@ export function strike(e, damage, x, y, z, head = false, byGuest = false, bullet
     })
     if (game.stains.length > 52) game.stains.shift()
   }
-  if (e.hp <= 0) kill(e, byGuest)
+  if (e.hp <= 0) kill(e, byGuest, true)
+  else if (flags) elementalHit(e, damage, byGuest, flags)
+  if (bullet) bulletEffects(e, p, bullet, damage)
 }
 export function area(x, z, rad, damage, push = false, sourceId) {
   for (const v of team()) {

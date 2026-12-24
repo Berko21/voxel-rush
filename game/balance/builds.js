@@ -12,11 +12,27 @@ export const combos = [
   ['armored', 'Броненосец', 'plate', 'skin', 'Броня снижает урон на 10%'],
   ['slayer', 'Истребитель гигантов', 'power', 'boss', '+20% урона по боссам'],
   ['demon', 'Демон', 'rage', 'vamp', 'Тройной вампиризм ниже 30% HP', 1],
-].map(([key, name, a, b, text, need = 3]) => ({ key, name, a, b, text, need }))
+  ['thermal', 'Термошок', 'fire', 'ice', 'Пересечение огня и холода вызывает взрыв', 1],
+  ['chem', 'Химическая реакция', 'fire', 'toxin', 'После гибели цели остаётся горящее облако', 1],
+  ['plasma', 'Плазма', 'fire', 'shock', 'Двойной электрический урон горящим целям', 1],
+  ['super', 'Сверхпроводник', 'ice', 'shock', 'От холодной цели разряд переходит ещё на две', 1],
+  ['cold', 'Холодная кровь', 'ice', 'toxin', 'Яд наносит двойной урон замедленной цели', 1],
+  ['neuro', 'Нейротоксин', 'shock', 'toxin', 'Отравленные враги после разряда атакуют на 30% медленнее', 1],
+  ['pool', 'Бильярд', 'bounce', 'pierce', 'После пробития рикошет сохраняет полный урон', 1],
+  ['napalm', 'Напалм', 'blast', 'fire', 'В зоне взрыва остаётся огонь', 1],
+  ['cryo', 'Криодрон', 'drone', 'ice', 'Дрон замедляет цели', 1],
+  ['singularity', 'Сингулярность', 'gravity', 'grind', 'Стянутые враги взрываются при гибели', 1],
+  ['fortress', 'Крепость', 'overflow', 'regen', 'При полном HP регенерация даёт ещё 2 брони в секунду', 1],
+  ['auto', 'Автоматизация', 'turret', 'drone', 'Оба помощника стреляют на 30% быстрее', 1],
+  ['jackpot', 'Большой куш', 'overload', 'last', 'Последний патрон взрывается', 1],
+  ['tesla', 'Тесла', 'aura', 'chainBolt', 'Разряд ауры переходит на соседей', 1],
+  ['reflect', 'Отражатель', 'shield', 'mirror', 'Щит возвращает заблокированный выстрел', 1],
+  ['lord', 'Повелитель стихий', 'fire', 'ice', 'Каждый десятый выстрел накладывает четыре стихии', 1, 'shock', 'toxin'],
+].map(([key, name, a, b, text, need = 3, ...more]) => ({ key, name, keys: [a, b, ...more], text, need }))
 const byKey = Object.fromEntries(combos.map(c => [c.key, c]))
 export function active(p, key) {
   const c = byKey[key]
-  return level(p, c.a) >= c.need && level(p, c.b) >= c.need
+  return c.keys.every(k => level(p, k) >= c.need)
 }
 
 export function slots(p, wave) {

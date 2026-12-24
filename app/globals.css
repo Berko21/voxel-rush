@@ -207,3 +207,5 @@ canvas{display:block;width:100%;height:100%}
 #replaceList [aria-pressed=true]{border-color:#ff7676;background:#612e3c}
 .perks li span small{display:block;max-width:100%;color:#a9b7d0;margin-top:3px}
 .perks li>small{color:#dae3f7;text-align:right;max-width:65%}
+.rewards .choices [data-combo=true]{box-shadow:inset 0 -4px #50e4c2,0 0 12px #50e4c244}
+.rewards .choices [data-combo=true] span{color:#64f6d5}

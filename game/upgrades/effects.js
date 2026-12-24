@@ -1,3 +1,5 @@
+import { tuning as t } from '../balance/epic.js'
+import { healPlayer } from './healing.js'
 import { active, validSwap } from '../balance/builds.js'
 import { aid } from './team.js'
 import { armorLimit, bonus, factor, level, makeCard, perks } from '../balance/perks.js'
@@ -8,6 +10,15 @@ function removePerk(p, id) {
   if (key === 'heart') { p.max -= p.heartBonus; p.heartBonus = 0 }
   if (key === 'devour') { p.max -= p.mealBonus || 0; p.meals = p.mealBonus = 0 }
   if (key === 'donor') p.donation = 0
+  if (key === 'turret') { p.turretUnit = null; p.turretWait = 0 }
+  if (key === 'drone') p.droneUnit = null
+  if (key === 'aura') p.auraWait = 2
+  if (key === 'overload') p.overload = null
+  if (key === 'chainBolt') p.boltCount = 0
+  if (key === 'blast') p.blastCount = 0
+  if (key === 'seek') p.seekCount = 0
+  if (key === 'overflow') p.excessArmor = 0
+  if (['fire', 'ice', 'toxin', 'shock'].includes(key)) p.lordCount = 0
   if (key === 'rush') p.rushTime = 0
   if (key === 'streak') p.chain = 0
   if (key === 'justice') p.shots = 0
@@ -62,7 +73,8 @@ export function grant(p, card, wave = 0, remove = null) {
 }
 
 export function afterWave(p) {
-  p.hp = Math.min(p.max, p.hp + bonus(p, 'heal'))
+  healPlayer(p, bonus(p, 'heal'))
+  p.survived = false
   p.armor = Math.min(armorLimit(p), p.armor + bonus(p, 'plate'))
   p.rescued = false
   if (p.reviveIn > 0) p.reviveIn--
@@ -75,10 +87,11 @@ export function revive(p) {
 }
 
 export function combatTick(p, dt, inBattle) {
+  if (p.survivorWait > 0) p.survivorWait = Math.max(0, p.survivorWait - dt)
   if (p.rushTime > 0) p.rushTime = Math.max(0, p.rushTime - dt)
   if (active(p, 'healthy')) {
     p.healthyTime = (p.healthyTime || 0) + dt
-    if (p.healthyTime >= 3) { p.hp = Math.min(p.max, p.hp + 1); p.healthyTime -= 3 }
+    if (p.healthyTime >= 3) { healPlayer(p, 1); p.healthyTime -= 3 }
   }
   p.shieldWait = Math.max(0, (p.shieldWait || 0) - dt)
   p.ghostWait = Math.max(0, (p.ghostWait || 0) - dt)
@@ -96,7 +109,8 @@ export function combatTick(p, dt, inBattle) {
     p.regenTime = (p.regenTime || 0) + dt
     if (p.regenTime >= 1) {
       p.regenTime--
-      p.hp = Math.min(p.max, p.hp + bonus(p, 'regen'))
+      if (p.hp === p.max && active(p, 'fortress')) p.armor = Math.min(armorLimit(p), p.armor + 2)
+      healPlayer(p, bonus(p, 'regen'))
     }
   }
 }
@@ -111,6 +125,12 @@ export function blockHit(p) {
 
 export function onHit(p, oldHP) {
   p.chain = p.healthyTime = p.unhurt = p.regenTime = 0
+  if (p.hp <= 0 && level(p, 'survivor') && !p.survived && !p.survivorWait) {
+    p.survived = true
+    p.survivorWait = t.survivorCooldown[level(p, 'survivor') - 1]
+    p.hp = 1
+    return
+  }
   if (p.hp <= 0) return revive(p)
   if (!p.rescued && oldHP >= p.max * .25 && p.hp < p.max * .25) {
     p.armor = Math.min(armorLimit(p), p.armor + bonus(p, 'rescue'))
@@ -137,7 +157,7 @@ export function onKill(p) {
     aid(p, Math.floor(p.donation / 10))
     p.donation %= 10
   }
-  p.hp = Math.min(p.max, p.hp + vamp + (blood ? Math.ceil(p.max / 4) : 0))
+  healPlayer(p, vamp + (blood ? Math.ceil(p.max / 4) : 0))
 }
 
 export function shotDamage(p, last, shot = {}) {

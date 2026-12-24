@@ -1,4 +1,5 @@
 import { note } from '../ui/dom.js'
+import { clearVisuals } from '../upgrades/support.js'
 import { afterWave } from '../upgrades/effects.js'
 import { teamWave } from '../upgrades/team.js'
 import { level, magazine } from '../balance/perks.js'
@@ -63,6 +64,7 @@ export function spawn() {
 }
 export function finishWave() {
   if (game.rest > 0 || game.mode !== 'play') return
+  clearVisuals()
   game.rest = 5
   game.bullets = []
   game.rings = []

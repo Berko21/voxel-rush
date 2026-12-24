@@ -1,3 +1,4 @@
+import { drawSupport } from '../assets/support.js'
 import { statusFlags } from '../upgrades/elements.js'
 import { loadTime } from '../balance/perks.js'
 import { drawNPC } from '../assets/npcs.js'
@@ -151,6 +152,7 @@ export function paint() {
     draw(allies[v.skin], v.x, v.y, v.z, v.yaw)
     draw(glow, v.x, v.y + 2.21, v.z, game.elapsed * 3, 1.45)
   }
+  drawSupport(draw)
   for (let q of game.stains) draw(blood[q.k], q.x, 0.069, q.z, q.angle, q.size)
   for (let q of game.rings)
     draw(circles[+q.high], q.x, 0.07, q.z, q.angle, max(0.1, q.radius), false, 0, q.high ? 2.37 : 0.48)

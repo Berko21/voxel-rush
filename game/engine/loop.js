@@ -3,6 +3,8 @@ import { shockHit } from '../bosses/chinazavr.js'
 import { enemyTick } from '../enemies/ai.js'
 import { field } from '../enemies/navigation.js'
 import { cycle, finishWave } from '../enemies/waves.js'
+import { supportTick } from '../upgrades/support.js'
+import { tickFields } from '../upgrades/epic.js'
 import { statusTick } from '../upgrades/elements.js'
 import { harm, passiveHit } from './damage.js'
 import { clamp, hypot, max, min } from './math.js'
@@ -22,6 +24,7 @@ import { updateBullet } from '../weapons/projectiles.js'
 export function advance(dt) {
   field(game.p)
   cycle(dt)
+  if (!game.rest) { tickFields(dt); supportTick(dt) }
   // A status tick or reflected attack can remove its source during this loop.
   for (let e of [...game.enemies]) {
     const actionTime = statusTick(e, dt, passiveHit)

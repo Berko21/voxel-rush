@@ -1,3 +1,5 @@
+import { armShot, center, targets } from '../upgrades/epic.js'
+import { tuning as t } from '../balance/epic.js'
 import { active } from '../balance/builds.js'
 import { bonus, level, loadTime, magazine } from '../balance/perks.js'
 import { combatTick, shotDamage } from '../upgrades/effects.js'
@@ -59,8 +61,8 @@ export function fire() {
     return
   }
   const p = game.p
-  const shot = {}
-  const damage = g.damage * shotDamage(p, a[0] === 1, shot)
+  const shot = armShot(p, game.slot, a[0] === 1)
+  const damage = g.damage * shotDamage(p, a[0] === 1, shot) * (shot.power ? 2 : 1)
   const free = active(p, 'master') && (p.freeCounter = (p.freeCounter || 0) + 1) % 5 === 0
   if (!free && (!level(p, 'save') || Math.random() >= bonus(p, 'save') / 100)) a[0]--
   game.cool = g.delay / game.p.rate
@@ -94,6 +96,14 @@ export function fire() {
       }
     }
   }
+  if (shot.seek) {
+    const target = targets({ x: p.x, y: p.y + 1.55, z: p.z }, t.seekRange)[0]
+    if (target) {
+      const to = center(target)
+      u = atan2(to.x - p.x, to.z - p.z)
+      v = atan2(to.y - p.y - 1.55, hypot(to.x - p.x, to.z - p.z))
+    }
+  }
   let speed = min(220, g.spd * game.p.velocity)
   const bullet = {
     slot: game.slot, crit: shot.crit, x0: p.x, z0: p.z, pierce: level(p, 'pierce'),
@@ -110,7 +120,7 @@ export function fire() {
     byGuest: game.p === game.friend,
     angle: u,
   }
-  game.bullets.push(bullet)
+  game.bullets.push({ ...bullet, explosive: shot.explosive, jackpot: shot.jackpot, elements: shot.elements })
   if (level(p, 'twins')) game.bullets.push({ ...bullet })
   if (level(p, 'double') && Math.random() < bonus(p, 'double') / 100)
     game.bullets.push({ ...bullet })
@@ -143,6 +153,8 @@ export function weaponTick(dt) {
         n = min(a[1], magazine(game.p, guns[game.slot]) - a[0])
       a[1] -= n
       a[0] += n
+      const overload = level(game.p, 'overload')
+      if (overload && n > 0) (game.p.overload ??= [0, 0, 0, 0])[game.slot] = t.overloadShots[overload - 1]
       play(380)
     }
   }

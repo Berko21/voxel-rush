@@ -1,3 +1,4 @@
+import { readVisuals, visuals } from '../upgrades/support.js'
 import { level, perks } from '../balance/perks.js'
 import { names, plan } from '../balance/enemies.js'
 import { crunch } from '../engine/audio.js'
@@ -66,6 +67,7 @@ export function packet(q) {
     rest: game.rest,
     loot: game.loot,
     rings: game.rings,
+    ...visuals(),
     ...packScene(game.enemies, game.bullets, game.bombs, game.particles, game.stains),
     notice: game.info > 0 && $('message').textContent !== q.hostReward ? $('message').textContent : '',
   }
@@ -188,6 +190,7 @@ export function readState(q, s) {
   if (g.slot === q.actions.slot && s.ack?.reload === q.actions.reload) game.reloading = g.reloading
   if (s.ack?.grenade === q.actions.grenade) game.throwWait = g.throwWait
   const scene = unpackScene(s)
+  readVisuals(s)
   ;({
     stage: game.stage,
     total: game.total,

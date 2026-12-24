@@ -12,6 +12,9 @@
 | Стрелок, дрон, бегун | `enemies/ai.js`, `enemies/attacks.js` | `enemies/navigation.js` |
 | Параметры оружия | `balance/weapons.js` | `weapons/guns.js`, `weapons/grenades.js` |
 | Ходьба, мышь и сенсорное управление | `player/motion.js`, `player/input.js` | `engine/session.js` |
+| Эпические выстрелы, зоны, притяжение | `balance/epic.js`, `upgrades/epic.js` | `weapons/guns.js`, `weapons/projectiles.js`, `weapons/grenades.js` |
+| Помощники, эффекты, сетевые снимки | `upgrades/support.js`, `assets/support.js` | `engine/scene.js`, `multiplayer/sync.js`, `../tests/epic.mjs` |
+| Лечение и избыток HP | `upgrades/healing.js` | `upgrades/effects.js`, `player/pickups.js`, `upgrades/team.js` |
 | Слоты, замена, условия сочетаний | `balance/builds.js` | `upgrades/effects.js`, `../tests/builds.mjs` |
 | Статусы, периодический урон и пробитие | `upgrades/elements.js`, `weapons/projectiles.js` | `engine/damage.js`, `engine/loop.js` |
 | Бирюзовые карты и две выдачи за волну | `upgrades/team.js`, `upgrades/choices.js` | `multiplayer/sync.js`, `../tests/duo.mjs` |

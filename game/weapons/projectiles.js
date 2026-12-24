@@ -1,3 +1,4 @@
+import { detonateShot } from '../upgrades/epic.js'
 import { blast, scale } from '../balance/enemies.js'
 import { crunch } from '../engine/audio.js'
 import { area, burst, harm, strike } from '../engine/damage.js'
@@ -24,6 +25,10 @@ export function updateBullet(b, dt) {
     b.y += (b.vy * dt) / steps
     b.z += (b.vz * dt) / steps
     if (b.y < 0 || b.y > 22 || blocked(b.x, b.z, 0, b.y)) {
+      if (!b.enemy && (b.explosive || b.jackpot)) {
+        const at = { x: b.x - b.vx * dt / steps, y: b.y - b.vy * dt / steps, z: b.z - b.vz * dt / steps }
+        detonateShot(at, b, b.byGuest ? game.friend : game.hero)
+      }
       burst(b.x, b.y, b.z, 2, 3)
       return false
     }
@@ -34,7 +39,7 @@ export function updateBullet(b, dt) {
           abs(b.y - v.y - 0.9) < 1 &&
           hypot(b.x - v.x, b.z - v.z) < (b.water ? 0.62 : 0.53)
         ) {
-          harm(b.damage, v, b.sourceId)
+          harm(b.damage, v, b.sourceId, true)
           return false
         }
       continue
@@ -55,7 +60,7 @@ export function updateBullet(b, dt) {
       if (!b.pierce) return false
       b.pierce--
       ;(b.hit ??= []).push(e)
-      if (e.hp <= 0) i--
+      i = -1 // Secondary hits may also have removed earlier targets.
     }
   }
   return b.age < 5

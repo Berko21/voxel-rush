@@ -1,4 +1,5 @@
 import { armorLimit, level, magazine } from '../balance/perks.js'
+import { healPlayer } from './healing.js'
 import { guns } from '../balance/weapons.js'
 import { game } from '../engine/state.js'
 
@@ -8,7 +9,7 @@ export const shared = (p, key) => !!(both(p) && (level(p, key) || level(partner(
 
 export function aid(p, amount) {
   const ally = partner(p)
-  if (ally?.hp > 0) ally.hp = Math.min(ally.max, ally.hp + Math.round(amount))
+  if (ally?.hp > 0) healPlayer(ally, Math.round(amount))
 }
 export function shareAmmo(p, amounts, ammo) {
   if (!level(p, 'smith') || !both(p)) return

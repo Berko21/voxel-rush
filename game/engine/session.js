@@ -1,3 +1,4 @@
+import { clearVisuals } from '../upgrades/support.js'
 import { inventory } from '../upgrades/panel.js'
 import { guns } from '../balance/weapons.js'
 import { field } from '../enemies/navigation.js'
@@ -25,6 +26,11 @@ export function stop(next) {
 export function over() {
   stop('dead')
   play(170, 0.7, 0.12, 'triangle', 35)
+  if (game.hero?.practice) {
+    modal('<h2>Полигон</h2><p>Волна ' + game.stage + ' · Убийств ' + game.kills +
+      '</p><p>Результат тренировки не учитывается в рейтинге.</p><button class="orange" id="ok">В меню</button>', menu)
+    return
+  }
   let score = game.points + floor(game.elapsed) * 5
   if (game.room) {
     modal(
@@ -131,6 +137,7 @@ export function start() {
       .then(() => screen.orientation?.lock?.('landscape'))
       .catch(() => {})
   game.round = game.room ? null : api({ name, season: 'night02' }).catch(() => null)
+  clearVisuals()
   game.offered = null
   game.p = game.hero = {
     skin: game.skinIndex,

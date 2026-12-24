@@ -76,6 +76,27 @@ register(87, 'sharedLuck', 'Разделённая удача', 5, 1, 'Напа�
 register(88, 'mark', 'Наводчик', 5, 1, 'После попадания в голову напарник наносит цели на 30% больше урона 5 с')
 register(89, 'cross', 'Перекрёстный огонь', 5, 1, '+25% урона при стрельбе вдвоём в одну цель в течение 1 с')
 
+// Epic ids follow the design table (100 + row). The four original ids stay unchanged.
+function epic(id, key, name, text) {
+  register(100 + id, key, name, 2, 2, text)
+}
+epic(1, 'bounce', 'Рикошет', 'В соседнюю цель летит 60% урона пули. На II уровне 85%')
+epic(2, 'blast', 'Разрывные патроны', 'Взрыв в радиусе 2,5 м каждые 5 выстрелов. На II уровне каждые 4')
+epic(4, 'shards', 'Дробление', 'При попадании вылетает 3 осколка. На II уровне 5')
+epic(5, 'seek', 'Самонаведение', 'Каждый восьмой выстрел наводится на ближайшую цель. На II уровне каждый пятый')
+epic(8, 'grind', 'Мясорубка', 'Шанс взрыва при убийстве прямым попаданием 25%. На II уровне 40%')
+epic(9, 'headhunter', 'Охотник за головами', 'Убийство в голову возвращает 30% магазина. На II уровне 50%')
+epic(11, 'overload', 'Перегрузка', 'После перезарядки первые 3 выстрела наносят двойной урон. На II уровне первые 5')
+epic(12, 'chainBolt', 'Цепная молния', 'Разряд по 3 соседним целям каждые 10 попаданий. На II уровне каждые 7')
+epic(13, 'reactive', 'Реактивная броня', 'Потеря брони отбрасывает врагов в радиусе 4 м. На II уровне 6 м')
+epic(16, 'overflow', 'Кровавая броня', '50% лишнего лечения превращается в броню. На II уровне 75%')
+epic(17, 'survivor', 'Последний герой', 'Остаётся 1 HP после смертельного удара раз за волну. Откат 60 с, на II уровне 40 с')
+epic(18, 'drone', 'Боевой дрон', 'Спутник стреляет в ближайшую цель в радиусе 16 м. На II уровне 22 м и выше урон')
+epic(19, 'turret', 'Турель', 'На 12 с ставит пушку каждые 30 с боя. На II уровне каждые 24 с')
+epic(22, 'aura', 'Электрическая аура', 'Разряд каждые 2 с в радиусе 3 м. На II уровне 4,5 м')
+epic(23, 'gravity', 'Чёрная дыра', 'Граната стягивает обычных врагов с 6 м перед взрывом. На II уровне с 9 м')
+epic(27, 'mirror', 'Зеркало', 'Шанс вернуть выстрел отправителю 20%. На II уровне 35%')
+
 const chances = { fire: [0, 15, 25, 35], ice: [0, 15, 25, 35], toxin: [0, 15, 25, 35], shock: [0, 5, 8, 12] }
 export const proc = (p, key) => chances[key]?.[level(p, key)] ?? 0
 export const catalog = perks.filter(Boolean)
@@ -88,7 +109,7 @@ export const loadTime = (p, gun) => gun.load * factor(p, 'reload')
 
 export function remaining(p, q) {
   if (q.key === 'armor') return Math.ceil(Math.max(0, armorLimit(p) - p.armor) / q.step)
-  if ((q.key === 'plate' || q.key === 'rescue') && level(p, 'glass')) return 0
+  if (['plate', 'rescue', 'reactive', 'overflow'].includes(q.key) && level(p, 'glass')) return 0
   if (q.key === 'medic' && level(p, 'contract')) return 0
   return q.cap - level(p, q.key)
 }

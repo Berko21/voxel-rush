@@ -25,7 +25,7 @@ const { guns } = get('balance/weapons')
 const { collect } = get('player/pickups')
 const { jump } = get('player/input')
 const { packScene, unpackScene } = get('multiplayer/link')
-assert.deepEqual([0, 1, 2, 3, 4, 5].map(t => catalog.filter(q => q.tier === t).length), [20, 20, 4, 5, 3, 10])
+assert.deepEqual([0, 1, 2, 3, 4, 5].map(t => catalog.filter(q => q.tier === t).length), [20, 20, 20, 5, 3, 10])
 const blood = card(full, 'blood')
 assert.throws(() => grant(full, blood, 20), /replacement/)
 assert.throws(() => grant(full, blood, 20, info('vamp').id), /replacement/)
@@ -77,7 +77,7 @@ for (let i = 0; i < 250; i++) {
   if (i === 0) assert.equal(dt, 0)
   if (i === 55) assert.ok(Math.abs(dt - .014) < 1e-6)
 }
-assert.equal(total, 210)
+assert.equal(total, 270) // Both poison ticks during the initial freeze are doubled.
 assert.equal(statusFlags(e), 0)
 const player = fresh()
 Object.assign(game, { hero: player, p: player, stage: 1, enemies: [e], particles: [], stains: [], loot: [],

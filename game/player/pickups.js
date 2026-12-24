@@ -1,3 +1,4 @@
+import { healPlayer } from '../upgrades/healing.js'
 import { active } from '../balance/builds.js'
 import { aid, shareAmmo } from '../upgrades/team.js'
 import { bonus, factor, level, magazine } from '../balance/perks.js'
@@ -28,8 +29,7 @@ export function collect(o, dt, allyAmmo) {
       game.p.grenades++
       note('+1 граната')
     } else {
-      const heal = min(Math.round(22 * factor(game.p, 'medic')), game.p.max - game.p.hp)
-      game.p.hp += heal
+      const heal = healPlayer(game.p, Math.round(22 * factor(game.p, 'medic')))
       if (level(game.p, 'medicTeam')) aid(game.p, heal / 2)
       note('+' + heal + ' HP')
     }

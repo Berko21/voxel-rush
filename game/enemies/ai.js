@@ -13,7 +13,7 @@ export function enemyTick(e, dt) {
     d = hypot(dx, dz) || 0.001,
     t = e.type,
     a = atan2(dx, dz)
-  e.wait -= dt
+  e.wait -= e.neuro > 0 ? dt * .7 : dt
   e.blink -= dt
   e.swing = max(0, e.swing - dt)
   let visible = d < 26 && clear(e.x, e.z, game.p.x, game.p.z, 0.04, t === 1 ? e.y : 1, 1 + game.p.y)

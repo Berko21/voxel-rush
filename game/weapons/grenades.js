@@ -1,3 +1,7 @@
+import { tuning as t } from '../balance/epic.js'
+import { active } from '../balance/builds.js'
+import { level } from '../balance/perks.js'
+import { shove } from '../upgrades/epic.js'
 import { scale } from '../balance/enemies.js'
 import { crunch, play } from '../engine/audio.js'
 import { burst, strike } from '../engine/damage.js'
@@ -27,6 +31,8 @@ export function toss() {
   const v = clamp(game.p.pitch + 0.31, -0.8, 1.25),
     s = 14 * cos(v)
   game.bombs.push({
+    gravity: level(game.p, 'gravity'),
+    singularity: active(game.p, 'singularity'),
     damage: game.p.damage,
     byGuest: game.p === game.friend,
     x: game.p.x,
@@ -59,11 +65,14 @@ export function grenadeTick(q, dt) {
     q.y = 5.26
     q.vy *= -0.58
   }
+  q.life -= dt
+  if (q.gravity && q.life <= t.pullTime)
+    shove(q, t.pullRadius[q.gravity - 1], -dt * 10, q.singularity, q.byGuest)
   if (
-    (q.life -= dt) > 0 &&
+    q.life > 0 && (q.gravity ||
     !game.enemies.some(
       (e) => hypot(q.x - e.x, q.y - e.y - (e.type === 1 ? 0 : scale[e.type]), q.z - e.z) < 0.86,
-    )
+    ))
   )
     return true
   burst(q.x, q.y, q.z, 6, 28)

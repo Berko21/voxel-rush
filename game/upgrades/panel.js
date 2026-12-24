@@ -37,7 +37,7 @@ export function inventory(p) {
   const capacity = (game.friend ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]).map(i =>
     '<span style="color:' + colors[i] + '">' + labels[i] + ' ' + used[i] + '/' + limit[i] + '</span>').join(' · ')
   const list = combos.map(c => {
-    const missing = [c.a, c.b].filter(k => level(p, k) < c.need)
+    const missing = c.keys.filter(k => level(p, k) < c.need)
       .map(k => catalog.find(q => q.key === k).name + ' ' + level(p, k) + '/' + c.need)
     return '<li style="--type:' + (missing.length ? '#bfcae6' : '#41e5ca') + '">' +
       (missing.length ? '' : '✓ ') + c.name + '<small>' + (missing.length ? missing.join(' · ') : c.text) + '</small></li>'
@@ -58,8 +58,9 @@ export function renderOffer(cards, commit) {
     const rank = level(game.p, q.key)
     const chance = proc({ levels: { [q.id]: rank + 1 } }, q.key)
     const lead = chance ? chance + '%' : q.step ? amount(q, card.n) : q.tier === 4 ? 'Сделка' : q.tier === 5 ? 'Дуо' : q.cap === 1 ? 'Особая' : 'Ур. ' + (rank + 1)
-    return '<button type="button" aria-pressed="false" data-pick="' + i + '" style="--type:' +
-      colors[card.tier] + '"><span>' + labels[card.tier] + '</span><strong>' + lead +
+    const opens = changes(game.p, card, null).length > 0
+    return '<button type="button" aria-pressed="false" data-pick="' + i + '" data-combo="' + opens + '" style="--type:' +
+      colors[card.tier] + '"><span>' + labels[card.tier] + (opens ? ' · Комбо' : '') + '</span><strong>' + lead +
       '</strong><b>' + q.name + '</b><small>' + q.description + '</small></button>'
   }).join('')
   modal('<div class="rewards"><header><b>Волна ' + game.stage + '</b> ' + heading +
