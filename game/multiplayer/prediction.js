@@ -1,3 +1,4 @@
+import { bossPace } from '../balance/events.js'
 import { active } from '../balance/builds.js'
 import { guns } from '../balance/weapons.js'
 import { bang } from '../engine/audio.js'
@@ -30,7 +31,7 @@ export function predict(dt) {
       v.goal[k] += v.vel[k] * dt
       v[k] += (v.goal[k] - v[k]) * f
     }
-    if (v.time > 0) v.time = max(0, v.time - dt)
+    if (v.time > 0) v.time = max(0, v.time - dt * (v.type > 2 ? bossPace : 1))
     if (v.blink > 0) v.blink = max(0, v.blink - dt)
   }
   for (const b of [...game.bullets, ...game.bombs, ...game.particles]) {

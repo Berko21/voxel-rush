@@ -72,6 +72,7 @@ export function kill(e, byGuest, direct = false) {
   let t = e.type,
     value = [100, 175, 300, 1500, 1500, 1500, 1500][t]
   if (t > 2) game.bossKills++
+  if (game.event === 'gold' || (game.event === 'elite' && e.id % 3 === 1)) value = min(300, value * 2)
   game.points += value
   const v = byGuest ? game.friend : game.hero
   onKill(v)
@@ -81,7 +82,7 @@ export function kill(e, byGuest, direct = false) {
   burst(e.x, e.y + 0.75, e.z, t === 1 ? 6 : 4, t > 2 ? 30 : 11)
   if (t === 1) crunch(0.26, 0.29, 1700)
   let chance = r()
-  const drop = .22 + bonus(v, 'drop') / 100
+  const drop = (.22 + bonus(v, 'drop') / 100) * (game.event === 'gold' ? 2 : 1)
   if (chance < drop) {
     chance *= .22 / drop
     const k = chance < 0.046 ? 2 : chance < 0.109 ? 0 : 1

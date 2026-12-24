@@ -90,3 +90,5 @@ export function drawNPC(draw, e, yaw, scale, elapsed, stone) {
   }
   return true
 }
+
+export const bossHead = type => actors[type]?.Head?.mesh

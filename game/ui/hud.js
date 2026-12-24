@@ -1,3 +1,4 @@
+import { labels, bossPace } from '../balance/events.js'
 import { armorLimit } from '../balance/perks.js'
 import { hints, names, plan, sweep } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
@@ -17,7 +18,7 @@ export function drawHud(nearest, angle) {
       cos(atan2(game.p.x - e.x, game.p.z - e.z) - e.aim) > 0.03,
   )
   show('evade', !!danger)
-  if (danger) $('evade').textContent = 'Выйди из зоны · ' + max(0.1, danger.time).toFixed(1) + ' с'
+  if (danger) $('evade').textContent = 'Выйди из зоны · ' + max(0.1, danger.time / bossPace).toFixed(1) + ' с'
   const a = game.ammo[game.slot]
   show('partner', !!game.friend)
   if (game.friend)
@@ -55,7 +56,8 @@ export function drawHud(nearest, angle) {
       '</b><br>' +
       (game.points + floor(game.elapsed) * 5) +
       ' очк.　' +
-      clock(game.elapsed),
+      clock(game.elapsed) +
+      (game.event && !game.rest ? '<br><b>' + labels[game.event] + '</b>' : ''),
   )
   put(
     'ammo',
@@ -70,7 +72,7 @@ export function drawHud(nearest, angle) {
       .map(
         (e) =>
           '<div>' +
-          names[e.type] +
+          names[e.type] + (game.event === 'echo' && e.id === 2 ? ' · Архив' : '') +
           ' · ' +
           ceil(e.hp) +
           '<div class="bar"><div style="width:' +

@@ -20,7 +20,7 @@ export function plan(w) {
   }
   const n =
     w % 10 === 0 ? (w > 30 ? min(15, 3 + floor(w / 12)) : 0) : 4 + min(w, 16) + floor(max(0, w - 16) / 3)
-  for (let i = 0; i < n; i++) list.push(w > 1 && i % 5 === 3 ? 2 : i % 4 === 2 ? 1 : 0)
+  for (let i = 0; i < Math.ceil(n * 1.35); i++) list.push(w > 1 && i % 5 === 3 ? 2 : i % 4 === 2 ? 1 : 0)
   return list
 }
 export function stats(t, w) {

@@ -17,7 +17,7 @@ export function kirillitsa(e, dt, d, a, visible) {
       }
     } else {
       if ((e.next -= dt) <= 0) {
-        shootAt(e, 1.58, 16, ceil(e.power * 0.48), true)
+        shootAt(e, 1.58, 19.2, ceil(e.power * 0.48), true)
         e.next += 0.048
       }
       if (e.time <= 0) {

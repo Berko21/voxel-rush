@@ -77,7 +77,7 @@ export function advance(dt) {
   })
   game.bombs = game.bombs.filter((q) => grenadeTick(q, dt))
   game.rings = game.rings.filter((q) => {
-    q.radius += dt * bossScale * (q.high ? 9 : 7.7)
+    q.radius += dt * bossScale * 1.2 * (q.high ? 9 : 7.7)
     team().forEach((v, i) => {
       if (!(q.hit & (1 << i)) && shockHit(q, v)) {
         harm(q.power, v, q.sourceId)
@@ -110,6 +110,11 @@ export function advance(dt) {
   if (!game.rest && !game.enemies.length && !game.waiting.length) finishWave()
 }
 export function tick(dt) {
+  if (game.intro > 0) {
+    if (!guest()) game.intro = max(0, game.intro - dt)
+    game.trigger = game.queued = false
+    return
+  }
   game.elapsed += dt
   game.shake = max(0, game.shake - dt)
   game.siren -= dt

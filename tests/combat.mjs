@@ -78,7 +78,7 @@ const run = (n) => {
   for (let i = 0; i < n; i++) tick(0.01)
 }
 let e = setup(2, 9)
-run(80)
+run(32)
 assert.equal(e.state, 'aim')
 assert.equal(game.bullets.length, 0)
 game.p.x = 2
@@ -94,7 +94,7 @@ run(84)
 assert.equal(e.state, 'dash')
 run(55)
 assert.equal(e.state, 'lift')
-run(130)
+run(102)
 assert(game.bullets.some((b) => b.stone))
 const before = game.p.hp
 run(60)
@@ -103,7 +103,7 @@ e = setup(4, 3.2)
 run(1)
 assert.equal(e.state, 'swing')
 assert(e.time >= 0.4 && e.time < 0.8)
-run(20)
+run(17)
 game.keys.add('KeyS')
 run(31)
 game.keys.clear()
@@ -166,3 +166,36 @@ console.log('Compensated shot and uncompensated miss OK')
 console.log(
   'Shooter delay, dodge, charge, throw, sweep, water, jump, knockback, pickups and long combat OK',
 )
+
+for (const [type, reach] of [[1,40],[2,34]]) {
+  e = setup(type,reach+.2)
+  run(1)
+  assert.equal(e.state,'walk')
+  assert.equal(game.bullets.length,0)
+  e = setup(type,reach-.2)
+  run(1)
+  if (type === 2) {
+    assert.equal(e.time,.37)
+    run(38)
+    assert.ok(e.wait > .79 && e.wait <= 1.26)
+  }
+  assert.equal(game.bullets.length,1)
+}
+setup(0,30)
+game.keys.add('Space')
+game.p.levels = {66:1}
+run(170)
+assert.ok(game.p.y > 0 && !game.p.airUsed)
+game.keys.clear()
+run(90)
+assert.equal(game.p.y,0)
+const { up } = get('player/input')
+game.jumpId = 42
+run(165)
+up({ pointerId:12 })
+assert.equal(game.jumpId,42)
+assert.ok(game.p.y > 0)
+up({ pointerId:42 })
+run(90)
+assert.equal(game.p.y,0)
+console.log('Held jump, release, multi-touch, drone and shooter range OK')

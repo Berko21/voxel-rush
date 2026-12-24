@@ -87,6 +87,7 @@ export function renderer(root) {
   root.replaceChildren(canvas)
   const halos = makeHalos(root)
   const light = bakeStreet()
+  let dense = false
   let previous = '',
     savedDepth,
     savedPixels,
@@ -125,7 +126,7 @@ export function renderer(root) {
      float lit=step(.88,max(max(base.r,base.g),base.b));
      float bounce=.68+.32*smoothstep(.15,3.6,pos.y);
      base*=mix(vec3(.46,.64,.86)*bounce,vec3(1.),max(lit,1.-world));
-     tint=mix(base,vec3(.117,.21,.303),smoothstep(5.,52.,length(p))*mist*step(pos.y,30.));
+     tint=mix(base,vec3(.117,.21,.303),smoothstep(5.,mist>1.5?23.:52.,length(p))*min(1.,mist)*step(pos.y,30.));
    }`,
       ),
     )
@@ -199,7 +200,7 @@ export function renderer(root) {
       gl.vertexAttribPointer(rgb, 3, gl.FLOAT, false, 24, 12)
       gl.uniformMatrix3fv(view, false, m)
       gl.uniform3f(offset, x, y, z)
-      gl.uniform1f(gun, hands ? 0 : 1)
+      gl.uniform1f(gun, hands ? 0 : dense ? 2 : 1)
       gl.drawArrays(gl.TRIANGLES, 0, a.triangles ? a.triangles.length / 6 : a.length / 4)
     }
   } else {
@@ -226,8 +227,9 @@ export function renderer(root) {
   }
   resize()
   window.addEventListener('resize', resize)
-  function begin(x, y, z, yaw, pitch) {
-    if (!gl) cameraKey = [x, y, z, yaw, pitch].join(',')
+  function begin(x, y, z, yaw, pitch, fog = false) {
+    dense = fog
+    if (!gl) cameraKey = [x, y, z, yaw, pitch, dense].join(',')
     px = x
     py = y
     pz = z
@@ -462,7 +464,7 @@ export function renderer(root) {
         }
       }
       if (mask || cnt < 3 || (A[1] - A[0]) * (B[2] - B[0]) < (B[1] - B[0]) * (A[2] - A[0])) continue
-      let f = a[i + 1] > 30 ? 0 : min(1, max(0, ((Z[0] + Z[2]) * 0.5 - 5) / 47))
+      let f = a[i + 1] > 30 ? 0 : min(1, max(0, ((Z[0] + Z[2]) * 0.5 - 5) / (dense ? 18 : 47)))
       f = f * f * (3 - 2 * f)
       const dark = scenery && max(a[i + 3], a[i + 4], a[i + 5]) < 224
       const bounce = dark ? min(1, 0.68 + 0.09 * max(0, (a[i + 1] + a[i + 13]) * 0.5)) : 1

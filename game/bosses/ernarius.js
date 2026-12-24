@@ -56,7 +56,7 @@ export function ernarius(e, dt, d, a, visible) {
         z0: z,
         tx: e.tx,
         tz: e.tz,
-        duration: clamp(d / 14, 0.51, 1.27),
+        duration: clamp(d / 16.8, .425, 1.06),
         age: 0,
         damage: e.power + 5,
       })

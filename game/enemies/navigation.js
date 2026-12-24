@@ -54,27 +54,18 @@ export function field(p) {
   }
 }
 let goalNode
-export function spawnPoint(p, others, t, r = Math.random, initial = null) {
-  let best = null,
-    value = -Infinity
-  for (let j = 0; j < 144; j++) {
-    const a = p.yaw + (j === 0 && initial != null ? initial : r() * PI * 2),
-      d = t >= 3 ? 9 + r() * 0.96 : 7.1 + r() * 2.85
-    let x = p.x + sin(a) * d,
-      z = p.z + cos(a) * d
-    if (blocked(x, z, max(0.94, radius[t])) || dist[idx(x, z)] > 9999) continue
-    if (others.some((o) => hypot(o.x - x, o.z - z) < (t > 2 ? 3.5 : 1.9))) continue
-    const visible = clear(x, z, p.x, p.z, 0.05, 1.53)
-    let score =
-      (visible ? 5 : 0) + cos(a - p.yaw) * (t > 2 ? 2 : 0.28) + r() * 0.3 - dist[idx(x, z)] * 0.04
-    if (j === 0 && initial != null && visible) return { x, z }
-    if (score > value) {
-      best = { x, z }
-      value = score
-    }
-    if (j > 25 && best && value > 3) break
+export function spawnPoint(p, others, t, r = Math.random, bearing = r() * PI * 2, players = [p]) {
+  // Search the assigned sector first. Widen the arc near buildings and map edges.
+  for (let j = 0; j < 192; j++) {
+    const a = bearing + (r() - .5) * (j < 24 ? .86 : PI * 2)
+    const d = 18 + r() * 10
+    const x = p.x + sin(a) * d, z = p.z + cos(a) * d
+    if (blocked(x, z, max(.94, radius[t])) || dist[idx(x, z)] > 9999) continue
+    if (players.some(v => v.hp > 0 && hypot(v.x - x, v.z - z) < 18)) continue
+    if (others.some(o => hypot(o.x - x, o.z - z) < (t > 2 ? 3.5 : 1.9))) continue
+    return { x, z }
   }
-  return best
+  return null
 }
 export function steer(o, p, dt, factor = 1) {
   const rad = radius[o.type]

@@ -215,3 +215,12 @@ canvas{display:block;width:100%;height:100%}
  .rewards .choices:has([data-pick="3"]) strong{font-size:15px}
  .rewards .choices:has([data-pick="3"]) b,.rewards .choices:has([data-pick="3"]) small{grid-column:1/-1}
 }
+
+#screen.moon{background-image:radial-gradient(circle at 72% 39%,#ff9481 0 3vh,#fa243e 3.2vh,#99112466 8vh,transparent 27vh),linear-gradient(#140922,#691b30,#210d26)}
+#screen.moon:after{background:radial-gradient(ellipse,#dc092411,#b0052c70)}
+#screen.duel{background:repeating-linear-gradient(115deg,transparent 0 5vw,#0002 5vw 6vw),linear-gradient(105deg,#300929,#b11b62 49.8%,#27cfca 50%,#095079 50.3%,#0d122a)}
+#screen.duel:after{background:repeating-linear-gradient(transparent 0 3px,#0002 3px 4px),radial-gradient(ellipse,transparent 30%,#090720bb)}
+#dialogue,#hud.duel>:not(#dialogue),#screen.duel canvas:not(:first-child){display:none}
+#hud.duel #dialogue{position:absolute;inset:auto 5vw 6vh;display:grid;gap:1vh;padding:2vh 3vw;border-left:5px solid #4efde2;background:#0b061df2;transform:skew(-4deg)}
+#dialogue small{color:#61ffe4;letter-spacing:.18em;text-transform:uppercase;font-size:clamp(11px,2.6vh,20px)}
+#dialogue strong{color:#fff3da;font-size:clamp(15px,4vh,38px);line-height:1.15}

@@ -1,3 +1,4 @@
+import { jump } from './input.js'
 import { active } from '../balance/builds.js'
 import { factor } from '../balance/perks.js'
 import { abs, cos, hypot, max, sin } from '../engine/math.js'
@@ -26,6 +27,10 @@ export function localMotion(dt) {
   }
   game.p.vy -= dt * 17
   game.p.y = max(0, game.p.y + game.p.vy * dt)
-  if (game.p.y === 0) { game.p.vy = 0; game.p.airUsed = false }
+  if (game.p.y === 0) {
+    game.p.vy = 0
+    game.p.airUsed = false
+    if (game.keys.has('Space') || game.jumpId != null) jump()
+  }
   game.bob += speed * hypot(right, forward) * 1.95
 }

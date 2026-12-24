@@ -123,6 +123,8 @@ export function resume() {
   lock()
 }
 export function start() {
+  game.event = ''
+  game.intro = 0
   const name = identify()
   if (!name) return
   play(340, 0.13, 0.06, 'square', 670)

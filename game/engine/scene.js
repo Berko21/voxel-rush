@@ -1,3 +1,4 @@
+import { encounter } from './encounter.js'
 import { drawSupport } from '../assets/support.js'
 import { statusFlags } from '../upgrades/elements.js'
 import { loadTime } from '../balance/perks.js'
@@ -68,7 +69,7 @@ export function drawActor(draw, e, u) {
   if (e.state === 'dashWarn') draw(stripe, e.x, 0, e.z, e.aim, 11.3, false, 0, 1)
   const stone = lifting ? { y: stoneY, z: stoneZ, lift } : null
   if (e.state === 'jump' && e.cycle === 2) draw(safeZone, e.x, 0, e.z, e.aim)
-  if (drawNPC(draw, e, u, k, game.elapsed, stone)) return
+  if (!(game.event === 'echo' && e.id === 2) && drawNPC(draw, e, u, k, game.elapsed, stone)) return
   if (t !== 1) {
     let stride = e.state === 'walk' ? sin(game.elapsed * 10 + e.phase) * 0.16 * k : 0
     for (let f of [-1, 1])
@@ -133,6 +134,7 @@ export function drawActor(draw, e, u) {
   }
 }
 export function paint() {
+  if (encounter()) return
   const { draw } = game.render
   game.render.begin(
     game.p.x,
@@ -140,6 +142,7 @@ export function paint() {
     game.p.z,
     game.p.yaw,
     game.p.pitch + game.kick * 0.007 + game.shake * sin(game.elapsed * 80) * 0.044,
+    game.event === 'fog' && !game.rest,
   )
   game.render.background((d) => city(d, game.p))
   if (quality.level !== 'low' && !houses.some((h) => abs(h.x - game.p.x) < h.w && abs(h.z - game.p.z) < h.d))
@@ -182,6 +185,8 @@ export function paint() {
       nearest = d
       angle = u + PI - game.p.yaw
     }
+    if (game.event === 'elite' && e.id % 3 === 1)
+      draw(spark[0], e.x, e.y + (e.type === 1 ? .88 : 2.42), e.z, game.elapsed * 3, .33)
     const flags = e.status ?? statusFlags(e)
     if (flags && d < 32) {
       const size = scale[e.type]

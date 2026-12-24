@@ -1,3 +1,4 @@
+import { applyEvent, introTime, rollEvent } from '../balance/events.js'
 import { note } from '../ui/dom.js'
 import { clearVisuals } from '../upgrades/support.js'
 import { afterWave } from '../upgrades/effects.js'
@@ -7,25 +8,29 @@ import { names, plan, stats } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
 import { field, spawnPoint } from './navigation.js'
 import { play } from '../engine/audio.js'
-import { ceil, floor, hypot, max, min, r } from '../engine/math.js'
+import { ceil, floor, max, min, r } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { houses } from '../maps/city.js'
 import { supply } from '../maps/supply.js'
 import { team } from '../multiplayer/team.js'
 import { upgrade } from '../upgrades/choices.js'
 
-export function wave(n) {
+export function wave(n, random = Math.random) {
+  game.event = rollEvent(n, game.event, random)
+  game.intro = game.event === 'echo' ? introTime : 0
+  game.bearing = random() * Math.PI * 2
   supply(game.loot, houses, n)
   game.stage = n
   game.waiting = plan(n)
+  if (game.event === 'echo') game.waiting.splice(1, 0, game.waiting[0])
   game.total = game.waiting.length
   game.spawned = 0
   game.rest = 0
   game.spawnIn = 0
   game.warning = ''
   field(game.p)
-  for (let i = 0; i < min(game.total, 3); i++) if (!spawn()) break
-  game.spawnIn = 0.73
+  for (let i = 0; i < min(game.total, 4); i++) if (!spawn()) break
+  game.spawnIn = 0.56
   note('Волна ' + n + ' · Целей ' + game.total, 1.4)
 }
 export function spawn() {
@@ -38,12 +43,14 @@ export function spawn() {
       game.enemies,
       t,
       r,
-      game.stage === 1 ? [0, -0.43, 0.46][game.spawned] : null,
+      game.bearing + game.spawned * 2.399963,
+      team(),
     )
-  if (!where || team().some((v) => v.hp > 0 && hypot(v.x - where.x, v.z - where.z) < 4)) return false
+  if (!where) return false
   game.waiting.shift()
   game.spawned++
   const power = stats(t, game.stage)
+  applyEvent(power, game.event, game.spawned)
   game.enemies.push({
     id: game.spawned,
     ...where,
@@ -52,7 +59,7 @@ export function spawn() {
     type: t,
     y: t === 1 ? 3.2 : 0,
     phase: r() * 6.28,
-    wait: t > 2 ? 1.5 : 1.2 + r(),
+    wait: t > 2 ? 1.25 : (t === 2 ? .7 : .95) + r(),
     blink: 0,
     state: 'walk',
     time: 0,
@@ -129,9 +136,9 @@ export function cycle(dt) {
   if (
     game.waiting.length &&
     (game.spawnIn -= dt) <= 0 &&
-    game.enemies.length < min(32, 6 + game.stage)
+    game.enemies.length < min(32, 9 + game.stage)
   ) {
-    game.spawnIn = spawn() ? max(0.22, 0.83 - game.stage * 0.031) : 0.2
+    game.spawnIn = spawn() ? max(0.18, 0.64 - game.stage * 0.025) : 0.2
   }
 }
 

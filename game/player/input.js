@@ -11,7 +11,7 @@ import { reload, swap } from '../weapons/guns.js'
 export function release() {
   game.keys.clear()
   game.trigger = game.drag = game.queued = false
-  game.aimId = game.fireId = game.walkId = null
+  game.jumpId = game.aimId = game.fireId = game.walkId = null
   game.ax = game.az = 0
   game.prev = {}
   $('stick').firstChild.style.transform = ''
@@ -47,6 +47,7 @@ export function up(e) {
     game.fireId = null
     if (guest()) game.room.link.wake()
   }
+  if (id === game.jumpId) game.jumpId = null
   if (id === game.aimId) game.aimId = null
   if (id === game.walkId) {
     game.walkId = null
@@ -91,7 +92,15 @@ export function bindInput() {
   $('ammo').onclick = () => swap((game.slot + 1) % 4)
   $('toss').onclick = toss
   $('reload').onpointerdown = reload
-  $('jump').onpointerdown = jump
+  $('jump').onpointerdown = e => {
+    if (game.mode !== 'play' || game.jumpId != null) return
+    game.jumpId = e.pointerId
+    e.currentTarget?.setPointerCapture?.(e.pointerId)
+    jump()
+  }
+  $('jump').onlostpointercapture = e => {
+    if (e.pointerId === game.jumpId) game.jumpId = null
+  }
   addEventListener('pointerdown', (e) => {
     if (game.mode !== 'play' || e.button !== 0) return
     const id = e.pointerId

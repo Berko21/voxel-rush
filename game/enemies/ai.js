@@ -1,3 +1,4 @@
+import { bossPace } from '../balance/events.js'
 import { bossTick } from '../bosses/shared.js'
 import { aimAt, shootAt } from './attacks.js'
 import { steer } from './navigation.js'
@@ -13,10 +14,11 @@ export function enemyTick(e, dt, pace = 1) {
     d = hypot(dx, dz) || 0.001,
     t = e.type,
     a = atan2(dx, dz)
+  if (t > 2) dt *= bossPace
   e.wait -= e.neuro > 0 ? dt * .7 : dt
   e.blink -= dt
   e.swing = max(0, e.swing - dt)
-  let visible = d < 26 && clear(e.x, e.z, game.p.x, game.p.z, 0.04, t === 1 ? e.y : 1, 1 + game.p.y)
+  let visible = d < (t === 1 ? 40 : t === 2 ? 34 : 26) && clear(e.x, e.z, game.p.x, game.p.z, 0.04, t === 1 ? e.y : 1, 1 + game.p.y)
   if (t > 2) {
     bossTick(e, dt, d, a, visible)
     return
@@ -26,9 +28,9 @@ export function enemyTick(e, dt, pace = 1) {
     if (e.state === 'aim') {
       e.time -= dt
       if (e.time <= 0) {
-        shootAt(e, 1.14, 11.6 + min(3, game.stage * 0.12), e.power)
+        shootAt(e, 1.14, 13.9 + min(3.6, game.stage * .144), e.power)
         e.state = 'walk'
-        e.wait = 1.32 + r() * 0.44
+        e.wait = .82 + r() * 0.44
         e.swing = 0.16
         play(510, 0.21, 0.071, 'sawtooth', 88)
       }
@@ -40,10 +42,10 @@ export function enemyTick(e, dt, pace = 1) {
         back = d < 5 ? -2.4 : 0
       move(e, (step * (dx * back + dz * strafe)) / d, (step * (dz * back - dx * strafe)) / d, 0.42)
     }
-    if (visible && d < 17 && e.wait <= 0) {
+    if (visible && e.wait <= 0) {
       aimAt(e, a)
       e.state = 'aim'
-      e.time = 0.87
+      e.time = .37
       play(600, 0.14, 0.04, 'triangle', 900)
     }
     return
@@ -61,9 +63,9 @@ export function enemyTick(e, dt, pace = 1) {
         0.49,
       )
     }
-    if (e.wait <= 0 && visible && d < 20) {
+    if (e.wait <= 0 && visible) {
       const dy = game.p.y + 1 - e.y,
-        spd = (8.3 + min(7, game.stage * 0.48)) / hypot(d, dy)
+        spd = (10 + min(8, game.stage * 0.56)) / hypot(d, dy)
       game.bullets.push({
         x: e.x,
         z: e.z,
@@ -76,13 +78,13 @@ export function enemyTick(e, dt, pace = 1) {
         sourceId: e.id,
         damage: e.power,
       })
-      e.wait = max(1.13, 2.35 - game.stage * 0.086)
+      e.wait = max(.94, 1.96 - game.stage * .072)
       play(690, 0.23, 0.037, 'sawtooth', 170)
     }
   } else if (d < (t === 2 ? 1.85 : 1.48) && visible) {
     if (e.wait <= 0 && game.p.y < 0.9) {
       harm(e.power, game.p, e.id)
-      e.wait = t === 2 ? 1.43 : 1.08
+      e.wait = .9
       e.swing = 0.24
     }
   } else steer(e, game.p, step)

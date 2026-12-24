@@ -26,7 +26,7 @@ export default function Page(){
  </div>
  <div id="tools"><button id="graphics"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 2H4V1H6V2H15V4H6V5H4V4H1ZM1 7H10V6H12V7H15V9H12V10H10V9H1ZM1 12H6V11H8V12H15V14H8V15H6V14H1Z"/></svg>Графика</button><button id="sound" aria-label="Звук"><I id="sound"/></button><button id="full" aria-label="На весь экран"><I id="expand"/></button></div>
  <div id="screen" hidden/>
- <div id="hud" hidden>
+ <div id="hud" hidden><div id="dialogue"/>
  <div id="evade" hidden/><div id="partner" hidden/><div id="network" hidden/><div id="vignette"/><canvas id="radar" width="192" height="192"/><div id="bossbar"/><div id="alarm" hidden/>
  <button id="toss" aria-label="Граната" title="Бросить гранату (G)"><svg viewBox="0 0 20 22"><path fill="#e3ebf9" d="M6 1h9v2h2v3h2v6h-2V8h-2V5h-3v3H7V4h-1Z"/><path fill="#a6bf56" d="M5 7h9v2h2v9h-2v2H5v-2H3V9h2Z"/><path fill="#ffbf38" d="M3 11h13v3H3Z"/></svg><span id="amount"/><kbd>G</kbd></button><div id="health" className="hudbox"/><div id="stats" className="hudbox"/>
  <button id="pause" aria-label="Пауза"><I id="pause"/></button>

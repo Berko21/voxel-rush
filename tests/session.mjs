@@ -66,3 +66,68 @@ assert.equal(game.slot, 0)
 assert.equal(game.gear.slot, 2)
 assert.equal(game.ammo, ammo)
 console.log('Solo, HUD, scene, pause, resume and partner inventory restoration OK')
+
+const { wave } = get('enemies/waves')
+const { rollEvent, applyEvent } = get('balance/events')
+const { loadNPC } = get('assets/npcs')
+const { readFileSync } = await import('node:fs')
+const { encounter } = get('engine/encounter')
+const { spawnPoint, field } = get('enemies/navigation')
+const { plan } = get('balance/enemies')
+assert.equal(plan(1).length,7)
+assert.equal(plan(6).length,14)
+assert.equal(rollEvent(10,'moon',()=>.00999),'echo')
+assert.equal(rollEvent(10,'',()=>.01),'')
+assert.equal(rollEvent(3,'moon',()=>0),'')
+for(const [i,name] of ['moon','elite','gold','fog'].entries()) {
+  const rolls=[.2,(i+.1)/4]
+  assert.equal(rollEvent(3,'',()=>rolls.shift()),name)
+}
+const elite={hp:100,power:10}
+applyEvent(elite,'elite',1)
+assert.equal(elite.hp,175)
+const origin={x:0,z:0,hp:100,yaw:0}, other={...origin,x:12}
+field(origin)
+let seed=29
+const random=()=> (seed=seed*16807%2147483647)/2147483647
+const quadrants = new Set()
+for(let i=0;i<80;i++) {
+  const {x,z}=spawnPoint(origin,[],i%7,random,i*2.399963,[origin,other])
+  const d=Math.hypot(x,z)
+  assert.ok(d>=18 && d<=28 && Math.hypot(x-other.x,z)>=18)
+  quadrants.add(Math.sign(x)+','+Math.sign(z))
+}
+assert.equal(quadrants.size,4)
+game.friend = null
+game.p = game.hero
+game.render.draw = (model,...args) => {
+  const points = model.triangles || model
+  assert.ok(points.length && points.every(Number.isFinite))
+  assert.ok(args.every(x => typeof x !== 'number' || Number.isFinite(x)))
+}
+for(let t=3;t<=6;t++) {
+  assert(await loadNPC(t,async url=>{
+    const b=readFileSync('public'+url)
+    return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
+  }))
+  game.enemies=[]
+  wave(10*(t-2),()=>0)
+  assert.equal(game.enemies.length,2)
+  assert.equal(game.enemies[1].type,t)
+  assert.ok(encounter())
+  assert.match(element('dialogue').innerHTML,/А ты кто/)
+  const elapsed=game.elapsed
+  game.intro=2
+  get('engine/loop').tick(.01)
+  assert.equal(game.elapsed,elapsed)
+  encounter()
+  assert.match(element('dialogue').innerHTML,/1%/)
+  const meshes=[]
+  for(const actor of game.enemies) {
+    const calls=[]
+    get('engine/scene').drawActor(m=>calls.push(m),actor,0)
+    meshes.push(calls.includes(get('assets/models').champions[t-3]))
+  }
+  assert.deepEqual(meshes,[false,true])
+}
+console.log('Distant spawns, event rolls, all four GLB and legacy boss pairs and dialogue OK')

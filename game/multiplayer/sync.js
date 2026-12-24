@@ -1,3 +1,4 @@
+import { labels, introTime } from '../balance/events.js'
 import { discoveries } from '../upgrades/panel.js'
 import { readVisuals, visuals } from '../upgrades/support.js'
 import { level, perks } from '../balance/perks.js'
@@ -61,6 +62,8 @@ export function packet(q) {
     teamRound: q.deal?.teamRound || undefined,
     picked: q.deal?.guestPick != null,
     reward: q.reward,
+    event: game.event || undefined,
+    intro: game.intro || undefined,
     stage: game.stage,
     total: game.total,
     remaining: game.waiting.length,
@@ -81,7 +84,7 @@ export function readInput(q, s) {
     receiveChoice(q, s.pick)
     return
   }
-  if (game.mode !== 'play' || !s.pose || game.friend.hp <= 0) return
+  if (game.intro > 0 || game.mode !== 'play' || !s.pose || game.friend.hp <= 0) return
   const { x, y, z, vy, kx, kz, yaw, pitch, sync } = s.pose,
     a = s.actions
   if (
@@ -194,6 +197,8 @@ export function readState(q, s) {
   if (g.slot === q.actions.slot && s.ack?.reload === q.actions.reload) game.reloading = g.reloading
   if (s.ack?.grenade === q.actions.grenade) game.throwWait = g.throwWait
   const scene = unpackScene(s)
+  game.event = Object.hasOwn(labels, s.event) ? s.event : ''
+  game.intro = game.event === 'echo' && Number.isFinite(s.intro) ? clamp(s.intro, 0, introTime) : 0
   readVisuals(s)
   ;({
     stage: game.stage,
