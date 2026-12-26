@@ -97,7 +97,14 @@ export function drawHud(nearest, angle) {
     )
   }
   $('vignette').style.opacity = game.hurt * 1.8
-  $('ping').textContent = game.hit > 0 ? '×' : ''
+  const marker = $('ping')
+  const kind = game.hit > 0 ? (game.hitKind === 2 ? 'kill' : game.hitKind === 1 ? 'head' : 'body') : ''
+  if (marker.className !== kind) marker.className = kind
+  if (kind) {
+    marker.style.opacity = Math.min(1,game.hit*16)
+    marker.style.transform = 'rotate(45deg) scale(' + (1+Math.max(0,game.hit-.09)*2.5) + ')'
+  }
+  $('aim').style.transform = 'scale(' + (1+game.kick*.22) + ')'
   $('threat').style.transform = 'rotate(' + angle + 'rad)'
   put('threat', nearest < 12 && cos(angle) < 0.67 ? '<b></b>' : '')
   show('message', game.info > 0 && !game.warning)

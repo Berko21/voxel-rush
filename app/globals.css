@@ -64,7 +64,11 @@ canvas{display:block;width:100%;height:100%}
 #aim,#ping{position:absolute;top:50%;left:50%;width:0;height:0}
 #aim i{background:white;position:absolute;box-shadow:0 0 2px 1px #0008;width:3px;height:9px;top:-16px;left:-1.5px;transform-origin:50% 16px}
 #aim i:nth-child(2){transform:rotate(90deg)}#aim i:nth-child(3){transform:rotate(180deg)}#aim i:nth-child(4){transform:rotate(270deg)}
-#ping{display:grid;place-content:center;font-size:38px;color:#ffab38}
+#ping{pointer-events:none;color:#fff;--arm:8px;--gap:12px;filter:drop-shadow(0 1px 1px #10091e)}
+#ping.head{color:#ffcf48;--arm:11px}
+#ping.kill{color:#ff5145;--arm:13px;--gap:14px}
+#ping:is(.body,.head,.kill)::before,#ping:is(.body,.head,.kill)::after{content:'';position:absolute;width:var(--arm);height:3px;top:-1.5px;left:calc(var(--arm)/-2);box-shadow:var(--gap) 0 currentColor,calc(-1 * var(--gap)) 0 currentColor}
+#ping::after{transform:rotate(90deg)}
 #vignette{position:absolute;inset:0;box-shadow:inset 0 0 15vh 4vh #ff1818;opacity:0}
 #threat{position:absolute;inset:50%;width:0;height:0}
 #threat b{position:absolute;top:-16vmin;left:-7px;border:7px solid transparent;border-bottom:13px solid #ff573a}

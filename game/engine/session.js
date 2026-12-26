@@ -194,6 +194,8 @@ export function start() {
   }
   game.enemies = []
   game.bullets = []
+  game.shells = []
+  game.shotPhase = game.hitKind = 0
   game.particles = []
   game.loot = []
   game.slot = game.first

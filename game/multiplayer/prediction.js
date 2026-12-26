@@ -1,3 +1,4 @@
+import { shotPulse } from '../assets/shooting.js'
 import { bossPace } from '../balance/events.js'
 import { active } from '../balance/builds.js'
 import { guns } from '../balance/weapons.js'
@@ -32,6 +33,7 @@ export function predict(dt) {
     game.ammo[game.slot][0] > 0
   ) {
     game.kick = 1
+    shotPulse()
     bang()
     game.cool = guns[game.slot].delay / game.p.rate / (game.event === 'overdrive' && !game.rest ? 2 : 1) / (game.p.freeTime > 0 && active(game.p, 'frenzy') ? 1.5 : 1)
   }

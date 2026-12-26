@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { createClient } from './client.mjs'
 import { guns } from '../game/balance/weapons.js'
-async function client(side) {
-  const { game, get } = await createClient()
+async function client(side, browser = {}) {
+  const { game, get } = await createClient(browser)
   const { makeCard, perks } = get('balance/perks')
   const { upgrade, pick } = get('upgrades/choices')
   const { packet, readInput, readState } = get('multiplayer/sync')
@@ -444,7 +444,11 @@ pump.close()
 inflight.shift()({})
 console.log('Urgent choice leaves as soon as the busy relay becomes available OK')
 
-const owner = await client('host'), visitor = await client('guest')
+// Fixed storm layout so the 12-marker sync test cannot lose a random placement.
+let stormSeed = 42
+const stormMath = Object.create(Math)
+stormMath.random = () => ((stormSeed = (Math.imul(1664525, stormSeed) + 1013904223) >>> 0) / 4294967296)
+const owner = await client('host', {Math: stormMath}), visitor = await client('guest')
 const match = owner.game
 match.hero.nick = 'Host'
 match.friend.nick = 'Guest'
@@ -532,3 +536,18 @@ assert.ok(timing.ahead > .145 && timing.ahead <= .22)
 trackInterval(timing, 2)
 assert.equal(timing.ahead,.145)
 console.log('Acknowledged rosters, lost frames, decoder reset, stage boundary and jitter limits OK')
+
+const shooter = await client('guest'), authority = await client('host')
+for (const kind of [0,1,2]) {
+  authority.game.elapsed += .3
+  authority.get('engine/feedback').reportHit(true,kind === 1,kind === 2)
+  shooter.game.hit = 0
+  const state = authority.frame()
+  shooter.receive(state)
+  assert.equal(shooter.game.hitKind,kind)
+  assert.ok(shooter.game.hit>0)
+  shooter.game.hit = 0
+  shooter.receive(state)
+  assert.equal(shooter.game.hit,0)
+}
+console.log('Guest hit types and duplicate marker suppression OK')

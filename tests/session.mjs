@@ -194,3 +194,37 @@ assert.equal(poses(14,32).length,0)
 assert.equal(poses(14,5,{...target,type:1,y:2})[0][8],.45)
 assert.ok(poses(14,21)[0][0].length < poses(14)[0][0].length)
 console.log('Ice, shock and poison animation, stacking, quality, drone scale and cache OK')
+
+const {shotPulse,drawGun,tracer,chip} = get('assets/shooting')
+const {confirmHit} = get('engine/feedback')
+game.hit = 0
+for (const kind of [0,1,2,0]) confirmHit(kind)
+assert.equal(game.hitKind,2)
+game.hit = 0
+confirmHit(0)
+assert.equal(game.hitKind,0)
+game.shells = []
+game.kick = 1
+game.bob = 0
+const record = []
+const collectDraw = (...args) => record.push(args)
+for (game.slot=0; game.slot<4; game.slot++) {
+  shotPulse()
+  drawGun(collectDraw,{},0)
+}
+assert.equal(game.shells.length,4)
+for (let i=0;i<10;i++) shotPulse()
+assert.equal(game.shells.length,5)
+game.elapsed += .4
+game.kick = game.slot = 0
+const shotCount = record.length
+drawGun(collectDraw,{},0)
+assert.equal(record.length,shotCount+1)
+tracer(collectDraw,{x:game.p.x,y:1,z:game.p.z+6,vx:0,vy:2,vz:60})
+chip(collectDraw,{x:1,y:1,z:2,vx:0,vy:4,vz:1,life:.2})
+assert.equal(record.length,shotCount+3)
+for (const [mesh,...args] of record) {
+  if (mesh.length) assert.ok(mesh.every(Number.isFinite))
+  assert.ok(args.every(n => typeof n === 'boolean' || Number.isFinite(n)))
+}
+console.log('Local shot pulses, capped shell ejection, tracer, spark and kill marker priority OK')

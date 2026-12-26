@@ -22,17 +22,31 @@ export function play(freq = 520, d = 0.09, g = 0.04, type = 'square', end = freq
     o.stop(t + d)
   } catch {}
 }
+// Pitch, tail length and transient gain for AK, M4, Eagle and sidearm.
+const shots = [[166,.165,.26],[225,.11,.21],[126,.24,.31],[260,.095,.19]]
+const noise = new WeakMap()
 export function bang() {
-  play(game.slot === 2 ? 134 : 187, 0.17, 0.19, 'sawtooth', 32)
-  if (!game.ac || !game.sound) return
-  const dur = game.slot === 2 ? 0.24 : 0.13,
-    buf = game.ac.createBuffer(1, game.ac.sampleRate * dur, game.ac.sampleRate),
-    a = buf.getChannelData(0)
-  for (let i = 0; i < a.length; i++) a[i] = (r() * 2 - 1) * 0.27 * (1 - i / a.length) ** 5
-  const src = game.ac.createBufferSource()
+  if (!game.sound) return
+  const [pitch,dur,gain] = shots[game.slot]
+  const remote = game.p === game.friend
+  const volume = remote ? .36 : 1
+  play(pitch,dur,.17*volume,'sawtooth',35)
+  if (!game.ac) return
+  const ac = game.ac
+  let buf = noise.get(ac)
+  if (!buf) {
+    buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
+    const samples = buf.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = r()*2-1
+    noise.set(ac,buf)
+  }
+  const src = ac.createBufferSource(), env = ac.createGain(), t = ac.currentTime
   src.buffer = buf
-  src.connect(game.ac.destination)
-  src.start()
+  env.gain.value = gain*volume
+  env.gain.exponentialRampToValueAtTime(.0001,t+dur)
+  src.connect(env)
+  env.connect(ac.destination)
+  src.start(t,(game.elapsed * 3) % .7,dur)
 }
 export function toggleSound() {
   game.sound = !game.sound

@@ -1,3 +1,4 @@
+import { shotPulse } from '../assets/shooting.js'
 import { bodyScale } from '../balance/events.js'
 import { dragonWave } from '../upgrades/legendary.js'
 import { armShot, center, targets } from '../upgrades/epic.js'
@@ -82,6 +83,7 @@ export function fire() {
   if (!endless && !free && (!level(p, 'save') || Math.random() >= bonus(p, 'save') / 100)) a[0]--
   game.cool = g.delay / game.p.rate / (overdrive() ? 2 : 1) / (p.freeTime > 0 && active(p, 'frenzy') ? 1.5 : 1)
   game.kick = 1
+  shotPulse()
   bang()
   const delay = game.p === game.friend ? clamp(game.room.viewDelay || 0, 0, 0.22) : 0
   let u = game.p.yaw,

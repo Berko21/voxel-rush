@@ -5,6 +5,7 @@ import { observe } from '../upgrades/collection.js'
 import { readVisuals, visuals } from '../upgrades/support.js'
 import { level, perks } from '../balance/perks.js'
 import { names, plan } from '../balance/enemies.js'
+import { confirmHit } from '../engine/feedback.js'
 import { crunch } from '../engine/audio.js'
 import { abs, clamp, hypot, max, min } from '../engine/math.js'
 import { over, resume, start, stop } from '../engine/session.js'
@@ -71,6 +72,7 @@ export function packet(q) {
     gear: { ammo, slot, reloading, throwWait },
     ack: q.ack,
     hits: q.hits || 0,
+    hitKind: q.hitKind || undefined,
     cards: q.deal?.guest,
     round: q.deal?.round,
     title: q.deal?.title || (q.deal && !q.deal.teamRound && !q.deal.round && game.friend.lost ? 'Утрачено · ' + game.friend.lost : undefined),
@@ -189,7 +191,7 @@ export function readState(q, s) {
     crunch(0.17, 0.22)
   }
   if (s.hits > (q.hits || 0)) {
-    game.hit = 0.15
+    confirmHit(s.hitKind === 2 || s.hitKind === 1 ? s.hitKind : 0)
     q.hits = s.hits
   }
   for (const key of ['hp', 'max', 'damage', 'rate', 'speed', 'vamp', 'armor', 'grenades', 'velocity'])

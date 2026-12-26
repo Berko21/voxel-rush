@@ -31,7 +31,19 @@ export function updateBullet(b, dt) {
         const at = { x: b.x - b.vx * dt / steps, y: b.y - b.vy * dt / steps, z: b.z - b.vz * dt / steps }
         detonateShot(at, b, b.byGuest ? game.friend : game.hero)
       }
-      burst(b.x, b.y, b.z, 2, 3)
+      if (!b.enemy && b.y <= 22) {
+        // Emit just outside the surface so the wall cannot hide the impact.
+        const f = dt / steps
+        const x = b.x-b.vx*f, y = Math.max(.045,b.y-b.vy*f), z = b.z-b.vz*f
+        burst(x,y,z,2,2)
+        burst(x,y,z,10,4)
+        for (let i = game.particles.length-4; i < game.particles.length; i++) {
+          const v = game.particles[i]
+          v.vx -= b.vx*f*12
+          v.vz -= b.vz*f*12
+          v.life *= .6
+        }
+      } else burst(b.x, b.y, b.z, 2, 3)
       return false
     }
     if (b.enemy) {

@@ -1,3 +1,4 @@
+import { chip, drawGun, tracer } from '../assets/shooting.js'
 import { drawElements } from '../assets/elements.js'
 import { drawCrate, drawMeteor } from '../assets/events.js'
 import { bodyScale } from '../balance/events.js'
@@ -17,7 +18,6 @@ import {
   circles,
   drops,
   fist,
-  flash,
   glow,
   grenade,
   jet,
@@ -39,7 +39,7 @@ import {
 import { viewModel } from '../assets/viewmodel.js'
 import { blast, landing, scale, sweep } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
-import { PI, abs, atan2, clamp, cos, hypot, max, min, sin } from './math.js'
+import { PI, abs, atan2, clamp, cos, hypot, max, sin } from './math.js'
 import { game } from './state.js'
 import { city, houses } from '../maps/city.js'
 import { eye } from '../multiplayer/rescue.js'
@@ -238,40 +238,31 @@ export function paint() {
       draw(jet, b.x, b.y, b.z, b.angle)
       continue
     }
-    draw(spark[b.enemy ? 3 : 0], b.x, b.y, b.z, b.angle || 0, b.enemy ? 0.32 : 0.06)
-    if (b.enemy) draw(spark[1], b.x, b.y, b.z, game.elapsed * 8, 0.28)
+    if (!b.enemy) {
+      tracer(draw,b)
+      continue
+    }
+    draw(spark[3], b.x, b.y, b.z, b.angle || 0, .32)
+    draw(spark[1], b.x, b.y, b.z, game.elapsed * 8, 0.28)
   }
   for (let b of game.bombs) {
     draw(grenade, b.x, b.y, b.z, game.elapsed * 9, 0.89)
     draw(telegraph, b.x, b.y + 0.31, b.z, 0, 0.47)
   }
-  for (let q of game.particles)
+  for (let q of game.particles) {
+    if (q.k === 10) {
+      chip(draw,q)
+      continue
+    }
     draw(spark[q.k], q.x, q.y, q.z, q.life * 9, q.life * (q.k > 5 ? 0.68 : q.k >= 4 ? 0.31 : 0.22))
+  }
   game.render.weapon()
   const dip =
     sin((PI * game.reloading) / loadTime(game.p, guns[game.slot])) * 0.35 +
     game.weaponDelay * 0.9 +
     max(0, game.throwWait - 0.37)
   const weapon = viewModel(game.slot, game.p.skin)
-  let gx = min(0.251, (0.21 * innerWidth) / innerHeight) + sin(game.bob) * 0.012,
-    gy = (weapon.triangles ? -0.249 : -0.285) + abs(cos(game.bob)) * 0.012 - dip,
-    gz = (weapon.triangles ? 0.66 : 0.61) - game.kick * 0.065,
-    rot = -0.16,
-    tilt = 0.08 + game.kick * 0.043 - dip * 0.68
-  draw(weapon, gx, gy, gz, rot, 1, true, tilt)
-  if (game.kick > 0.54) {
-    let len = game.slot < 2 ? 0.94 : 0.37
-    draw(
-      flash,
-      gx + sin(rot) * len,
-      gy + sin(tilt) * len + 0.024,
-      gz + cos(rot) * len,
-      rot,
-      1,
-      true,
-      tilt,
-    )
-  }
+  drawGun(draw,weapon,dip)
   game.render.end()
   drawHud(nearest, angle)
 }

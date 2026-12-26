@@ -1,3 +1,4 @@
+import { reportHit } from './feedback.js'
 import { healPlayer } from '../upgrades/healing.js'
 import { recruit } from '../upgrades/allies.js'
 import { tuning as t } from '../balance/epic.js'
@@ -83,6 +84,7 @@ export function kill(e, byGuest, direct = false) {
   deathEffects(e, v, byGuest, direct)
   note('+' + value + ' · ' + names[t], 0.82)
   burst(e.x, e.y + 0.75, e.z, t === 1 ? 6 : 4, t > 2 ? 30 : 11)
+  if (t === 1) burst(e.x,e.y,e.z,10,8)
   if (t === 1) crunch(0.26, 0.29, 1700)
   let chance = r()
   const drop = (.22 + bonus(v, 'drop') / 100) * (game.event === 'gold' ? 2 : 1)
@@ -133,14 +135,23 @@ export function strike(e, damage, x, y, z, head = false, byGuest = false, bullet
     ammo[0] = min(size, ammo[0] + Math.ceil(size * refund) + Number(active(p, 'marksman')))
   }
   e.blink = 0.11
-  if (byGuest) game.room.hits = (game.room.hits || 0) + 1
-  else game.hit = 0.15
+  reportHit(byGuest,head,e.hp <= 0)
   if (e.type === 1) {
-    burst(x, y, z, 0, 7)
+    burst(x, y, z, 10, 7)
     play(1300, 0.07, 0.044, 'square', 550)
   } else {
     burst(x, y, z, 4, 7)
-    burst(x, y, z, 5, 5)
+    const count = head ? 8 : 5
+    burst(x, y, z, 5, count)
+    if (bullet) {
+      const force = (e.hp <= 0 ? 5 : 2.5) / max(1,hypot(bullet.vx || 0,bullet.vz || 0))
+      for (let i = game.particles.length-count; i < game.particles.length; i++) {
+        const v = game.particles[i]
+        v.vx += (bullet.vx || 0)*force
+        v.vz += (bullet.vz || 0)*force
+        if (head) v.vy += 1
+      }
+    }
     crunch(0.125, 0.45, 1100)
     play(head ? 285 : 185, 0.09, 0.098, 'triangle', 57)
     game.stains.push({
