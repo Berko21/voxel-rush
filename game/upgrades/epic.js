@@ -19,33 +19,33 @@ export function targets(from, range, exclude = []) {
 }
 
 // Secondary hits are instantaneous. Only primary shots enter the perk pipeline.
-export function trace(from, e, damage, guest, color = 0) {
+export function trace(from, e, damage, guest, color = 0, source) {
   const to = center(e)
   const rays = game.rays ??= []
   if (rays.length >= t.rayLimit) rays.shift()
   rays.push({ from, to, color, life: .14 })
-  passiveHit(e, damage, guest)
+  passiveHit(e, damage, guest, source)
 }
-export function blast(at, range, damage, guest, orbital = false) {
+export function blast(at, range, damage, guest, orbital = false, source) {
   explosion(at,range,false,orbital)
   burst(at.x, at.y, at.z, 6, 5)
   burst(at.x, at.y, at.z, 7, 3)
-  for (const e of targets(at, range)) passiveHit(e, damage, guest)
+  for (const e of targets(at, range)) passiveHit(e, damage, guest, source)
 }
-export function ignite(at, damage, guest, laser = false) {
+export function ignite(at, damage, guest, laser = false, source) {
   const zones = game.zones ??= []
   if (zones.length === t.zoneLimit) zones.shift()
-  zones.push({ ...at, laser, y: .25, range: t.blastRadius, damage, guest, life: t.burnTime, wait: .5 })
+  zones.push({ ...at, laser, source, y: .25, range: t.blastRadius, damage, guest, life: t.burnTime, wait: .5 })
 }
-export function deathEffects(e, p, guest, direct) {
+export function deathEffects(e, p, guest, direct, source) {
   const rank = level(p, 'grind')
   if (e.burn && e.doses?.length && e.chemical)
-    ignite(center(e), e.chemical.damage, e.chemical.guest)
+    ignite(center(e), e.chemical.damage, e.chemical.guest, false, source || e.chemical.source)
   const pulled = e.singularity && e.singularity.until >= game.elapsed
   if (pulled || (direct && rank && Math.random() < t.grindChance[rank - 1])) {
     // Drain on the next tick. Each dead actor can enter this queue only once.
     ;(game.detonations ??= []).push({ at: center(e), damage: Math.min(160, e.max * .55),
-      guest: pulled ? e.singularity.guest : guest })
+      source, guest: pulled ? e.singularity.guest : guest })
   }
 }
 export function tickFields(dt) {
@@ -53,7 +53,7 @@ export function tickFields(dt) {
   if (game.detonations?.length) {
     const pending = game.detonations
     game.detonations = []
-    for (const d of pending) blast(d.at, 3, d.damage, d.guest)
+    for (const d of pending) blast(d.at, 3, d.damage, d.guest, false, d.source)
   }
   if (!game.zones?.length) return
   for (const z of [...game.zones]) {
@@ -61,7 +61,7 @@ export function tickFields(dt) {
     z.wait -= dt
     if (z.wait > 1e-8) continue
     z.wait += .5
-    for (const e of targets(z, z.range)) passiveHit(e, z.damage, z.guest)
+    for (const e of targets(z, z.range)) passiveHit(e, z.damage, z.guest, z.source)
   }
   game.zones = game.zones.filter(z => z.life > 1e-8)
 }
@@ -81,20 +81,20 @@ export function shove(at, range, force, singularity = false, guest = false) {
   }
 }
 
-export function electric(from, e, damage, guest) {
-  trace(from, e, damage * (e.burn && e.charged > 0 ? 2 : 1), guest, 1)
+export function electric(from, e, damage, guest, source) {
+  trace(from, e, damage * (e.burn && e.charged > 0 ? 2 : 1), guest, 1, source)
 }
-function arcs(e, n, damage, guest, exclude = []) {
+function arcs(e, n, damage, guest, exclude = [], source) {
   const at = center(e)
   for (const other of targets(at, t.chainRange, [e, ...exclude]).slice(0, n))
-    electric(at, other, damage, guest)
+    electric(at, other, damage, guest, source)
 }
-export function elementalHit(e, damage, guest, flags) {
-  if (flags.thermal) blast(center(e), 3, damage * .6, guest)
-  if (flags.super) arcs(e, 2, damage * .4, guest)
+export function elementalHit(e, damage, guest, flags, source) {
+  if (flags.thermal) blast(center(e), 3, damage * .6, guest, false, source)
+  if (flags.super) arcs(e, 2, damage * .4, guest, [], source)
   if (flags.shock && e.hp > 0) {
     const at = center(e)
-    electric({ ...at, y: at.y + 1.6 }, e, damage * .25, guest)
+    electric({ ...at, y: at.y + 1.6 }, e, damage * .25, guest, source)
   }
 }
 export function pulse(p, rank, guest) {

@@ -1,5 +1,6 @@
 // Simulation values shared by both players. All times are in seconds.
 export const tuning = {
+  cloneDamage: .5, cloneChance: .5,
   bounce: [.6, .85], bounceRange: 12, fragmentCount: [3, 5], fragmentScale: .28,
   explosionEvery: [5, 4], blastRadius: 2.5, blastScale: .8,
   seekEvery: [8, 5], seekRange: 40, overloadShots: [3, 5],

@@ -67,7 +67,7 @@ export function harm(amount, v = game.p, sourceId, projectile = false) {
   crunch(0.23, 0.32, spent ? 3500 : 620)
   return true
 }
-export function kill(e, byGuest, direct = false) {
+export function kill(e, byGuest, direct = false, source) {
   const index = game.enemies.indexOf(e)
   if (index < 0) return
   game.enemies.splice(index, 1)
@@ -82,8 +82,8 @@ export function kill(e, byGuest, direct = false) {
   v.frags = (v.frags || 0) + 1
   onKill(v)
   if (game.event === 'vampire') healPlayer(v, 5)
-  recruit(v, e)
-  deathEffects(e, v, byGuest, direct)
+  if (source !== 'clone') recruit(v, e)
+  deathEffects(e, v, byGuest, direct, source)
   note('+' + value + ' · ' + names[t], 0.82)
   burst(e.x, e.y + 0.75, e.z, t === 1 ? 6 : 4, t > 2 ? 30 : 11)
   if (t === 1) burst(e.x,e.y,e.z,10,8)
@@ -101,11 +101,11 @@ export function kill(e, byGuest, direct = false) {
   }
   play(t > 2 ? 220 : 760, t > 2 ? 0.6 : 0.14, 0.065, 'triangle', t > 2 ? 800 : 190)
 }
-export function passiveHit(e, damage, byGuest) {
+export function passiveHit(e, damage, byGuest, source) {
   if (e.hp <= 0 || !game.enemies.includes(e)) return
   e.hp -= damage
   e.blink = .07
-  if (e.hp <= 0) kill(e, byGuest)
+  if (e.hp <= 0) kill(e, byGuest, false, source)
 }
 
 export function strike(e, damage, x, y, z, head = false, byGuest = false, bullet = null) {

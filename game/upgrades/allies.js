@@ -2,7 +2,9 @@ import { level, magazine, loadTime } from '../balance/perks.js'
 import { guns } from '../balance/weapons.js'
 import { game } from '../engine/state.js'
 import { blocked, clear, move } from '../maps/city.js'
-import { targets, trace } from './epic.js'
+import { tuning } from '../balance/epic.js'
+import { inflict } from './elements.js'
+import { elementalHit, targets, trace } from './epic.js'
 import { onHit } from './effects.js'
 
 export function recruit(p, e, random = Math.random) {
@@ -40,7 +42,12 @@ function copy(p, guest, dt, units) {
     u.wait += loadTime(p, gun)
     u.ammo = magazine(p, gun)
   }
-  trace({ x: u.x, y: u.y, z: u.z }, enemy, gun.damage * p.damage * .4, guest, 1)
+  const damage = gun.damage * p.damage * tuning.cloneDamage
+  trace({ x: u.x, y: u.y, z: u.z }, enemy, damage, guest, 1, 'clone')
+  if (enemy.hp > 0) {
+    const flags = inflict(enemy, p, damage, guest, Math.random, false, 'clone')
+    elementalHit(enemy, damage, guest, flags, 'clone')
+  }
 }
 
 export function allies(p, guest, dt, units) {

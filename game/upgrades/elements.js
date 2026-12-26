@@ -1,4 +1,5 @@
 import { game } from '../engine/state.js'
+import { tuning } from '../balance/epic.js'
 import { proc } from '../balance/perks.js'
 
 // A projectile rolls once per element on each distinct target. Damage over
@@ -7,13 +8,14 @@ export function statusFlags(e) {
   return (e.burn || e.scorchedUntil > game.eventTime ? 1 : 0) | (e.frozen > 0 ? 2 : 0) | (e.stunned > 0 || e.charged > 0 ? 4 : 0) | (e.doses?.length ? 8 : 0)
 }
 
-export function inflict(e, p, hit, byGuest, random = Math.random, force = false) {
+export function inflict(e, p, hit, byGuest, random = Math.random, force = false, source) {
   const triggers = key => {
-    const chance = proc(p, key)
+    const chance = proc(p, key) * (source === 'clone' ? tuning.cloneChance : 1)
     return chance > 0 && (force || random() * 100 < chance)
   }
   const fire = triggers('fire'), ice = triggers('ice'), shock = triggers('shock'), poison = triggers('toxin')
-  if (fire) e.burn = { byGuest, damage: hit * .2, ticks: 3, in: e.burn?.in ?? 1 }
+  if (fire && !(source === 'clone' && e.burn?.damage > hit * .2))
+    e.burn = { byGuest, source, damage: hit * .2, ticks: 3, in: e.burn?.in ?? 1 }
   if (ice) e.frozen = 2
   if (shock) {
     e.charged = 2
@@ -21,10 +23,16 @@ export function inflict(e, p, hit, byGuest, random = Math.random, force = false)
   }
   if (poison) {
     const doses = e.doses ??= []
-    const oldest = doses.length >= 3 ? doses.shift() : null
-    doses.push({ byGuest, damage: hit * .1, ticks: 5, in: oldest?.in ?? 1 })
+    const index = source === 'clone' ? doses.findIndex(d => d.damage <= hit * .1) : 0
+    if (doses.length < 3 || index >= 0) {
+      const oldest = doses.length >= 3 ? doses.splice(index, 1)[0] : null
+      doses.push({ byGuest, source, damage: hit * .1, ticks: 5, in: oldest?.in ?? 1 })
+    }
   }
-  if ((fire || poison) && e.burn && e.doses?.length) e.chemical = { guest: byGuest, damage: hit * .2 }
+  if ((fire || poison) && e.burn && e.doses?.length) {
+    if (source !== 'clone' || !(e.chemical?.damage > hit * .2))
+      e.chemical = { guest: byGuest, source, damage: hit * .2 }
+  }
   if ((shock || poison) && e.charged > 0 && e.doses?.length) e.neuro = 2
   return {
     thermal: !!((fire || ice) && e.burn && e.frozen > 0),
@@ -39,7 +47,7 @@ export function statusTick(e, dt, damage) {
     while (dot.in <= 1e-8 && dot.ticks && e.hp > 0) {
       dot.in++
       dot.ticks--
-      damage(e, dot.damage * (dot !== e.burn && e.frozen > 0 ? 2 : 1), dot.byGuest)
+      damage(e, dot.damage * (dot !== e.burn && e.frozen > 0 ? 2 : 1), dot.byGuest, dot.source)
     }
     return dot.ticks > 0
   }
