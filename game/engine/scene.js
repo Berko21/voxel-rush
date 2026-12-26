@@ -1,3 +1,4 @@
+import { drawElements } from '../assets/elements.js'
 import { drawCrate, drawMeteor } from '../assets/events.js'
 import { bodyScale } from '../balance/events.js'
 import { encounter } from './encounter.js'
@@ -194,14 +195,8 @@ export function paint() {
     const flags = e.status ?? statusFlags(e)
     if (flags && d < 32) {
       const size = scale[e.type] * bodyScale(game.event, e.type)
-      const y = e.y + (e.type === 1 ? .7 : size * (e.type > 2 ? 2.75 : 2.12))
       if (flags & 1) flames(draw, e.type === 1 ? { ...e, y: e.y - .4 } : e, size, true)
-      for (let i = 1; i < 4; i++) {
-        if (!(flags & (1 << i))) continue
-        const phase = game.elapsed * 3 + e.phase + i * PI / 2
-        draw(spark[[6, 8, 7, 9][i]], e.x + cos(phase) * .4, y + sin(phase * 2) * .1,
-          e.z + sin(phase) * .4, phase, .12)
-      }
+      if (flags & 14) drawElements(draw, e, flags, size, d)
     }
     if (game.event === 'bounty' && e.id === 1) {
       draw(glow,e.x,2.48,e.z,game.elapsed*4,2)

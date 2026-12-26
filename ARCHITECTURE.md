@@ -4,6 +4,7 @@
 
 | Задача | Начать здесь | Связанный код |
 | --- | --- | --- |
+| Лёд, разряды, отравление | `assets/elements.js`, `upgrades/elements.js` | `engine/scene.js`, `multiplayer/link.js`, `../tests/session.mjs` |
 | Эффекты горения | `assets/fire.js` | `assets/support.js`, `engine/scene.js`, `../tests/session.mjs` |
 | Итоги и личные убийства | `ui/results.js`, `engine/session.js` | `engine/damage.js`, `multiplayer/sync.js` |
 | Статичные машины и скамейки | `maps/city.js` | `enemies/navigation.js`, `ui/radar.js`, `../tests/duo.mjs` |

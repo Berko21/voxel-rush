@@ -62,6 +62,7 @@ grant(p, card(p, 'shock'), 10)
 const e = { type: 0, id: 1, state: 'walk', x: 0, y: 0, z: 1, hp: 500, max: 500 }
 for (let i = 0; i < 5; i++) inflict(e, p, 100, true, () => 0)
 assert.equal(statusFlags(e), 15)
+assert.equal(statusFlags({ charged: 1, stunned: 0 }), 4)
 assert.equal(e.doses.length, 3)
 assert.equal(unpackScene(packScene([e], [], [], [], [])).enemies[0].status, 15)
 const boss = { ...e, type: 4, stunned: 0, burn: null, doses: null }

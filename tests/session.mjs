@@ -168,3 +168,29 @@ assert.ok(meshes.every(m => m.every(Number.isFinite)))
 flames(sample, {...zone,x:zone.x+50}, 2.5)
 assert.equal(meshes.length, 5)
 console.log('Animated flame loop, mesh reuse, quality and culling OK')
+
+const { drawElements } = get('assets/elements')
+const target = {x:0,y:0,z:3,type:0,id:7}
+const poses = (flags, distance = 4, actor = target) => {
+  const calls = []
+  drawElements((...args) => calls.push(args),actor,flags,1,distance)
+  return calls
+}
+for (const flag of [2,4,8]) {
+  let length = 0
+  for (const level of ['low','medium','high']) {
+    get('engine/quality').setQuality(level)
+    const [[mesh]] = poses(flag)
+    assert.ok(mesh.length > length && mesh.every(Number.isFinite))
+    length = mesh.length
+    assert.equal(poses(flag)[0][0], mesh)
+    game.elapsed += .21
+    assert.notEqual(poses(flag)[0][0], mesh)
+  }
+}
+assert.equal(poses(15).length,3)
+assert.equal(poses(1).length,0)
+assert.equal(poses(14,32).length,0)
+assert.equal(poses(14,5,{...target,type:1,y:2})[0][8],.45)
+assert.ok(poses(14,21)[0][0].length < poses(14)[0][0].length)
+console.log('Ice, shock and poison animation, stacking, quality, drone scale and cache OK')
