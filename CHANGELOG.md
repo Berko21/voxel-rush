@@ -1,6 +1,6 @@
 # История Voxel Rush
 
-## 27 декабря 2026 · main
+## 27 декабря 2026 · [выпуск 12](https://github.com/Berko21/voxel-rush/tree/releases/site-v12)
 
 **Слоты примочек**
 

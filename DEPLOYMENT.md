@@ -6,6 +6,7 @@
 | Проект Sites | `appgprj_6b2959be26a8819188d92052e27ad440` |
 | Разработка | [Berko21/voxel-rush](https://github.com/Berko21/voxel-rush) · `main` |
 | Сервер | Worker из `dist/server/index.js`, D1 с привязкой `DB` |
+| Версия 12 | [Исходники](https://github.com/Berko21/voxel-rush/tree/releases/site-v12) · коммит Sites `005d1e55e71d8571e9e07b432a78d868450ad25b` |
 | Версия 11 | [Исходники](https://github.com/Berko21/voxel-rush/tree/releases/site-v11) · коммит Sites `b6fc360c6dacf84724af30c4d5894ec76b826e49` |
 | Версия 10 | [Исходники](https://github.com/Berko21/voxel-rush/tree/releases/site-v10) · коммит Sites `930c2c5534c42896d241649f82d1f89540ea1e53` |
 | Версия 9 | [Исходники](https://github.com/Berko21/voxel-rush/tree/releases/site-v9) · коммит Sites `b78926700d80659439aaef78277c1a297889f6ca` |
