@@ -4,12 +4,49 @@ import { active, validSwap } from '../balance/builds.js'
 import { aid } from './team.js'
 import { armorLimit, catalog, effectiveCard, bonus, factor, level, makeCard, perks } from '../balance/perks.js'
 
+// Store only the changes made by a deal. Later upgrades must survive a swap.
+function scaleHealth(p, multiplier) {
+  const delta = p.dealHealth = {}
+  for (const field of ['max', 'heartBonus', 'mealBonus']) {
+    if (!p[field]) continue
+    const before = p[field]
+    p[field] = Math.max(field === 'max' ? 1 : 0, Math.round(before * multiplier))
+    delta[field] = p[field] - before
+  }
+}
+
+function endDeal(p, key) {
+  if (p.dealHealth) {
+    for (const [field, change] of Object.entries(p.dealHealth)) p[field] -= change
+    delete p.dealHealth
+  }
+  if (key === 'glass') {
+    p.armor = p.storedArmor || 0
+    delete p.storedArmor
+  }
+  if (key === 'immortal') p.reviveIn = 0
+  if (key === 'contract') p.drainTime = 0
+  if (key === 'gambler') p.dealIndex = 0
+  if (key === 'roulette') p.rouletteCount = 0
+  if (key === 'timeLord') { p.timeCycle = 0; p.timeStarted = false }
+  if (key === 'king') {
+    p.royalKills = 0
+    p.raised = level(p, 'necro') ? (p.raised || []).filter(u => !u.royal).slice(0,3) : []
+  }
+}
+
 function removePerk(p, id) {
   const key = perks[id].key
   if (key === 'health') p.max -= bonus(p, key)
   if (key === 'armor') p.armor = 0
   const tank = active(p, 'tank')
   delete p.levels[id]
+  if (perks[id].tier === 4) endDeal(p, key)
+  if (p.dealHealth && (key === 'heart' || key === 'devour')) {
+    const field = key === 'heart' ? 'heartBonus' : 'mealBonus'
+    p.dealHealth.max -= p.dealHealth[field] || 0
+    delete p.dealHealth[field]
+  }
   if (tank && !active(p, 'tank')) p.max -= 50
   if (key === 'satellite') p.laserTicks = 0
   if (key === 'clone') p.copyUnit = null
@@ -66,16 +103,13 @@ export function grant(p, card, wave = 0, remove = null) {
       p.hp = p.max
       break
     case 'glass':
-      p.max = Math.max(1, Math.round(p.max * .3))
-      if (p.heartBonus) p.heartBonus = Math.round(p.heartBonus * .3)
-      if (p.mealBonus) p.mealBonus = Math.round(p.mealBonus * .3)
+      scaleHealth(p, .3)
+      p.storedArmor = p.armor
       p.hp = Math.min(p.hp, p.max)
       p.armor = 0
       break
     case 'immortal':
-      p.max *= 2
-      if (p.heartBonus) p.heartBonus *= 2
-      if (p.mealBonus) p.mealBonus *= 2
+      scaleHealth(p, 2)
       p.reviveIn = 0
       break
   }
@@ -107,7 +141,10 @@ export function afterWave(p, wave = 0, random = Math.random) {
     }
   }
   if (level(p, 'gold') && p.max > 30) {
-    p.max = Math.max(30, p.max - 2)
+    const loss = Math.min(2,p.max-30)
+    const delta = p.dealHealth ??= { max: 0 }
+    delta.max -= loss
+    p.max -= loss
     p.hp = Math.min(p.hp, p.max)
     p.armor = Math.min(p.armor, armorLimit(p))
   }

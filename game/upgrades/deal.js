@@ -35,6 +35,10 @@ export function rollDeal(p, wave, random = Math.random, ally = null, extra = fal
     return card
   }
 
+  if (!extra && mythChance(wave) && random() < mythChance(wave)) {
+    const deal = draw(4)
+    if (deal) cards.push(deal)
+  }
   if (level(p, 'gambler')) {
     p.dealIndex = (p.dealIndex || 0) + 1
     while (cards.length < choiceCount(p)) {
@@ -43,10 +47,6 @@ export function rollDeal(p, wave, random = Math.random, ally = null, extra = fal
       cards.push(card)
     }
     return cards
-  }
-  if (!extra && mythChance(wave) && random() < mythChance(wave)) {
-    const deal = draw(4)
-    if (deal) cards.push(deal)
   }
   if (p.dryWaves >= 20) {
     const guaranteed = draw(3)

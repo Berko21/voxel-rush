@@ -12,7 +12,7 @@ export function recruit(p, e, random = Math.random) {
   if (!guaranteed && !(level(p, 'necro') && random() < .15)) return
   const list = p.raised ??= []
   if (list.length >= (king ? 5 : 3)) return
-  list.push({ kind: 3 + e.type, x: e.x, z: e.z, y: e.type === 1 ? e.y : 1,
+  list.push({ royal: !!guaranteed, kind: 3 + e.type, x: e.x, z: e.z, y: e.type === 1 ? e.y : 1,
     yaw: 0, wait: .25, flash: 0, life: 15, power: e.power || 12 })
 }
 

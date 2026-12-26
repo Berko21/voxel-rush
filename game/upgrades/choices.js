@@ -1,4 +1,5 @@
-import { choiceCount, level, makeCard, mimicPool, perks } from '../balance/perks.js'
+import { guns } from '../balance/weapons.js'
+import { choiceCount, magazine, level, makeCard, mimicPool, perks } from '../balance/perks.js'
 import { play } from '../engine/audio.js'
 import { resume, stop } from '../engine/session.js'
 import { game } from '../engine/state.js'
@@ -64,6 +65,11 @@ function award(p, ammo, card, wave, remove) {
   if (!card) return 'Выбор пропущен'
   const text = grant(p, card, wave, remove)
   if (p === game.hero) observe(p)
+  if (perks[remove]?.key === 'single') ammo.forEach((a,i) => {
+    const refill = Math.min(a[1],magazine(p,guns[i])-a[0])
+    a[0] += refill
+    a[1] -= refill
+  })
   if (level(p, 'single')) for (const a of ammo) {
     const surplus = Math.max(0, a[0] - 1)
     a[1] += surplus

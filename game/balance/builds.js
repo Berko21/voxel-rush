@@ -55,7 +55,8 @@ export function slots(p, wave) {
 export function replacements(p, card, wave) {
   card = effectiveCard(p, card)
   const q = perks[card.id]
-  if (!q.tier || q.tier === 4 || level(p, q.key)) return []
+  if (!q.tier || level(p, q.key)) return []
+  if (q.tier === 4) return catalog.filter(c => c.tier === 4 && level(p, c.key))
   const { used, limit, free, extra } = slots(p, wave)
   if (free || used[q.tier] < limit[q.tier]) return []
   // A player can move Bali's extra slot by removing a card from the overflowing tier.

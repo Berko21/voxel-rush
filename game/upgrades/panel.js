@@ -91,6 +91,15 @@ export function renderOffer(cards, commit) {
     confirm.textContent = options.length ? 'Заменить' : 'Подтвердить'
     const description = progress + preview(card)
     remove = null
+    if (q.tier === 4 && options.length) {
+      const old = options[0]
+      remove = old.id
+      list.hidden = true
+      back.hidden = confirm.disabled = false
+      detail.textContent = 'Уйдёт «' + old.name + '» · ' + old.description +
+        '\nВзамен «' + q.name + '» · ' + q.description
+      return
+    }
     confirm.disabled = !!options.length
     back.hidden = list.hidden = !options.length
     const display = () => {
@@ -152,8 +161,10 @@ export function renderOffer(cards, commit) {
       deal = true
       delayConfirmation()
       back.hidden = false
-      detail.textContent = 'Сделка необратима. ' + perks[card.id].description
-      confirm.textContent = 'Принять сделку'
+      const next = perks[card.id]
+      detail.textContent = (remove == null ? 'Принять «' + next.name + '»?' :
+        'Заменить «' + perks[remove].name + '» на «' + next.name + '»?') + '\n' + next.description
+      confirm.textContent = remove == null ? 'Принять сделку' : 'Заменить сделку'
       return
     }
     confirm.disabled = true
