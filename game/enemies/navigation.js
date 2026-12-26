@@ -1,4 +1,4 @@
-import { blocked, clear, move, edge } from '../maps/city.js'
+import { brokenProps, props, blocked, clear, move, edge } from '../maps/city.js'
 import { radius } from '../balance/enemies.js'
 const { max, hypot, floor, sin, cos, PI } = Math
 const side = edge * 2,
@@ -13,7 +13,21 @@ const idx = (x, z) => floor(x + edge) + floor(z + edge) * side,
 const steps = [-1, 1, -side, side]
 for (let i = 0; i < N; i++) wall[i] = Number(blocked(X(i), Z(i), 0.86))
 
+let layout = 0
 export function field(p) {
+  // Refresh only the cells around objects that changed since the last path search.
+  if (layout !== brokenProps) {
+    for (const o of props) {
+      if (floor(layout / o.bit) % 2 === floor(brokenProps / o.bit) % 2) continue
+      for (let x = floor(o.x - o.w - 1); x <= o.x + o.w + 1; x++)
+        for (let z = floor(o.z - o.d - 1); z <= o.z + o.d + 1; z++) {
+          if (x < -edge || x >= edge || z < -edge || z >= edge) continue
+          const i = idx(x, z)
+          wall[i] = Number(blocked(X(i), Z(i), .86))
+        }
+    }
+    layout = brokenProps
+  }
   const goal = idx(p.x, p.z)
   let cache = paths.get(p)
   if (!cache) {
@@ -21,7 +35,8 @@ export function field(p) {
     paths.set(p, cache)
   }
   dist = cache.dist
-  if (goal === cache.goal) return
+  if (goal === cache.goal && cache.layout === layout) return
+  cache.layout = layout
   cache.goal = goal
   let k = goal
   if (wall[k]) {

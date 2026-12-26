@@ -1,3 +1,5 @@
+import { results } from '../ui/results.js'
+import { resetProps } from '../maps/city.js'
 import { clearVisuals } from '../upgrades/support.js'
 import { inventory } from '../upgrades/panel.js'
 import { guns } from '../balance/weapons.js'
@@ -28,7 +30,7 @@ export function over() {
   play(170, 0.7, 0.12, 'triangle', 35)
   if (game.hero?.practice) {
     modal('<h2>Полигон</h2><p>Волна ' + game.stage + ' · Убийств ' + game.kills +
-      '</p><p>Результат тренировки не учитывается в рейтинге.</p><button class="orange" id="ok">В меню</button>', menu)
+      '</p>' + results() + '<p>Результат тренировки не учитывается в рейтинге.</p><button class="orange" id="ok">В меню</button>', menu)
     return
   }
   let score = game.points + floor(game.elapsed) * 5
@@ -40,8 +42,8 @@ export function over() {
         game.stage +
         ' · Убийств ' +
         game.kills +
-        '</p><button class="orange" id="ok">В меню</button>',
-      menu,
+        '</p>' + results() + '<button class="orange" id="ok">В меню</button>',
+      menu, true,
     )
     return
   }
@@ -59,7 +61,7 @@ export function over() {
       game.stage +
       '</p><p>Личный рекорд на устройстве · ' +
       best +
-      '</p><p class="sub" id="saved">Сохраняю результат…</p><button class="orange" id="again">Ещё раз</button><div class="two"><button id="board">Топ-5</button><button id="back">В меню</button></div>',
+      '</p>' + results() + '<p class="sub" id="saved">Сохраняю результат…</p><button class="orange" id="again">Ещё раз</button><div class="two"><button id="board">Топ-5</button><button id="back">В меню</button></div>',
     menu,
   )
   $('again').onclick = start
@@ -128,6 +130,7 @@ export function start() {
   game.meteors = []
   const name = identify()
   if (!name) return
+  resetProps()
   play(340, 0.13, 0.06, 'square', 670)
   show('screen', true)
   show('lobby', false)
@@ -145,6 +148,7 @@ export function start() {
   game.p = game.hero = {
     skin: game.skinIndex,
     nick: name,
+    frags: 0,
     sync: 0,
     kx: 0,
     kz: 0,

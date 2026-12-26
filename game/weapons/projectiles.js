@@ -2,10 +2,10 @@ import { bodyScale } from '../balance/events.js'
 import { detonateShot } from '../upgrades/epic.js'
 import { blast, scale } from '../balance/enemies.js'
 import { crunch } from '../engine/audio.js'
-import { area, burst, harm, strike } from '../engine/damage.js'
+import { area, burst, harm, hitProp, strike } from '../engine/damage.js'
 import { abs, ceil, hypot, min } from '../engine/math.js'
 import { game } from '../engine/state.js'
-import { blocked } from '../maps/city.js'
+import { blocked, obstacleAt } from '../maps/city.js'
 import { team } from '../multiplayer/team.js'
 
 // Bound hit compensation to 220 ms. Geometry still blocks projectiles.
@@ -25,7 +25,9 @@ export function updateBullet(b, dt) {
     b.x += (b.vx * dt) / steps
     b.y += (b.vy * dt) / steps
     b.z += (b.vz * dt) / steps
-    if (b.y < 0 || b.y > 22 || blocked(b.x, b.z, 0, b.y)) {
+    const obstacle = obstacleAt(b.x, b.z, 0, b.y)
+    if (b.y < 0 || b.y > 22 || obstacle !== undefined) {
+      if (b.y >= 0 && !b.enemy && obstacle?.bit) hitProp(obstacle, b.damage)
       if (b.cursed) missed(b)
       if (!b.enemy && (b.anti || b.explosive || b.jackpot)) {
         const at = { x: b.x - b.vx * dt / steps, y: b.y - b.vy * dt / steps, z: b.z - b.vz * dt / steps }

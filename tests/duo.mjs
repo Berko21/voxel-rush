@@ -429,3 +429,52 @@ assert.equal(sent[1].pick.index, 1)
 pump.close()
 inflight.shift()({})
 console.log('Urgent choice leaves as soon as the busy relay becomes available OK')
+
+const owner = await client('host'), visitor = await client('guest')
+const match = owner.game
+match.hero.nick = 'Host'
+match.friend.nick = 'Guest'
+match.hero.levels = {3: 3}
+match.friend.levels = {1: 2}
+visitor.game.hero.nick = 'Guest'
+visitor.game.room.peer.nick = 'Host'
+const city = owner.get('maps/city')
+const remoteCity = visitor.get('maps/city')
+assert.equal(city.props.length, 48)
+const bench = city.props.find(o => o.kind === 'bench')
+const car = city.props.find(o => o.kind === 'car')
+const shoot = (o, damage) => owner.get('weapons/projectiles').updateBullet({
+  x:o.x, y:o.h/2, z:o.z-o.d-.1, vx:0, vy:0, vz:20, age:0, damage,
+}, .02)
+shoot(car, 100)
+assert.ok(city.blocked(car.x, car.z))
+shoot(car, 100)
+assert.ok(!city.blocked(car.x, car.z))
+owner.get('weapons/grenades').grenadeTick({
+  x:bench.x, z:bench.z+1, y:.5, vx:0, vy:0, vz:0, life:0, damage:1,
+}, .01)
+assert.equal(bench.hp, 0)
+assert.equal(match.kills, 0)
+city.damageProp(city.props.at(-1), 500)
+visitor.receive(owner.frame())
+assert.equal(remoteCity.brokenProps, city.brokenProps)
+assert.ok(!remoteCity.blocked(car.x, car.z))
+assert.ok(!remoteCity.blocked(bench.x, bench.z))
+remoteCity.resetProps()
+assert.ok(remoteCity.blocked(car.x, car.z))
+assert.equal(owner.frame().result, undefined)
+for (const byGuest of [true, false, true]) {
+  const enemy = {type:0, x:0, y:0, z:4, hp:1}
+  match.enemies.push(enemy)
+  owner.get('engine/damage').kill(enemy, byGuest)
+}
+match.mode = 'dead'
+visitor.receive(owner.frame())
+assert.equal(visitor.game.hero.frags, 2)
+assert.equal(visitor.game.friend.frags, 1)
+for (const side of [owner, visitor]) {
+  const html = side.get('ui/results').results()
+  assert.match(html, /Guest<b>Убийств · 2.*?Здоровье ×2/)
+  assert.match(html, /Host<b>Убийств · 1.*?Калибр ×3/)
+}
+console.log('Breakable cars, benches, collision reset, remote map and personal end results OK')

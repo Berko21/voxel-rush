@@ -9,7 +9,7 @@ import { crunch } from '../engine/audio.js'
 import { abs, clamp, hypot, max, min } from '../engine/math.js'
 import { over, resume, start, stop } from '../engine/session.js'
 import { game } from '../engine/state.js'
-import { blocked, clear, move } from '../maps/city.js'
+import { blocked, clear, move, brokenProps, applyBroken } from '../maps/city.js'
 import { packScene, unpackScene } from './link.js'
 import { smoothActor } from './prediction.js'
 import { asPartner, guest } from './team.js'
@@ -63,9 +63,11 @@ export function packet(q) {
   return {
     profile,
     mode: game.mode,
+    broken: brokenProps ? String(brokenProps) : undefined,
+    result: game.mode === 'dead' ? { levels: game.hero.levels, kills: game.hero.frags } : undefined,
     host: { x, y, z, yaw, hp, ...teamState(game.hero) },
     // Send the inventory until acknowledged, rather than on every movement packet.
-    player: partnerState(game.friend, q.inventoryWave !== q.learned),
+    player: partnerState(game.friend, game.mode === 'dead' || q.inventoryWave !== q.learned),
     inventoryWave: q.inventoryWave,
     gear: { ammo, slot, reloading, throwWait },
     ack: q.ack,
@@ -235,6 +237,7 @@ export function readState(q, s) {
   game.ammo = g.ammo
   if (g.slot === q.actions.slot && s.ack?.reload === q.actions.reload) game.reloading = g.reloading
   if (s.ack?.grenade === q.actions.grenade) game.throwWait = g.throwWait
+  applyBroken(Number(s.broken ?? 0))
   const scene = unpackScene(s)
   game.event = Object.hasOwn(labels, s.event) ? s.event : ''
   game.intro = Number.isFinite(s.intro) ? clamp(s.intro, 0, briefing(game.event)) : 0
@@ -267,6 +270,12 @@ export function readState(q, s) {
     smoothActor(e, oldStage === game.stage && !(game.event === 'anomaly' && game.eventTime % 10 < interval) ? before.get(e.id) : null, interval),
   )
   if (s.mode === 'dead') {
+    const n = s.result?.kills
+    game.friend.frags = Number.isSafeInteger(n) ? clamp(n, 0, game.kills) : 0
+    game.p.frags = game.kills - game.friend.frags
+    game.friend.levels = {}
+    for (const [id, rank] of Object.entries(s.result?.levels || {}))
+      if (Number.isSafeInteger(rank) && rank > 0 && rank <= perks[id]?.cap) game.friend.levels[id] = rank
     over()
     return
   }

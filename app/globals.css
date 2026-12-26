@@ -275,3 +275,14 @@ canvas{display:block;width:100%;height:100%}
  #markTarget{top:105px;left:90px}
  .touch #markers{bottom:31%}
 }
+
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.results article{padding:12px;background:#10162a;border-top:3px solid #ffb246}
+.results article+article{border-color:#55e6d4}
+.results header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;overflow-wrap:anywhere}
+.results b{font-weight:400;color:#ffca70}
+.results summary,.results p{color:#adbdd9;font-size:14px;margin-top:10px;text-align:left}
+.results summary{cursor:pointer}
+.results details div{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.results span{background:#202b45;color:#d6dcec;font:600 13px/1.4 system-ui;padding:4px 7px;border-radius:4px}
+.results .tier1{color:#78caff}.results .tier2{color:#cf9bff}.results .tier3{color:#ffbe59}.results .tier4{color:#ff8484}.results .tier5{color:#55e6d4}

@@ -14,7 +14,7 @@ export function radar(marks = []) {
     dz = (z) => (game.p.z - z) * 4.25
   map.fillStyle = '#9aa9bd'
   for (const o of obstacles)
-    if (abs(o.x - game.p.x) < 32 && abs(o.z - game.p.z) < 32)
+    if (o.hp !== 0 && abs(o.x - game.p.x) < 32 && abs(o.z - game.p.z) < 32)
       map.fillRect(dx(o.x) - o.w * 4.25, dz(o.z) - o.d * 4.25, max(2, o.w * 8.5), max(2, o.d * 8.5))
   for (const o of game.loot) {
     if (game.event === 'vampire' && !game.rest && o.k === 0) continue
