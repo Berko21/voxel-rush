@@ -17,6 +17,10 @@ const managedLinux = readExecutionProfile() === "managed-linux";
 
 const localBindingConfig = {
   main: "./worker/index.ts",
+  ...(process.env.DUO_SOCKET === "1" ? {
+    durable_objects: {bindings:[{name:"ARENA", class_name:"Arena"}]},
+    migrations: [{tag:"arena-v1", new_sqlite_classes:["Arena"]}],
+  } : {}),
   compatibility_flags: ["nodejs_compat"],
   d1_databases: d1
     ? [

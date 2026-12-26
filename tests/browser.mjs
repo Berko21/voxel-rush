@@ -85,6 +85,10 @@ try {
     await page.locator('#hud').waitFor()
     await page.locator('#partner').filter({ hasText: nick }).waitFor()
   }
+  if (process.env.DUO_SOCKET === '1') {
+    for (const page of [host, guest])
+      await page.locator('#network').filter({ hasText: '· WS ·' }).waitFor()
+  }
   assert.deepEqual(errors, [])
   console.log('Chromium: two profiles, room, relay, both players in battle OK')
 } finally {

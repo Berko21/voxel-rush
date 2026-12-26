@@ -11,7 +11,7 @@ import { over, resume, start, stop } from '../engine/session.js'
 import { game } from '../engine/state.js'
 import { blocked, clear, move, brokenProps, applyBroken } from '../maps/city.js'
 import { packScene, unpackScene } from './link.js'
-import { smoothActor } from './prediction.js'
+import { smoothActor, trackInterval } from './prediction.js'
 import { asPartner, guest } from './team.js'
 import { $, hide, modal, note } from '../ui/dom.js'
 import { menu } from '../ui/menu.js'
@@ -46,7 +46,7 @@ export function packet(q) {
       game.queued = false
     }
     const { x, y, z, vy, kx, kz, yaw, pitch, sync } = game.p
-    const viewed = (q.simulation || 0) + clamp((performance.now() - q.lastRemote) / 1000, 0, 0.145)
+    const viewed = (q.simulation || 0) + clamp((performance.now() - q.lastRemote) / 1000, 0, q.ahead ?? .145)
     return {
       profile,
       viewed,
@@ -229,6 +229,7 @@ export function readState(q, s) {
     })
   const oldStage = game.stage,
     interval = s.elapsed - (q.simulation ?? s.elapsed)
+  trackInterval(q, interval)
   q.simulation = s.elapsed
   game.friend = smoothActor(s.host, game.friend, interval)
   readTeam(game.friend, s.host)

@@ -14,13 +14,13 @@ export async function POST(req:Request){
   const id=crypto.randomUUID().slice(0,8).toUpperCase(),token=crypto.randomUUID()
   await db.batch([db.prepare('DELETE FROM rooms WHERE updated<?').bind(expired),
    db.prepare('INSERT INTO rooms(code,host,state,updated) VALUES(?,?,?,?)').bind(id,token,data,now)])
-  return out({code:id,key:token})
+  return out({code:id,key:token,socket:!!env.ARENA})
  }
  if(typeof code!=='string'||!/^[A-F0-9]{8}$/.test(code))return out({},400)
  if(action==='join'){
   const token=crypto.randomUUID()
   const row=await db.prepare('UPDATE rooms SET guest=?,input=?,joined=? WHERE code=? AND guest IS NULL AND updated>? RETURNING state AS packet').bind(token,data,now,code,expired).first()
-  return row?out({...row,key:token,code}):out({},409)
+  return row?out({...row,key:token,code,socket:!!env.ARENA}):out({},409)
  }
  if(typeof key!=='string'||key.length!==36||!['host','guest','leave'].includes(action))return out({},400)
  if(action==='leave'){

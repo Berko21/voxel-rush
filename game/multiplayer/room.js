@@ -76,6 +76,7 @@ export async function connect(action, code) {
     if (game.room !== session) return
     session.code = data.code
     session.key = data.key
+    session.socket = data.socket === true
     session.last = performance.now()
     if (data.packet) session.peer = peerProfile(data.packet.profile)
     modal(

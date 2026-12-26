@@ -61,13 +61,14 @@ export function advance(dt) {
     }
     game.p = game.hero
     if (e.state !== 'walk') continue
+    const size = bodyScale(game.event, e.type)
     for (let o of game.enemies) {
       if (o === e || (o.type === 1) !== (e.type === 1)) continue
-      let a = e.x - o.x,
-        b = e.z - o.z,
-        d = hypot(a, b),
-        gap = bodyScale(game.event,e.type) * (radius[e.type] + radius[o.type]) + 0.44
-      if (d < gap && d > 0.001)
+      const a = e.x - o.x, b = e.z - o.z
+      const gap = size * (radius[e.type] + radius[o.type]) + 0.44
+      if (a*a + b*b >= gap*gap) continue
+      const d = hypot(a, b)
+      if (d > 0.001)
         move(e, (a * (gap - d) * 0.38) / d, (b * (gap - d) * 0.38) / d, radius[e.type])
     }
   }

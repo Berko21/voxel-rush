@@ -478,3 +478,37 @@ for (const side of [owner, visitor]) {
   assert.match(html, /Host<b>Убийств · 1.*?Калибр ×3/)
 }
 console.log('Breakable cars, benches, collision reset, remote map and personal end results OK')
+
+const { encoder, decoder } = owner.get('multiplayer/delta')
+const encode = encoder()
+let decode = decoder(), ack = 0, bytes = 0, packed = 0
+for (let seq = 1; seq <= 300; seq++) {
+  const stage = seq < 173 ? 4 : 5
+  const units = Array.from({length:32 - (seq % 7 === 0 ? 1 : 0)}, (_, i) =>
+    [i+1, 0, i + seq / 10, 0, seq, 'walk', 0, 0, 0, 0, seq, 0, null, null, 100, 100])
+  if (seq % 5 === 0) units[1].push(null, 2)
+  const msg = { stage, mode:'play', seq, units }
+  bytes += JSON.stringify(msg).length
+  encode(msg, ack)
+  packed += JSON.stringify(msg).length
+  if (seq === 173) assert.ok(!msg.base)
+  if (seq % 11 === 1) continue
+  if (seq === 39) decode = decoder()
+  const wire = JSON.parse(JSON.stringify(msg))
+  ack = decode(wire)
+  if (wire.base && !ack) {
+    assert.equal(seq, 39)
+    continue
+  }
+  assert.equal(JSON.stringify(wire.units), JSON.stringify(units))
+}
+assert.ok(packed < bytes * .7)
+const { trackInterval } = owner.get('multiplayer/prediction')
+const timing = {}
+trackInterval(timing,.033)
+assert.equal(timing.ahead,.09)
+trackInterval(timing,.3)
+assert.ok(timing.ahead > .145 && timing.ahead <= .22)
+trackInterval(timing, 2)
+assert.equal(timing.ahead,.145)
+console.log('Acknowledged rosters, lost frames, decoder reset, stage boundary and jitter limits OK')

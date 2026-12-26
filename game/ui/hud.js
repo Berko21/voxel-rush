@@ -104,7 +104,7 @@ export function performanceLabel(fps, room) {
   const label = fps + ' FPS'
   if (!room) return label
   const ping = Number.isFinite(room.rtt) ? Math.round(room.rtt) : '…'
-  return label + (room.direct ? ' · P2P · ' : ' · Сервер · ') + ping + ' мс'
+  return label + (room.direct ? ' · P2P · ' : room.socketActive ? ' · WS · ' : ' · Сервер · ') + ping + ' мс'
 }
 
 export function updatePerformance(now) {

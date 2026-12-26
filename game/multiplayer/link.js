@@ -1,8 +1,11 @@
+import { encoder, decoder } from './delta.js'
 import { statusFlags } from '../upgrades/elements.js'
 
-// Self-contained snapshots with monotonically increasing sequence numbers.
+// Snapshots use sequence numbers and optional acknowledged enemy rosters.
 // Missing or late frames never block the next one.
 export function link(q, io) {
+  const encode = encoder(), decode = decoder()
+  let roster, socket, socketAt, triedSocket = false
   const now = () => performance.now()
   let pc,
     channel,
@@ -28,7 +31,7 @@ export function link(q, io) {
     delay = 100,
     failures = 0,
     nextRetry = 0
-  const ready = () => channel?.readyState === 'open'
+  const ready = () => channel?.readyState === 'open' || channel?.readyState === 1
   const direct = (t) => ready() && t - lastDirect < 750 && t - lastAck < 1100
   function shutdown() {
     try {
@@ -44,7 +47,30 @@ export function link(q, io) {
       try {
         channel.send('{"left":true}')
       } catch {}
+    socket?.close()
     shutdown()
+  }
+  // Allow ICE to establish the direct path first. Until both peers exchange
+  // live messages, the normal HTTP relay continues to run.
+  function openSocket() {
+    triedSocket = true
+    try {
+      const url = new URL('/api/arena/' + q.code, location.href)
+      url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+      socket = new WebSocket(url)
+      socket.onopen = () => {
+        if (closed) return socket.close()
+        socket.send(JSON.stringify({ side:q.side, key:q.key }))
+      }
+      socket.onmessage = e => {
+        if (closed || e.data !== 'ready' || direct(now())) return socket.close()
+        q.noRTC = true
+        shutdown()
+        lastDirect = lastAck = -Infinity
+        attach(socket)
+        wake()
+      }
+    } catch { socket?.close() }
   }
   function attach(dc) {
     if (closed) {
@@ -58,6 +84,7 @@ export function link(q, io) {
       wake()
     }
     dc.onmessage = (ev) => {
+      if (channel !== dc) return
       if (closed || typeof ev.data !== 'string' || ev.data.length > 94000) return
       try {
         receive(JSON.parse(ev.data), true, 0)
@@ -115,6 +142,10 @@ export function link(q, io) {
   function frame(t, relay, heartbeat = false) {
     const msg = heartbeat ? { profile: q.me, heartbeat: true } : io.snapshot()
     msg.seq = ++seq
+    if (!heartbeat) {
+      if (q.side === 'guest') msg.roster = roster ?? 0
+      else if (roster != null) encode(msg, roster)
+    }
     msg.t = Math.round(t)
     msg.echo = echo
     msg.held = Math.round(t - arrival)
@@ -148,6 +179,10 @@ export function link(q, io) {
       const ms = t - s.echo - s.held
       if (ms >= 0 && ms < 5000) q.rtt = q.rtt == null ? ms : 0.77 * q.rtt + 0.23 * ms
     }
+    if (q.side === 'guest') {
+      roster = decode(s)
+      if (s.base && !roster) return
+    } else if (Number.isSafeInteger(s.roster)) roster = s.roster
     io.receive(s)
   }
   async function relay(t, heartbeat) {
@@ -182,13 +217,19 @@ export function link(q, io) {
     const t = now(),
       fast = direct(t),
       active = io.active()
-    q.direct = fast
+    if (q.socket && q.peer && !triedSocket && !fast && typeof WebSocket !== 'undefined') {
+      socketAt ??= t + (typeof RTCPeerConnection === 'undefined' ? 0 : 3500)
+      if (t >= socketAt) openSocket()
+    }
+    q.socketActive = fast && channel === socket
+    q.direct = fast && !q.socketActive
     if (q.peer ? t - lastPeer > 22000 : failures > 8) {
       io.lost()
       return
     }
     // Send small guest inputs at 40 Hz. Keep the heavier world snapshots at 30 Hz.
-    const step = active ? (q.side === 'guest' ? 25 : 33) : 120
+    const crowded = channel?.bufferedAmount > 8000 || q.rtt > 200
+    const step = !active ? 120 : q.side === 'guest' ? 25 : crowded ? 55 : 33
     let sent = false
     if (ready() && (urgent || t - lastSend >= step) && channel.bufferedAmount < 16000) {
       try {

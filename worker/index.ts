@@ -2,8 +2,17 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
+export { Arena } from './arena'
+
 const worker = {
   fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+    const url = new URL(request.url)
+    const match = /^\/api\/arena\/([A-F0-9]{8})$/.exec(url.pathname)
+    if (match && env.ARENA) {
+      if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket' ||
+          request.headers.get('Origin') !== url.origin) return new Response(null, {status:403})
+      return env.ARENA.get(env.ARENA.idFromName(match[1])).fetch(request)
+    }
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.

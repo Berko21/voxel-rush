@@ -5,6 +5,19 @@ import { bang } from '../engine/audio.js'
 import { clamp, hypot, max, min } from '../engine/math.js'
 import { game } from '../engine/state.js'
 
+// Smooth uneven snapshot delivery, with a hard stop on stale movement.
+export function trackInterval(q, interval) {
+  if (!(interval > 0 && interval < .36)) {
+    q.ahead = .145
+    q.spacing = q.jitter = 0
+    return
+  }
+  const previous = q.spacing || interval
+  q.spacing = previous * .8 + interval * .2
+  q.jitter = (q.jitter || 0) * .8 + Math.abs(interval - previous) * .2
+  q.ahead = clamp(1.6 * q.spacing + 2 * q.jitter, .09, .22)
+}
+
 export function predict(dt) {
   game.kick = max(0, game.kick - dt * 8)
   game.cool -= dt
@@ -23,7 +36,7 @@ export function predict(dt) {
     game.cool = guns[game.slot].delay / game.p.rate / (game.event === 'overdrive' && !game.rest ? 2 : 1) / (game.p.freeTime > 0 && active(game.p, 'frenzy') ? 1.5 : 1)
   }
   game.room.flash = false
-  if (performance.now() - game.room.lastRemote > 145) return
+  if (performance.now() - game.room.lastRemote > (game.room.ahead ?? .145) * 1000) return
   for (const v of [game.friend, ...game.enemies]) {
     if (!v.smooth) continue
     const f = 1 - Math.exp(-dt / v.smooth)
@@ -34,7 +47,7 @@ export function predict(dt) {
     if (v.time > 0) v.time = max(0, v.time - dt * (v.type > 2 ? bossPace : v.type === 2 && game.event === 'overdrive' ? 2 : 1))
     if (v.blink > 0) v.blink = max(0, v.blink - dt)
   }
-  for (const b of [...game.bullets, ...game.bombs, ...game.particles]) {
+  for (const list of [game.bullets, game.bombs, game.particles]) for (const b of list) {
     if (b.stone) {
       b.age += dt
       const f = min(1, b.age / b.duration)
