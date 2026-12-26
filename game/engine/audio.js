@@ -25,6 +25,16 @@ export function play(freq = 520, d = 0.09, g = 0.04, type = 'square', end = freq
 // Pitch, tail length and transient gain for AK, M4, Eagle and sidearm.
 const shots = [[166,.165,.26],[225,.11,.21],[126,.24,.31],[260,.095,.19]]
 const noise = new WeakMap()
+function noiseBuffer(ac) {
+  let buf = noise.get(ac)
+  if (!buf) {
+    buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
+    const samples = buf.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = r()*2-1
+    noise.set(ac,buf)
+  }
+  return buf
+}
 export function bang() {
   if (!game.sound) return
   const [pitch,dur,gain] = shots[game.slot]
@@ -33,13 +43,7 @@ export function bang() {
   play(pitch,dur,.17*volume,'sawtooth',35)
   if (!game.ac) return
   const ac = game.ac
-  let buf = noise.get(ac)
-  if (!buf) {
-    buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate)
-    const samples = buf.getChannelData(0)
-    for (let i = 0; i < samples.length; i++) samples[i] = r()*2-1
-    noise.set(ac,buf)
-  }
+  const buf = noiseBuffer(ac)
   const src = ac.createBufferSource(), env = ac.createGain(), t = ac.currentTime
   src.buffer = buf
   env.gain.value = gain*volume
@@ -68,4 +72,33 @@ export function crunch(ms = 0.12, g = 0.12, low = 600) {
   src.connect(f)
   f.connect(game.ac.destination)
   src.start()
+}
+
+// A sharp discharge, a low pressure pulse and two progressively darker echoes.
+export function orbitalSound(gain) {
+  if (!game.sound) return
+  play(1640,.32,.075*gain,'triangle',85)
+  play(148,.8,.25*gain,'sine',36)
+  play(310,.46,.1*gain,'triangle',52)
+  const ac = game.ac
+  if (!ac) return
+  const t = ac.currentTime
+  const buf = noiseBuffer(ac)
+  for (const [delay,cutoff,level,duration] of [[0,8400,.34,.31],[.055,1900,.47,1.32],[.31,730,.23,1.6]]) {
+    const source = ac.createBufferSource(), filter = ac.createBiquadFilter(), env = ac.createGain()
+    const start = t+delay
+    source.buffer = buf
+    source.loop = true
+    filter.type = 'lowpass'
+    filter.frequency.setValueAtTime(cutoff,start)
+    filter.frequency.exponentialRampToValueAtTime(115,start+duration)
+    env.gain.setValueAtTime(.0001,start)
+    env.gain.linearRampToValueAtTime(gain*level,start+.006)
+    env.gain.exponentialRampToValueAtTime(.0001,start+duration)
+    source.connect(filter)
+    filter.connect(env)
+    env.connect(ac.destination)
+    source.start(start,delay*2)
+    source.stop(start+duration)
+  }
 }

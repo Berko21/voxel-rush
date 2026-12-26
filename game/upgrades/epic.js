@@ -26,8 +26,8 @@ export function trace(from, e, damage, guest, color = 0) {
   rays.push({ from, to, color, life: .14 })
   passiveHit(e, damage, guest)
 }
-export function blast(at, range, damage, guest) {
-  explosion(at,range)
+export function blast(at, range, damage, guest, orbital = false) {
+  explosion(at,range,false,orbital)
   burst(at.x, at.y, at.z, 6, 5)
   burst(at.x, at.y, at.z, 7, 3)
   for (const e of targets(at, range)) passiveHit(e, damage, guest)

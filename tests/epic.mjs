@@ -80,7 +80,7 @@ supportTick(.02)
 assert.equal(game.helpers.length, 2)
 assert.equal(pilot.hp, 91)
 assert.equal(game.hero.hp, 90)
-assert.equal(slow.hp, 377)
+assert.equal(slow.hp, 365)
 assert.ok(pilot.droneUnit.wait < .8)
 pilot.x = 2
 supportTick(.7)

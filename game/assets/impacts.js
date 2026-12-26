@@ -1,3 +1,4 @@
+import { drawOrbital } from './orbital.js'
 import { model } from '../engine/graphics.js'
 import { quality } from '../engine/quality.js'
 import { game } from '../engine/state.js'
@@ -92,6 +93,11 @@ export function drawImpacts(draw,actor) {
   for (let i=list.length-1;i>=0;i--) {
     const e = list[i], t = max(0,game.elapsed-e.time)
     const d = Math.hypot(game.p.x-e.x,game.p.z-e.z)
+    if (e.kind === 5) {
+      if (t < .85 && (!draw.inView || draw.inView(e.x,3,e.z,7)))
+        drawOrbital(draw,e,t,d>24 ? 0 : tier,d)
+      continue
+    }
     if (d>42 || (draw.inView && !draw.inView(e.x,e.y+1,e.z,e.kind<3 ? 2.5 : e.value))) continue
     if (e.kind < 3) {
       if (t < .72 && d<26 && bodies-- > 0) collapse(draw,e,t,actor)

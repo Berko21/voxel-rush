@@ -1,3 +1,4 @@
+import { tuning as t } from '../balance/epic.js'
 import { active } from '../balance/builds.js'
 import { level } from '../balance/perks.js'
 import { game } from '../engine/state.js'
@@ -8,7 +9,7 @@ const near = (p, e, r) => Math.hypot(p.x - e.x, p.z - e.z) <= r
 export function cluster(enemies) {
   let best, high = 0
   for (const e of enemies) {
-    const count = enemies.filter(o => near(e, o, 5)).length
+    const count = enemies.filter(o => near(e, o, t.orbitRadius)).length
     if (count > high) { best = e; high = count }
   }
   return best
@@ -50,19 +51,18 @@ export function worldTick(dt) {
     if (due(p, 'orbit', dt, 25)) {
       const target = cluster(game.enemies)
       const at = center(target)
-      trace({ ...at, y: 16 }, target, 0, guest, 2)
-      blast(at, 5, 260 * p.damage, guest)
+      blast(at, t.orbitRadius, t.orbitDamage * p.damage, guest, true)
       if (active(p, 'world')) ignite(at, 45 * p.damage, guest, true)
     }
     if (due(p, 'satellite', dt, 15)) {
-      p.laserTicks = 12
+      p.laserTicks = t.satelliteTicks
       p.laserWait = 0
     }
     if (level(p, 'satellite') && p.laserTicks > 0 && (p.laserWait -= dt) <= 0) {
       p.laserWait += .25
       p.laserTicks--
       const e = game.enemies.reduce((a, b) => !a || a.hp < b.hp ? b : a, null)
-      if (e) trace({ x: e.x, y: 14, z: e.z }, e, 25 * p.damage, guest, 1)
+      if (e) trace({ x: e.x, y: 14, z: e.z }, e, t.satelliteDamage / t.satelliteTicks * p.damage, guest, 1)
     }
   }
   return scale

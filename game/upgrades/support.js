@@ -20,7 +20,7 @@ function fire(unit, rank, owner, guest, dt) {
   unit.yaw = Math.atan2(enemy.x - unit.x, enemy.z - unit.z)
   unit.wait = (drone ? t.droneDelay : t.turretDelay) / (active(owner, 'auto') ? 1.3 : 1)
   unit.flash = .09
-  const damage = (drone ? t.droneDamage : t.turretDamage)[rank - 1]
+  const damage = unit.wing ? t.armyDamage : (drone ? t.droneDamage : t.turretDamage)[rank - 1]
   if (drone && active(owner, 'cryo')) enemy.frozen = 2
   const { x, y, z } = unit
   trace({ x, y, z }, enemy, damage * owner.damage * (drone && active(owner, 'swarm') ? 1.5 : 1), guest, drone ? 1 : 2)
@@ -45,7 +45,7 @@ export function supportTick(dt) {
       fire(unit, drone, p, guest, dt)
     }
     if (level(p, 'army')) {
-      p.wing ??= [0, 1, 2].map(i => ({ kind: 0, yaw: p.yaw, wait: i * .18, flash: 0 }))
+      p.wing ??= [0, 1, 2].map(i => ({ kind: 0, wing: true, yaw: p.yaw, wait: i * .18, flash: 0 }))
       for (const [i, u] of p.wing.entries()) {
         const angle = game.elapsed * .8 + i * Math.PI * 2 / 3
         const x = p.x + Math.sin(angle) * 1.8, z = p.z + Math.cos(angle) * 1.8
