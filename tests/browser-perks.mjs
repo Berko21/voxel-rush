@@ -81,6 +81,8 @@ export async function mobileRewards(browser, url) {
     assert.ok(await ok.isDisabled())
     const remove = page.locator('[data-remove="6"]')
     await remove.tap()
+    assert.equal(await remove.evaluate(el => getComputedStyle(el).color), 'rgb(98, 200, 255)')
+    assert.match(await page.locator('#preview').innerText(), /За каждое убийство [+]1 HP/)
     assert.match(await page.locator('#preview').innerText(), /Пропадёт «Демон»/)
     await page.locator('#decline').tap()
     assert.ok(await ok.isDisabled())

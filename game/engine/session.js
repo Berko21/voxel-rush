@@ -1,5 +1,4 @@
 import { results } from '../ui/results.js'
-import { resetProps } from '../maps/city.js'
 import { clearVisuals } from '../upgrades/support.js'
 import { inventory } from '../upgrades/panel.js'
 import { guns } from '../balance/weapons.js'
@@ -130,7 +129,6 @@ export function start() {
   game.meteors = []
   const name = identify()
   if (!name) return
-  resetProps()
   play(340, 0.13, 0.06, 'square', 670)
   show('screen', true)
   show('lobby', false)

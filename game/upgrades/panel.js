@@ -26,11 +26,15 @@ function preview(card) {
   return q.name + ' · ' + amount(q, q.step * before) + ' → ' + amount(q, q.step * after)
 }
 
+function currentValue(p, q) {
+  if (q.key === 'armor') return p.armor
+  const chance = proc(p, q.key)
+  return chance ? chance + '%' : q.step ? amount(q, q.step * level(p, q.key)) : ''
+}
 export function inventory(p) {
   const rows = catalog.filter(q => level(p, q.key)).map(q => {
     const rank = level(p, q.key)
-    const value = q.key === 'armor' ? p.armor : proc(p, q.key) ? proc(p, q.key) + '%' :
-      q.step ? amount(q, q.step * rank) : ''
+    const value = currentValue(p, q)
     const progress = q.key === 'armor' ? '' : ' · ' + rank + (Number.isFinite(q.cap) ? '/' + q.cap : '')
     return '<li style="--type:' + colors[q.tier] + '"><span>' + q.name + progress +
       '<small>' + q.description + '</small></span><b>' + value + '</b></li>'
@@ -70,13 +74,15 @@ export function renderOffer(cards, commit) {
   modal('<div class="rewards"><header><b>Волна ' + game.stage + '</b> ' + heading +
     '</header><div class="choices" style="--count:' + cards.length + '">' + content +
     '</div><div id="replaceList" hidden></div><p id="preview" aria-live="polite">Нажми на карточку, затем подтверди выбор</p>' +
-    '<div class="reward-actions"><button id="decline" hidden>Назад</button>' +
+    '<div class="reward-actions"><button type="button" id="skipPick">Пропустить</button><button id="decline" hidden>Назад</button>' +
     '<button type="button" id="confirmPick" class="orange" disabled>Подтвердить</button></div></div>', null, true)
   const buttons = document.querySelectorAll('[data-pick]')
   const confirm = $('confirmPick'), back = $('decline'), detail = $('preview')
   const list = $('replaceList')
+  const skip = $('skipPick')
   function select(i) {
     if (!cards[i] || deal) return
+    skip.hidden = false
     selected = i
     buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)))
     const card = cards[i], q = perks[card.id], rank = level(game.p, q.key)
@@ -92,21 +98,36 @@ export function renderOffer(cards, commit) {
     }
     if (!options.length) return display()
     detail.textContent = 'Нет свободных слотов. Выбери, что отдать за «' + q.name + '»'
-    list.innerHTML = options.map(c => '<button data-remove="' + c.id + '" aria-pressed="false">' +
-      c.name + ' · ' + level(game.p, c.key) + '</button>').join('')
+    list.innerHTML = options.map(c => '<button type="button" style="--type:' + colors[c.tier] + '" data-remove="' + c.id + '" aria-pressed="false">' +
+      c.name + ' · Ур. ' + level(game.p, c.key) + '</button>').join('')
     const items = document.querySelectorAll('[data-remove]')
     items.forEach((item, j) => guardButton(item, () => {
       remove = options[j].id
       items.forEach((el, k) => el.setAttribute('aria-pressed', String(j === k)))
       display()
-      detail.textContent = 'Уйдёт «' + options[j].name + '». ' + detail.textContent
+      const old = options[j]
+      detail.textContent = 'Уйдёт «' + old.name + '» (' + labels[old.tier] + ') · ' +
+        [old.description, currentValue(game.p, old)].filter(Boolean).join(' ') + '\nВзамен · ' + detail.textContent
       confirm.disabled = false
     }))
   }
   beginSelection(select)
   buttons.forEach((button, i) => guardButton(button, () => select(i)))
+  guardButton(skip, () => {
+    selected = -1
+    remove = null
+    deal = false
+    buttons.forEach(b => b.setAttribute('aria-pressed', 'false'))
+    list.hidden = skip.hidden = true
+    back.hidden = confirm.disabled = false
+    detail.textContent = 'Пропустить этот выбор? Все твои примочки останутся.'
+    confirm.textContent = 'Да, пропустить'
+    delayConfirmation()
+  })
   guardButton(back, () => {
-    if (!list.hidden) {
+    const skipping = skip.hidden
+    skip.hidden = false
+    if (skipping || !list.hidden) {
       selected = -1
       remove = null
       list.hidden = back.hidden = confirm.disabled = true
@@ -121,6 +142,10 @@ export function renderOffer(cards, commit) {
     select(selected)
   }, true)
   guardButton(confirm, () => {
+    if (skip.hidden && selected === -1) {
+      confirm.disabled = true
+      return commit(-1, null)
+    }
     const card = cards[selected]
     if (!card) return
     if (card.tier === 4 && !deal) {

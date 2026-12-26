@@ -162,6 +162,19 @@ const chosen = touch.game.offered[1]
 tap(node('confirmPick'))
 assert.equal(touch.game.mode, 'play')
 assert.equal(touch.game.p.levels[chosen.id], chosen.steps)
+const kept = JSON.stringify(touch.game.p.levels)
+touch.get('upgrades/choices').upgrade()
+now += 510
+tap(node('skipPick'))
+tap(node('confirmPick'))
+assert.equal(touch.game.mode, 'upgrade')
+tap(node('decline'))
+now += 510
+tap(node('skipPick'))
+now += 510
+tap(node('confirmPick'))
+assert.equal(touch.game.mode, 'play')
+assert.equal(JSON.stringify(touch.game.p.levels), kept)
 let deals = 0
 touch.get('upgrades/panel').renderOffer([makeCard(fresh(), perks[50], 4)], () => deals++)
 tap(buttons[0])

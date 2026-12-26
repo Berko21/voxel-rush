@@ -61,6 +61,7 @@ function offer(cards) {
   renderOffer(cards, (i, remove) => pick(cards, i, remove))
 }
 function award(p, ammo, card, wave, remove) {
+  if (!card) return 'Выбор пропущен'
   const text = grant(p, card, wave, remove)
   if (p === game.hero) observe(p)
   if (level(p, 'single')) for (const a of ammo) {
@@ -70,9 +71,14 @@ function award(p, ammo, card, wave, remove) {
   }
   return text
 }
+function validPick(player, cards, wave, index, remove) {
+  if (!cards?.length || !Number.isInteger(index)) return false
+  if (index === -1) return remove == null
+  return !!cards[index] && validSwap(player, cards[index], wave, remove)
+}
 export function pick(cards, index, remove = null) {
-  if (game.mode !== 'upgrade' || cards !== game.offered || !Number.isInteger(index) || !cards[index]) return
-  if (!validSwap(game.hero, cards[index], game.stage, remove)) return
+  if (game.mode !== 'upgrade' || cards !== game.offered) return
+  if (!validPick(game.hero, cards, game.stage, index, remove)) return
   const d = game.room?.deal
   if (game.friend && (!d || d.wave !== game.stage || d.localPick != null)) return
   endSelection()
@@ -89,7 +95,7 @@ export function pick(cards, index, remove = null) {
   d.localPick = index
   d.localRemove = remove
   play(660)
-  waitForPartner('<h2>Выбор сделан</h2><p class="big">' + perks[cards[index].id].name + '</p>')
+  waitForPartner('<h2>Выбор сделан</h2><p class="big">' + (index === -1 ? 'Пропущено' : perks[cards[index].id].name) + '</p>')
   if (guest()) game.room.pick = { wave: game.stage, index, remove, teamRound: !!d.teamRound, round: d.round || 0 }
   else settle()
   game.room.link.wake()
@@ -132,9 +138,9 @@ function settle() {
 export function receiveChoice(q, choice) {
   const d = q.deal
   if (!d || !choice || guest() || game.mode !== 'upgrade' || choice.wave !== d.wave ||
-    d.guestPick != null || !Number.isInteger(choice.index) || !d.guest[choice.index]) return
+    d.guestPick != null) return
   if ((choice.round ?? 0) !== (d.round || 0) || !!choice.teamRound !== !!d.teamRound ||
-    !validSwap(game.friend, d.guest[choice.index], d.wave, choice.remove)) return
+    !validPick(game.friend, d.guest, d.wave, choice.index, choice.remove)) return
   d.guestPick = choice.index
   d.guestRemove = choice.remove
   settle()

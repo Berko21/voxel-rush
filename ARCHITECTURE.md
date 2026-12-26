@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Эффекты горения | `assets/fire.js` | `assets/support.js`, `engine/scene.js`, `../tests/session.mjs` |
 | Итоги и личные убийства | `ui/results.js`, `engine/session.js` | `engine/damage.js`, `multiplayer/sync.js` |
-| Разрушаемые машины и скамейки | `maps/city.js`, `balance/props.js` | `engine/damage.js`, `enemies/navigation.js`, `ui/radar.js`, `../tests/duo.mjs` |
+| Статичные машины и скамейки | `maps/city.js` | `enemies/navigation.js`, `ui/radar.js`, `../tests/duo.mjs` |
 | HP, скорость, урон и состав волн | `balance/enemies.js`, функции stats и plan | `enemies/waves.js` |
 | Рывок и глыба Ернариуса | `bosses/ernarius.js` | `weapons/projectiles.js`, stoneTick |
 | Замах и струя Кириллицы | `bosses/kirillitsa.js` | `bosses/shared.js`, `ui/hud.js` |

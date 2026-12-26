@@ -6,7 +6,7 @@ document.getElementById('nick').value='Events'
 const {start}=get('engine/session')
 const {wave,cycle}=get('enemies/waves')
 const {events,rollEvent,meteorRadius}=get('balance/events')
-const {eventTick,impact}=get('enemies/events')
+const {eventTick}=get('enemies/events')
 const {encounter}=get('engine/encounter')
 const {stats}=get('balance/enemies')
 const {collect}=get('player/pickups')
@@ -58,15 +58,36 @@ assert.equal(game.mode,'upgrade')
 assert.equal(game.enemies.length,0)
 enter('meteor')
 eventTick(.5)
-assert.equal(game.meteors.length,2)
-const m=game.meteors[0]
+assert.equal(game.meteors.length,4)
+for (const m of game.meteors) {
+  assert.ok(Math.hypot(m.x-game.p.x,m.z-game.p.z)<=14.01)
+  assert.ok(!get('maps/city').blocked(m.x,m.z))
+}
+const m={x:game.p.x,z:game.p.z,left:1.6}
+game.meteors=[m]
 const calls=[]
 get('assets/events').drawMeteor((...args)=>calls.push(args),m)
 assert.equal(calls[0][5],meteorRadius)
 const [a,b]=game.enemies
 for(const [e,d] of [[a,2.95],[b,3.05]]) Object.assign(e,{x:m.x,z:m.z+d,hp:9999})
-impact(m)
+eventTick(1.6)
 assert.ok(a.hp<9999 && b.hp===9999 && game.p.hp===70)
+calls.length=0
+get('assets/events').drawMeteor((...args)=>calls.push(args),m)
+assert.equal(calls[1][5],meteorRadius)
+game.p.immune=0
+game.nextEvent=99
+const hp=a.hp
+eventTick(.49)
+assert.equal(game.p.hp,70)
+eventTick(.01)
+assert.equal(game.p.hp,65)
+assert.equal(a.hp,hp-24)
+assert.equal(b.hp,9999)
+assert.ok(get('upgrades/elements').statusFlags(a)&1)
+for(let i=0;i<6;i++) eventTick(.5)
+assert.equal(game.meteors.length,0)
+assert.equal(a.hp,hp-168)
 enter('bounty')
 assert.equal(game.enemies[0].hp,5*stats(2,41).hp)
 enter('gravity')

@@ -1,7 +1,7 @@
-import { meteorRadius, survival, warningTime } from '../balance/events.js'
+import { meteorRadius, meteorStorm as storm, survival, warningTime } from '../balance/events.js'
 import { area, burst, passiveHit } from '../engine/damage.js'
 import { game } from '../engine/state.js'
-import { clear } from '../maps/city.js'
+import { blocked, clear } from '../maps/city.js'
 import { team } from '../multiplayer/team.js'
 import { note } from '../ui/dom.js'
 import { spawnPoint } from './navigation.js'
@@ -29,6 +29,44 @@ export function impact(mark) {
     if (Math.hypot(e.x-x,e.z-z) <= meteorRadius && clear(x,z,e.x,e.z,.03,.8,1+e.y))
       passiveHit(e, 140 + game.stage * 6, false)
   }
+}
+
+function shower() {
+  const players = team().filter(p => p.hp > 0)
+  if (!players.length) return
+  const total = players.length > 1 ? storm.duo : storm.solo
+  const first = Math.floor(Math.random() * players.length)
+  const angle = Math.random() * 2 * Math.PI
+  for (let i = 0; i < total; i++) {
+    const p = players[(first + i) % players.length]
+    for (let j = 0; j < 20; j++) {
+      // One close strike, then spread the others across the approaches.
+      const a = angle + i * 2.4 + j * 1.7 + Math.random()
+      const d = i === 0 && !j ? Math.random() * 2 : storm.near + Math.random() * (storm.far - storm.near)
+      const x = +(p.x + Math.cos(a)*d).toFixed(2), z = +(p.z + Math.sin(a)*d).toFixed(2)
+      if (blocked(x,z,.45) || game.meteors.some(m => Math.hypot(m.x-x,m.z-z) < meteorRadius*1.8)) continue
+      game.meteors.push({x,z,left:warningTime})
+      break
+    }
+  }
+}
+
+// Positive time warns, negative time is a live crater. Only the host deals damage.
+function advanceMeteor(mark, dt) {
+  const {x, z, left} = mark
+  mark.left -= dt
+  if (mark.left > 0) return true
+  if (left > 0) impact(mark)
+  const ticks = t => Math.floor(Math.min(storm.duration, Math.max(0, -t) + 1e-8) / storm.tick)
+  for (let i = ticks(left); i < ticks(mark.left); i++) {
+    area(x, z, meteorRadius, storm.playerDamage)
+    for (const e of [...game.enemies]) {
+      if (Math.hypot(e.x-x,e.z-z) > meteorRadius || !clear(x,z,e.x,e.z,.03,.8,1+e.y)) continue
+      e.scorchedUntil = game.eventTime + storm.tick
+      passiveHit(e, storm.enemyDamage, false)
+    }
+  }
+  return mark.left > -storm.duration + 1e-8
 }
 
 export function relocate(enemies) {
@@ -63,17 +101,10 @@ export function eventTick(dt) {
     game.nextEvent += 10
   }
   if (game.event === 'meteor') {
-    game.meteors = game.meteors.filter(mark => {
-      mark.left -= dt
-      if (mark.left > 0) return true
-      impact(mark)
-      return false
-    })
+    game.meteors = game.meteors.filter(mark => advanceMeteor(mark, dt))
     if (game.eventTime >= game.nextEvent) {
-      const targets = [...team().filter(p=>p.hp>0)]
-      if (game.enemies.length) targets.push(game.enemies[Math.floor(Math.random()*game.enemies.length)])
-      for (const {x,z} of targets) game.meteors.push({x,z,left:warningTime})
-      game.nextEvent += 3.1
+      shower()
+      game.nextEvent += storm.interval
     }
   }
   return false

@@ -1,9 +1,10 @@
+import { game } from '../engine/state.js'
 import { proc } from '../balance/perks.js'
 
 // A projectile rolls once per element on each distinct target. Damage over
 // time retains the shooter for scoring and cannot trigger a second proc.
 export function statusFlags(e) {
-  return (e.burn ? 1 : 0) | (e.frozen > 0 ? 2 : 0) | (e.stunned > 0 ? 4 : 0) | (e.doses?.length ? 8 : 0)
+  return (e.burn || e.scorchedUntil > game.eventTime ? 1 : 0) | (e.frozen > 0 ? 2 : 0) | (e.stunned > 0 ? 4 : 0) | (e.doses?.length ? 8 : 0)
 }
 
 export function inflict(e, p, hit, byGuest, random = Math.random, force = false) {

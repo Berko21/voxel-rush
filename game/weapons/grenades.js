@@ -5,7 +5,7 @@ import { shove } from '../upgrades/epic.js'
 import { bodyScale } from '../balance/events.js'
 import { scale } from '../balance/enemies.js'
 import { crunch, play } from '../engine/audio.js'
-import { blastProps, burst, strike } from '../engine/damage.js'
+import { burst, strike } from '../engine/damage.js'
 import { abs, clamp, cos, hypot, sin } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { blocked, clear, houses } from '../maps/city.js'
@@ -82,7 +82,6 @@ export function grenadeTick(q, dt) {
   play(148, 0.58, 0.32, 'sawtooth', 24)
   crunch(0.57, 0.72, 1340)
   game.shake = 0.28
-  blastProps(q, 6.5, 470 * Math.sqrt(q.damage))
   for (let e of [...game.enemies]) {
     const y = e.y + (e.type === 1 ? 0 : bodyScale(game.event,e.type)),
       d = hypot(e.x - q.x, e.z - q.z, y - q.y)

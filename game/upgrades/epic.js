@@ -4,7 +4,7 @@ import { radius } from '../balance/enemies.js'
 import { tuning as t } from '../balance/epic.js'
 import { level } from '../balance/perks.js'
 import { game } from '../engine/state.js'
-import { blastProps, burst, passiveHit } from '../engine/damage.js'
+import { burst, passiveHit } from '../engine/damage.js'
 import { clear, move } from '../maps/city.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -28,7 +28,6 @@ export function trace(from, e, damage, guest, color = 0) {
 export function blast(at, range, damage, guest) {
   burst(at.x, at.y, at.z, 6, 12)
   burst(at.x, at.y, at.z, 7, 7)
-  blastProps(at, range, damage)
   for (const e of targets(at, range)) passiveHit(e, damage, guest)
 }
 export function ignite(at, damage, guest, laser = false) {

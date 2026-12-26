@@ -12,7 +12,7 @@ import { names } from '../balance/enemies.js'
 import { crunch, play } from './audio.js'
 import { PI, atan2, cos, floor, hypot, max, min, r, sin } from './math.js'
 import { game } from './state.js'
-import { clear, damageProp, props } from '../maps/city.js'
+import { clear } from '../maps/city.js'
 import { team } from '../multiplayer/team.js'
 import { note } from '../ui/dom.js'
 
@@ -28,24 +28,6 @@ export function burst(x, y, z, k, n) {
       k,
       life: 0.14 + r() * 0.36,
     })
-}
-export function hitProp(o, amount) {
-  if (!damageProp(o, amount)) return
-  const car = o.kind === 'car'
-  burst(o.x, o.h / 2, o.z, car ? 6 : 2, car ? 22 : 10)
-  burst(o.x, o.h / 2, o.z, 7, 8)
-  crunch(.22, .24, car ? 420 : 1400)
-}
-export function blastProps(at, range, damage) {
-  for (const o of props) {
-    if (!o.hp || Math.abs(o.x - at.x) > range || Math.abs(o.z - at.z) > range) continue
-    const y = o.h * .5
-    if (hypot(o.x - at.x, o.z - at.z, y - at.y) > range) continue
-    // Trace to the near face so the target does not shield itself.
-    const dx = at.x - o.x, dz = at.z - o.z
-    const f = Math.min(1, 1.02 / max(Math.abs(dx) / o.w, Math.abs(dz) / o.d))
-    if (clear(at.x, at.z, o.x + dx*f, o.z + dz*f, 0, at.y, y)) hitProp(o, damage)
-  }
 }
 export function harm(amount, v = game.p, sourceId, projectile = false) {
   const p = v

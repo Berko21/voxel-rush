@@ -209,6 +209,20 @@ assert.equal(b.levels[25], undefined)
 assert.equal(guest.inspect().p.levels[25], undefined)
 assert.equal(guest.inspect().p.levels[66], 1)
 console.log('Independent replacements and invalid slot rejection OK')
+const beforeSkip = JSON.stringify([a.levels,b.levels])
+host.deal(13)
+guest.receive(host.frame())
+host.choose(-1)
+host.receive({pick:{wave:13,index:-1,remove:24}})
+assert.equal(host.inspect().mode,'upgrade')
+guest.choose(-1)
+const skipped = guest.frame()
+host.receive(skipped)
+host.receive(skipped)
+guest.receive(host.frame())
+assert.equal(host.inspect().mode,'play')
+assert.equal(guest.inspect().mode,'play')
+assert.equal(JSON.stringify([a.levels,b.levels]),beforeSkip)
 b.levels[220] = 1
 b.levels[12] = 3
 host.deal(15)
@@ -440,27 +454,33 @@ visitor.game.hero.nick = 'Guest'
 visitor.game.room.peer.nick = 'Host'
 const city = owner.get('maps/city')
 const remoteCity = visitor.get('maps/city')
-assert.equal(city.props.length, 48)
-const bench = city.props.find(o => o.kind === 'bench')
-const car = city.props.find(o => o.kind === 'car')
+const bench = city.obstacles.find(o => o.h === .73)
+const car = city.obstacles.find(o => o.h === 1.83)
 const shoot = (o, damage) => owner.get('weapons/projectiles').updateBullet({
   x:o.x, y:o.h/2, z:o.z-o.d-.1, vx:0, vy:0, vz:20, age:0, damage,
 }, .02)
 shoot(car, 100)
 assert.ok(city.blocked(car.x, car.z))
 shoot(car, 100)
-assert.ok(!city.blocked(car.x, car.z))
+assert.ok(city.blocked(car.x, car.z))
 owner.get('weapons/grenades').grenadeTick({
   x:bench.x, z:bench.z+1, y:.5, vx:0, vy:0, vz:0, life:0, damage:1,
 }, .01)
-assert.equal(bench.hp, 0)
+assert.ok(city.blocked(bench.x, bench.z))
 assert.equal(match.kills, 0)
-city.damageProp(city.props.at(-1), 500)
+match.event = 'meteor'
+match.rest = 0
+const { startEvent, eventTick } = owner.get('enemies/events')
+startEvent()
+eventTick(.5)
+assert.equal(match.meteors.length, 6)
+eventTick(1.61)
+eventTick(1)
+assert.equal(match.meteors.length, 12)
 visitor.receive(owner.frame())
-assert.equal(remoteCity.brokenProps, city.brokenProps)
-assert.ok(!remoteCity.blocked(car.x, car.z))
-assert.ok(!remoteCity.blocked(bench.x, bench.z))
-remoteCity.resetProps()
+assert.equal(visitor.game.meteors.filter(m => m.left < 0).length, 6)
+assert.equal(visitor.game.meteors.filter(m => m.left > 0).length, 6)
+assert.ok(remoteCity.blocked(bench.x, bench.z))
 assert.ok(remoteCity.blocked(car.x, car.z))
 assert.equal(owner.frame().result, undefined)
 for (const byGuest of [true, false, true]) {
@@ -477,7 +497,7 @@ for (const side of [owner, visitor]) {
   assert.match(html, /Guest<b>Убийств · 2.*?Здоровье ×2/)
   assert.match(html, /Host<b>Убийств · 1.*?Калибр ×3/)
 }
-console.log('Breakable cars, benches, collision reset, remote map and personal end results OK')
+console.log('Static cover, meteor sync, remote map and personal end results OK')
 
 const { encoder, decoder } = owner.get('multiplayer/delta')
 const encode = encoder()

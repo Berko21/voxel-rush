@@ -1,7 +1,13 @@
 import { model } from '../engine/graphics.js'
 import { warningArc, rock, glow, shadow } from './models.js'
 import { meteorRadius, warningTime } from '../balance/events.js'
+import { flames } from './fire.js'
 
+const rim = warningArc(false, 0xff8219)
+const crater = model(b => {
+  b.hull(0,0,0,[[.065,1,1],[.17,.92,.92],[.08,.77,.77],[.074,0,0]],
+    [0x251a20,0x542624,0x451b12],18)
+})
 const impactRing = warningArc(false, 0xff242e)
 const crate = model(b => {
   b(0,.44,0,1.28,.86,.96,0x425248)
@@ -24,6 +30,12 @@ export function drawCrate(draw,o) {
   else draw(glow,o.x,1.4,o.z,.3,1.7)
 }
 export function drawMeteor(draw,m) {
+  if (m.left <= 0) {
+    draw(crater,m.x,0,m.z,0,meteorRadius,false,0,1)
+    draw(rim,m.x,.12,m.z,0,meteorRadius,false,0,1)
+    flames(draw,m,meteorRadius)
+    return
+  }
   const t = m.left / warningTime
   const y = 1 + 17*t
   draw(impactRing,m.x,0,m.z,0,meteorRadius,false,0,1)

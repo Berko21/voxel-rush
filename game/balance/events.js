@@ -4,7 +4,7 @@ export const events = {
   elite: ['Нашествие элиты','Каждый третий враг усилен. Ищи искры над головами','#ff825e'],
   gold: ['Золотая волна','Двойной шанс добычи и повышенные очки','#ffd65b'],
   fog: ['Густой туман','Видимость падает. Мини-карта отключена до конца волны','#bed6f7'],
-  meteor: ['Метеоритный дождь','Выходи из красных кругов. Врагов тоже заденет','#ff6245'],
+  meteor: ['Метеоритный дождь','Избегай ударов и огненных ям. Они жгут и врагов','#ff6245'],
   horde: ['Бесконечная орда','Продержись 60 секунд. Убивать всех не обязательно','#ff774d'],
   bounty: ['Охота за головой','Убей отмеченного стрелка за дополнительную эпическую карту','#d699ff'],
   gravity: ['Нулевая гравитация','Прыжки втрое выше. Падение замедлено','#7cdcff'],
@@ -23,6 +23,10 @@ export const introTime = 5.6
 export const briefing = event => event === 'echo' ? introTime : event ? 2.5 : 0
 export const bossPace = 1.2
 export const meteorRadius = 3, warningTime = 1.6, survival = 60
+export const meteorStorm = {
+  interval: 2.6, duration: 3.5, tick: .5, playerDamage: 5, enemyDamage: 24,
+  solo: 4, duo: 6, limit: 18, near: 4, far: 14,
+}
 export const bodyScale = (event, type) => event === 'tiny' && type < 3 ? .5 : 1
 export function rollEvent(wave, previous, random = Math.random) {
   if (wave % 10 === 0) {

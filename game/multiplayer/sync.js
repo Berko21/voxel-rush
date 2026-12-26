@@ -1,6 +1,6 @@
 import { crawlSpeed, downTime } from '../balance/duo.js'
 import { marker, placeMark, kinds } from './markers.js'
-import { labels, briefing } from '../balance/events.js'
+import { labels, briefing, meteorStorm } from '../balance/events.js'
 import { observe } from '../upgrades/collection.js'
 import { readVisuals, visuals } from '../upgrades/support.js'
 import { level, perks } from '../balance/perks.js'
@@ -9,7 +9,7 @@ import { crunch } from '../engine/audio.js'
 import { abs, clamp, hypot, max, min } from '../engine/math.js'
 import { over, resume, start, stop } from '../engine/session.js'
 import { game } from '../engine/state.js'
-import { blocked, clear, move, brokenProps, applyBroken } from '../maps/city.js'
+import { blocked, clear, move } from '../maps/city.js'
 import { packScene, unpackScene } from './link.js'
 import { smoothActor, trackInterval } from './prediction.js'
 import { asPartner, guest } from './team.js'
@@ -63,7 +63,6 @@ export function packet(q) {
   return {
     profile,
     mode: game.mode,
-    broken: brokenProps ? String(brokenProps) : undefined,
     result: game.mode === 'dead' ? { levels: game.hero.levels, kills: game.hero.frags } : undefined,
     host: { x, y, z, yaw, hp, ...teamState(game.hero) },
     // Send the inventory until acknowledged, rather than on every movement packet.
@@ -80,7 +79,7 @@ export function packet(q) {
     reward: q.reward,
     event: game.event || undefined,
     eventTime: game.event ? Math.round(game.eventTime * 100) / 100 : undefined,
-    meteors: game.meteors?.length ? game.meteors : undefined,
+    meteors: game.meteors?.length ? game.meteors.map(({x,z,left}) => ({x,z,left:+left.toFixed(3)})) : undefined,
     intro: game.intro || undefined,
     stage: game.stage,
     total: game.total,
@@ -238,12 +237,12 @@ export function readState(q, s) {
   game.ammo = g.ammo
   if (g.slot === q.actions.slot && s.ack?.reload === q.actions.reload) game.reloading = g.reloading
   if (s.ack?.grenade === q.actions.grenade) game.throwWait = g.throwWait
-  applyBroken(Number(s.broken ?? 0))
   const scene = unpackScene(s)
   game.event = Object.hasOwn(labels, s.event) ? s.event : ''
   game.intro = Number.isFinite(s.intro) ? clamp(s.intro, 0, briefing(game.event)) : 0
   game.eventTime = Number.isFinite(s.eventTime) ? s.eventTime : 0
-  game.meteors = game.event === 'meteor' && Array.isArray(s.meteors) ? s.meteors.slice(0,3) : []
+  game.meteors = game.event === 'meteor' && Array.isArray(s.meteors) ? s.meteors
+    .slice(0, meteorStorm.limit).filter(m => m && Number.isFinite(m.x) && Number.isFinite(m.z) && Number.isFinite(m.left)) : []
   readVisuals(s)
   ;({
     stage: game.stage,

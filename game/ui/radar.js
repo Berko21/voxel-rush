@@ -14,7 +14,7 @@ export function radar(marks = []) {
     dz = (z) => (game.p.z - z) * 4.25
   map.fillStyle = '#9aa9bd'
   for (const o of obstacles)
-    if (o.hp !== 0 && abs(o.x - game.p.x) < 32 && abs(o.z - game.p.z) < 32)
+    if (abs(o.x - game.p.x) < 32 && abs(o.z - game.p.z) < 32)
       map.fillRect(dx(o.x) - o.w * 4.25, dz(o.z) - o.d * 4.25, max(2, o.w * 8.5), max(2, o.d * 8.5))
   for (const o of game.loot) {
     if (game.event === 'vampire' && !game.rest && o.k === 0) continue
@@ -38,7 +38,7 @@ export function radar(marks = []) {
     }
   }
   for (const m of game.meteors || []) {
-    map.fillStyle = '#ff122b88'
+    map.fillStyle = m.left > 0 ? '#ff122b88' : '#ff8618bb'
     map.beginPath()
     map.arc(dx(m.x),dz(m.z),4.25*meteorRadius,0,2*PI)
     map.fill()

@@ -1,4 +1,3 @@
-import { durability } from '../balance/props.js'
 import { lots, drawDistrict, showDetails } from '../assets/district.js'
 import { signboard, canopy, parkFloor, streetDetails, car, perimeter } from './streets.js'
 import { drawBlock21 } from '../assets/block21.js'
@@ -8,7 +7,6 @@ const { abs, cos, sin, max, hypot, floor, ceil } = Math
 export const edge = 84,
   houses = [],
   obstacles = [],
-  props = [],
   chunks = []
 const bins = new Map(),
   gridKey = (x, z) => floor(x / 5) + 100 * floor(z / 5)
@@ -23,34 +21,13 @@ function solid(x, z, w, d, h = 6) {
       if (!bins.has(k)) bins.set(k, [])
       bins.get(k).push(item)
     }
-  return item
-}
-// One bit per prop in deterministic lot order. The current map needs 48 bits.
-export let brokenProps = 0
-export function resetProps() {
-  brokenProps = 0
-  for (const o of props) o.hp = durability[o.kind]
-}
-export function applyBroken(mask) {
-  if (mask === brokenProps || !Number.isSafeInteger(mask) || mask < 0) return
-  for (const o of props) o.hp = floor(mask / o.bit) % 2 ? 0 : durability[o.kind]
-  brokenProps = mask
-}
-export function damageProp(o, amount) {
-  if (!o?.bit || !o.hp || !(amount > 0)) return false
-  o.hp = max(0, o.hp - amount)
-  if (o.hp) return false
-  brokenProps += o.bit
-  return true
-}
-export function obstacleAt(x, z, r = 0, y = 0) {
-  if (abs(x) + r >= edge || abs(z) + r >= edge) return null
-  const bucket = bins.get(gridKey(x, z))
-  if (bucket)
-    for (const a of bucket) if (a.hp !== 0 && y < a.h && abs(a.x - x) < a.w + r && abs(a.z - z) < a.d + r) return a
 }
 export function blocked(x, z, r = 0, y = 0) {
-  return obstacleAt(x, z, r, y) !== undefined
+  if (abs(x) + r >= edge || abs(z) + r >= edge) return true
+  const bucket = bins.get(gridKey(x, z))
+  if (bucket)
+    for (const a of bucket) if (y < a.h && abs(a.x - x) < a.w + r && abs(a.z - z) < a.d + r) return true
+  return false
 }
 export function clear(x, z, a, b, r = 0, y = 0, end = y) {
   const n = ceil(hypot(a - x, b - z) / 0.34)
@@ -71,12 +48,6 @@ function lot(x, z, id) {
     floors = 1 + floor(rng() * 3)
   const col = paints[(id * 3 + floor(id / 6)) % 8]
   if (!park) houses.push({ x, z, w, d, id })
-  const objects = []
-  function prop(o, kind, build) {
-    Object.assign(o, { kind, hp: durability[kind], bit: 2 ** props.length })
-    props.push(o)
-    objects.push({ o, mesh: model(build) })
-  }
   let fallback
   function buildHouse(b) {
     for (let axis = 0; axis < 2; axis++)
@@ -175,10 +146,9 @@ function lot(x, z, id) {
       for (let k of [-1, 1])
         for (let j of [-1, 1]) {
           tree(k * 6, j * 6)
-          prop(solid(x + k * 5, z + j * 4, 3, 1, .73), 'bench', box => {
-            box(0, .19, 0, 2.63, .38, .82, 0x293541)
-            box(0, .54, 0, 3, .32, 1, id % 2 ? 0x825947 : 0x427067)
-          })
+          b(k * 5, 0.19, j * 4, 2.63, 0.38, 0.82, 0x293541)
+          b(k * 5, 0.54, j * 4, 3, 0.32, 1, id % 2 ? 0x825947 : 0x427067)
+          solid(x + k * 5, z + j * 4, 3, 1, 0.73)
         }
       for (let i = 0; i < 30; i++)
         rect((rng() - 0.5) * 19, (rng() - 0.5) * 19, 0.18, 0.095, 0xc48b46, 0.046)
@@ -200,14 +170,13 @@ function lot(x, z, id) {
       const a = id % 2 ? -11.75 : 11.75,
         c = id % 2 ? -5 : 5,
         paint = [0xeb9b36, 0x377c98, 0xd6554e, 0xcad4da][id % 4]
-      prop(solid(x + a, z + c, 2.14, 4.4, 1.83), 'car', box => {
-        box(-.13, .019, .16, 2.61, .01, 4.9, 0x2a2b3b, 2)
-        car(box, 0, 0, paint, id)
-      })
+      solid(x + a, z + c, 2.14, 4.4, 1.83)
+      rect(a - 0.13, c + 0.16, 2.61, 4.9, 0x2a2b3b, 0.024)
+      car(b, a, c, paint, id)
     }
   })
   const street = model(b => streetDetails(b, id, park, d, accent))
-  chunks.push({ x, z, objects, mesh, street, accent, park, d, id, fallback, kind, sign })
+  chunks.push({ x, z, mesh, street, accent, park, d, id, fallback, kind, sign })
 }
 for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) lot(a * 28 - 70, b * 28 - 70, a * 6 + b)
 const horizon = model((b) => {
@@ -252,12 +221,11 @@ export function city(draw, p) {
     if (z < -21 || distance > 78) continue
     if (abs(p.pitch) < 0.65 && abs(a * f - b * s) > max(0, z) * t + 23 * (1 + t)) continue
     draw(part.mesh, part.x, 0, part.z)
-    for (const { o, mesh } of part.objects) if (o.hp) draw(mesh, o.x, 0, o.z)
     if (showDetails(distance)) draw(part.street, part.x, 0, part.z)
     if (part.id === 21) drawBlock21(draw, part, distance)
     else if (!part.park) drawDistrict(draw, part, distance)
     if (draw.halo && a * a + b * b < 42 * 42) {
-      if (part.objects.some(({ o }) => o.kind === 'car' && o.hp)) {
+      if (part.id % 3 !== 1) {
         const sign = part.id % 2 ? -1 : 1
         const cx = part.x + sign * 11.75,
           cz = part.z + sign * 5
