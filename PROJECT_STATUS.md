@@ -1,4 +1,4 @@
-# Voxel Rush · 26 декабря 2026
+# Voxel Rush · 27 декабря 2026
 
 [Играть](https://voxel-rush-arena-kz.chivalrousdawn17.chatgpt.site) · [GitHub](https://github.com/Berko21/voxel-rush) · [Проверки](https://github.com/Berko21/voxel-rush/actions) · [Публикация](DEPLOYMENT.md)
 
@@ -9,6 +9,8 @@
 | Текущая разработка | [main](https://github.com/Berko21/voxel-rush/tree/main) · [отличия от выпуска](https://github.com/Berko21/voxel-rush/compare/releases/site-v11...main) |
 | Файл для конкретной задачи | [Карта кода](ARCHITECTURE.md) · [Модели](ASSETS.md) · [Правила игры](GAME_DESIGN.md) |
 | Что дальше | [Примочки и синергии](docs/perks/README.md) · [План](ROADMAP.md) · [Ошибки и проверки](BUGS.md) |
+
+**В main после выпуска 11** добавлены анимации огня, метеоритные ямы, пропуск выбора и подсказки при замене примочек. Машины и скамейки снова неразрушимы. [Проверки игрового кода](https://github.com/Berko21/voxel-rush/actions/runs/52002067346) пройдены. Эти изменения ещё не опубликованы на сайте.
 
 **В выпуске 11** доступны [энциклопедия синергий](docs/perks/synergy.md), [спасение и метки](docs/perks/duo.md). Исправлен случайный выход после выбора примочки. Добавлены итоги забега и разрушаемые машины и скамейки.
 
