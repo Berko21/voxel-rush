@@ -45,7 +45,7 @@ export function active(p, key) {
 
 export function slots(p, wave) {
   const used = [0, 0, 0, 0, 0, 0]
-  const limit = [Infinity, 6 + (wave >= 10), 4 + (wave >= 20), 3 + (wave >= 30), 1, 3]
+  const limit = [Infinity, 6 + (wave >= 10), 4 + (wave >= 10) + (wave >= 20), 3 + (wave >= 20) + (wave >= 30), 1, 3]
   for (const q of catalog) if (q.key !== 'mimic' && q.tier && level(p, q.key)) used[q.tier]++
   const extra = used.findIndex((n, tier) => n > limit[tier])
   if (extra >= 0) limit[extra]++
