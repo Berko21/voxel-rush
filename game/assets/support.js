@@ -1,7 +1,8 @@
+import { flames } from './fire.js'
 import { model } from '../engine/graphics.js'
 import { quality } from '../engine/quality.js'
 import { game } from '../engine/state.js'
-import { flash, shadow, spark } from './models.js'
+import { flash, shadow } from './models.js'
 
 const dark = 0x17243a, edge = 0x66768e, lid = 0xb5c6cf, band = 0xff962e
 const ice = 0x47eeff, metal = 0x394a60
@@ -69,7 +70,7 @@ export const gunHead = model(b => {
   }
 })
 const beams = [0xffc449, ice, 0xff8141].map(c => model(b => b(0, 0, 0, 1, 1, 1, c, 1)))
-const fireCircle = model(b => b.hull(0, 0, 0, [[0, .95, .95], [0, 1, 1]], 0xff8729, 24, true))
+const fireCircle = model(b => b.hull(0, 0, 0, [[0, 1, 1], [0, .976, .976]], 0xff8729, 24, true))
 export function drawSupport(draw) {
   const low = quality.level === 'low'
   for (const u of game.helpers || []) {
@@ -104,12 +105,6 @@ export function drawSupport(draw) {
         draw(beams[1], v.x + side * Math.cos(a) * v.range * .7, 5, v.z + side * Math.sin(a) * v.range * .7, a, .065, false, 0, 10)
       continue
     }
-    const count = low ? 4 : 10
-    for (let i = 0; i < count; i++) {
-      const a = i * 2.4, r = v.range * Math.sqrt((i + .25) / count) * .87
-      const age = (game.elapsed * 1.8 + i * .37) % 1
-      draw(spark[i % 2 ? 6 : 7], v.x + Math.sin(a) * r, .12 + age * .65,
-        v.z + Math.cos(a) * r, a, .16 * (1 - age), false, 0, .42 * (1 - age))
-    }
+    flames(draw, v, v.range)
   }
 }

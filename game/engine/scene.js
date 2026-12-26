@@ -1,6 +1,7 @@
 import { drawCrate, drawMeteor } from '../assets/events.js'
 import { bodyScale } from '../balance/events.js'
 import { encounter } from './encounter.js'
+import { flames } from '../assets/fire.js'
 import { drawSupport } from '../assets/support.js'
 import { statusFlags } from '../upgrades/elements.js'
 import { loadTime } from '../balance/perks.js'
@@ -194,7 +195,8 @@ export function paint() {
     if (flags && d < 32) {
       const size = scale[e.type] * bodyScale(game.event, e.type)
       const y = e.y + (e.type === 1 ? .7 : size * (e.type > 2 ? 2.75 : 2.12))
-      for (let i = 0; i < 4; i++) {
+      if (flags & 1) flames(draw, e.type === 1 ? { ...e, y: e.y - .4 } : e, size, true)
+      for (let i = 1; i < 4; i++) {
         if (!(flags & (1 << i))) continue
         const phase = game.elapsed * 3 + e.phase + i * PI / 2
         draw(spark[[6, 8, 7, 9][i]], e.x + cos(phase) * .4, y + sin(phase * 2) * .1,

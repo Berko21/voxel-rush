@@ -324,6 +324,8 @@ export function renderer(root) {
     if (visible && !visible(px, pz, x, z, 0, py, y)) return
     halos.draw(u, v, size, color, strength)
   }
+  // The software renderer caches its lighting canvas with the static street.
+  if (gl) draw.fireHalo = draw.halo
   let scenery = false
   function background(paint) {
     if (!gl && previous === cameraKey) {

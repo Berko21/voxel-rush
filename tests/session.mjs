@@ -148,3 +148,23 @@ for(let t=3;t<=6;t++) {
   assert.deepEqual(meshes,[false,true])
 }
 console.log('Distant spawns, event rolls, all four GLB and legacy boss pairs and dialogue OK')
+
+const { flames } = get('assets/fire')
+const meshes = []
+const sample = mesh => meshes.push(mesh)
+const zone = {x:game.p.x, z:game.p.z}
+get('engine/quality').setQuality('high')
+for (const t of [0, .5, 1.5]) {
+  game.elapsed = t
+  flames(sample, zone, 2.5)
+}
+assert.notEqual(meshes[0], meshes[1])
+assert.equal(meshes[0], meshes[2])
+get('engine/quality').setQuality('low')
+flames(sample, zone, 2.5)
+assert.ok(meshes[3].length < meshes[0].length)
+flames(sample, {...zone,y:0,id:1}, 1, true)
+assert.ok(meshes.every(m => m.every(Number.isFinite)))
+flames(sample, {...zone,x:zone.x+50}, 2.5)
+assert.equal(meshes.length, 5)
+console.log('Animated flame loop, mesh reuse, quality and culling OK')
