@@ -22,6 +22,17 @@ export async function mobileRewards(browser, url) {
           Object.assign(game, {slot:0,touch:true,sound:false,stage:2,mode:'play',trigger:true})
           bindSelectionInput()
           window.checkMode = () => game.mode
+          import { close } from './game/ui/dom.js'
+          import { showDeal } from './game/upgrades/choices.js'
+          window.duoChoice = () => {
+            game.p.levels = {}
+            game.friend = {hp:100}
+            game.room = {side:'guest',link:{wake(){}}}
+            document.getElementById('overlay').onclick = e => {
+              if (e.target.id === 'overlay') close()
+            }
+            showDeal(game.room, {cards:[makeCard(game.p, perks[1], 0)]})
+          }
           window.fourth = () => {
             game.p.levels = {220:1}
             game.mode = 'play'
@@ -77,6 +88,15 @@ export async function mobileRewards(browser, url) {
     await remove.tap()
     await ok.tap()
     assert.equal(await page.evaluate(() => window.removed), 6)
+    await page.evaluate(() => window.duoChoice())
+    await page.waitForTimeout(550)
+    await cards.first().tap()
+    await ok.tap()
+    await page.touchscreen.tap(4, 4)
+    assert.equal(await page.evaluate(() => window.checkMode()), 'upgrade')
+    await page.locator('#askLeave').tap()
+    await page.locator('#stay').tap()
+    assert.ok(await page.locator('#ready').isVisible())
     console.log('Chromium: held touch, preview, change and deliberate confirmation OK')
   } finally {
     await page.close()

@@ -10,11 +10,14 @@ import { bang, play } from '../engine/audio.js'
 import { atan2, clamp, cos, hypot, max, min, sin } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { clear } from '../maps/city.js'
+import { eye } from '../multiplayer/rescue.js'
+import { sidearm } from '../balance/duo.js'
 import { guest } from '../multiplayer/team.js'
 import { note } from '../ui/dom.js'
 import { pastPosition } from './projectiles.js'
 
 export function swap(i) {
+  if (game.p.hp <= 0 && i !== sidearm) return
   if (guest()) {
     if (game.slot !== i) {
       game.room.actions.slot = i
@@ -93,7 +96,7 @@ export function fire() {
         d = hypot(x, z),
         dy =
           atan2(
-            e.y + size * (e.type === 1 ? 0 : e.type >= 3 ? 2.1 : e.type === 2 ? 1.65 : 1.29) - game.p.y - 1.55,
+            e.y + size * (e.type === 1 ? 0 : e.type >= 3 ? 2.1 : e.type === 2 ? 1.65 : 1.29) - game.p.y - eye(p),
             d,
           ) - game.p.pitch
       const ang = atan2(x, z) - game.p.yaw,
@@ -101,7 +104,7 @@ export function fire() {
         dif = hypot(dx, dy)
       if (
         dif < best &&
-        clear(game.p.x, game.p.z, e.x, e.z, 0, 1.55 + game.p.y, e.y + size * (e.type === 1 ? 0 : 1.45))
+        clear(game.p.x, game.p.z, e.x, e.z, 0, eye(p) + game.p.y, e.y + size * (e.type === 1 ? 0 : 1.45))
       ) {
         best = dif
         u = game.p.yaw + dx
@@ -110,11 +113,11 @@ export function fire() {
     }
   }
   if (shot.seek) {
-    const target = targets({ x: p.x, y: p.y + 1.55, z: p.z }, t.seekRange)[0]
+    const target = targets({ x: p.x, y: p.y + eye(p), z: p.z }, t.seekRange)[0]
     if (target) {
       const to = center(target)
       u = atan2(to.x - p.x, to.z - p.z)
-      v = atan2(to.y - p.y - 1.55, hypot(to.x - p.x, to.z - p.z))
+      v = atan2(to.y - p.y - eye(p), hypot(to.x - p.x, to.z - p.z))
     }
   }
   if (level(p, 'dragon') && (p.dragonCount = (p.dragonCount || 0) + 1) % 10 === 0) dragonWave(p, u)
@@ -123,7 +126,7 @@ export function fire() {
   const bullet = {
     slot: game.slot, crit: shot.crit, x0: p.x, z0: p.z, pierce: level(p, 'single') ? Infinity : level(p, 'pierce'),
     x: game.p.x,
-    y: game.p.y + 1.55,
+    y: game.p.y + eye(p),
     z: game.p.z,
     vx: sin(u) * cos(v) * speed,
     vz: cos(u) * cos(v) * speed,
@@ -141,9 +144,8 @@ export function fire() {
     game.bullets.push({ ...bullet })
 }
 export function weaponTick(dt) {
-  if (game.p.hp <= 0) return
-  combatTick(game.p, dt, !game.rest)
-  if (game.p.hp <= 0) return
+  if (game.p.hp > 0) combatTick(game.p, dt, !game.rest)
+  if (game.p.hp <= 0 && !game.p.down) return
   if (active(game.p, 'gunner')) {
     const idle = game.p.idle ??= [0, 0, 0, 0]
     game.ammo.forEach((a, i) => {
@@ -177,7 +179,7 @@ export function weaponTick(dt) {
       play(380)
     }
   }
-  if (game.ammo.every((a) => a[0] + a[1] === 0)) {
+  if (game.p.down ? !game.ammo[sidearm].some(Boolean) : game.ammo.every((a) => a[0] + a[1] === 0)) {
     game.p.reserve += dt
     if (game.p.reserve >= 5) {
       game.ammo[3][1] = magazine(game.p, guns[3])

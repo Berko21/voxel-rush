@@ -1,3 +1,5 @@
+import { crawlSpeed, downTime } from '../balance/duo.js'
+import { marker, placeMark, kinds } from './markers.js'
 import { labels, briefing } from '../balance/events.js'
 import { observe } from '../upgrades/collection.js'
 import { readVisuals, visuals } from '../upgrades/support.js'
@@ -17,10 +19,21 @@ import { receiveChoice, showDeal } from '../upgrades/choices.js'
 import { toss } from '../weapons/grenades.js'
 import { reload, swap } from '../weapons/guns.js'
 
+function teamState(p) {
+  return { down: p.down, progress: p.progress, marker: marker(p) }
+}
+function readTeam(p, data) {
+  p.down = Number.isFinite(data.down) ? clamp(data.down, 0, downTime) : undefined
+  p.progress = Number.isFinite(data.progress) ? clamp(data.progress, 0, 1) : 0
+  const m = data.marker
+  p.ping = m && Number.isInteger(m.kind) && kinds[m.kind] &&
+    Number.isFinite(m.x) && Number.isFinite(m.z) ? m : undefined
+}
+
 // Do not send cooldowns, random-offer counters or other host-only combat state.
 function partnerState(p, syncLevels) {
   const { hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync } = p
-  return { hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync,
+  return { ...teamState(p), hp, max, damage, rate, speed, vamp, armor, grenades, velocity, x, y, z, vy, kx, kz, sync,
     freeTime: p.freeTime || undefined, rushTime: p.rushTime || undefined, levels: syncLevels ? p.levels : undefined }
 }
 
@@ -38,6 +51,7 @@ export function packet(q) {
       profile,
       viewed,
       pick: q.pick,
+      help: game.mode === 'play' && (game.keys.has('KeyE') || game.helpId != null) || undefined,
       learned: q.learned,
       pose: { x, y, z, vy, kx, kz, yaw, pitch, sync },
       actions: q.actions,
@@ -49,7 +63,7 @@ export function packet(q) {
   return {
     profile,
     mode: game.mode,
-    host: { x, y, z, yaw, hp },
+    host: { x, y, z, yaw, hp, ...teamState(game.hero) },
     // Send the inventory until acknowledged, rather than on every movement packet.
     player: partnerState(game.friend, q.inventoryWave !== q.learned),
     inventoryWave: q.inventoryWave,
@@ -86,7 +100,7 @@ export function readInput(q, s) {
     receiveChoice(q, s.pick)
     return
   }
-  if (game.intro > 0 || game.mode !== 'play' || !s.pose || game.friend.hp <= 0) return
+  if (game.intro > 0 || game.mode !== 'play' || !s.pose || (game.friend.hp <= 0 && !game.friend.down)) return
   const { x, y, z, vy, kx, kz, yaw, pitch, sync } = s.pose,
     a = s.actions
   if (
@@ -98,13 +112,21 @@ export function readInput(q, s) {
   )
     return
   if (![a.shot, a.grenade, a.reload].every(Number.isSafeInteger)) return
-  q.lastRemote = performance.now()
+  const now = performance.now()
+  const gap = clamp((now - (q.lastRemote ?? now)) / 1000, 0, .35)
+  q.lastRemote = now
+  q.help = s.help === true && game.hero.down > 0
   if (Number.isFinite(s.viewed)) q.viewDelay = clamp(game.elapsed - s.viewed, 0, 0.22)
   if (sync === game.friend.sync) {
+    const crawling = game.friend.down > 0
+    if (crawling && (y !== 0 || vy !== 0 || hypot(x - game.friend.x, z - game.friend.z) > crawlSpeed * gap + .35)) {
+      game.friend.sync++
+      return
+    }
     if (!blocked(x, z, 0.339) && clear(game.friend.x, game.friend.z, x, z, 0.325)) {
       Object.assign(game.friend, { x, y, z, vy, kx, kz, yaw, pitch })
       const last = q.prevPose
-      if (last && last.sync === sync && s.t > last.t && s.t - last.t < 350) {
+      if (!crawling && last && last.sync === sync && s.t > last.t && s.t - last.t < 350) {
         const dx = x - last.x,
           dz = z - last.z,
           lead = min(85, (q.rtt || 0) * 0.5) / 1000
@@ -114,8 +136,13 @@ export function readInput(q, s) {
       q.prevPose = { x, z, sync, t: s.t }
     } else game.friend.sync++
   }
+  if (Number.isSafeInteger(a.mark) && a.mark > (q.lastMark || 0)) {
+    q.lastMark = a.mark
+    placeMark(game.friend)
+    q.link.wake()
+  }
   asPartner(() => {
-    if ([0, 1, 2, 3].includes(a.slot) && a.slot !== game.slot) swap(a.slot)
+    if (sync === game.friend.sync && [0, 1, 2, 3].includes(a.slot) && a.slot !== game.slot) swap(a.slot)
     game.trigger = !!s.trigger
     if (a.shot > q.ack.shot) game.queued = true
     if (a.grenade > q.ack.grenade) toss()
@@ -180,6 +207,14 @@ export function readState(q, s) {
     observe(game.p)
     q.learned = s.inventoryWave
   }
+  const wasDown = game.p.down != null
+  readTeam(game.p, next)
+  if (wasDown !== (game.p.down != null)) {
+    game.slot = q.actions.slot = g.slot
+    game.trigger = game.queued = false
+    game.cool = .2
+    q.flash = false
+  }
   if (next.sync !== game.p.sync)
     Object.assign(game.p, {
       sync: next.sync,
@@ -194,6 +229,7 @@ export function readState(q, s) {
     interval = s.elapsed - (q.simulation ?? s.elapsed)
   q.simulation = s.elapsed
   game.friend = smoothActor(s.host, game.friend, interval)
+  readTeam(game.friend, s.host)
   game.friend.nick = q.peer.nick
   game.friend.skin = q.peer.skin
   game.ammo = g.ammo

@@ -76,6 +76,8 @@ register(87, 'sharedLuck', 'Разделённая удача', 5, 1, 'Напа�
 register(88, 'mark', 'Наводчик', 5, 1, 'После попадания в голову напарник наносит цели на 30% больше урона 5 с')
 register(89, 'cross', 'Перекрёстный огонь', 5, 1, '+25% урона при стрельбе вдвоём в одну цель в течение 1 с')
 
+register(90, 'reviver', 'Реаниматор', 5, 1, 'Поднимай с 3 м за 4 с. Напарник получает 50% HP и 4 с защиты')
+
 // Epic ids follow the design table (100 + row). The four original ids stay unchanged.
 function epic(id, key, name, text) {
   register(100 + id, key, name, 2, 2, text)

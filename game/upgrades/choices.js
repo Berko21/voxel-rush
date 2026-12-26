@@ -39,12 +39,23 @@ export function upgrade() {
   }
   offer(cards)
 }
+// Backdrop taps and Escape must never leave a room after confirming a card.
+function waitForPartner(title) {
+  modal(title + '<p id="ready">Ждём напарника…</p><button id="askLeave">Выйти из комнаты</button>')
+  $('askLeave').onclick = () => {
+    const stay = () => waitForPartner(title)
+    modal('<h2>Покинуть бой?</h2><p>Игра завершится у обоих.</p>' +
+      '<button id="stay">Остаться</button><button id="leaveDuo">Завершить бой</button>', stay)
+    $('stay').onclick = stay
+    $('leaveDuo').onclick = menu
+  }
+}
 function offer(cards) {
   play(500, 0.32, 0.07, 'triangle', 1200)
   game.offered = cards
   if (!cards.length) {
     endSelection()
-    modal('<h2>Дополнительный выбор напарника</h2><p>Ждём напарника…</p><button id="ok">Выйти из комнаты</button>', menu)
+    waitForPartner('<h2>Дополнительный выбор напарника</h2>')
     return
   }
   renderOffer(cards, (i, remove) => pick(cards, i, remove))
@@ -78,10 +89,7 @@ export function pick(cards, index, remove = null) {
   d.localPick = index
   d.localRemove = remove
   play(660)
-  modal(
-    '<h2>Выбор сделан</h2><p class="big">' + perks[cards[index].id].name +
-    '</p><p id="ready">Ждём напарника…</p><button id="ok">Выйти из комнаты</button>', menu,
-  )
+  waitForPartner('<h2>Выбор сделан</h2><p class="big">' + perks[cards[index].id].name + '</p>')
   if (guest()) game.room.pick = { wave: game.stage, index, remove, teamRound: !!d.teamRound, round: d.round || 0 }
   else settle()
   game.room.link.wake()

@@ -3,6 +3,7 @@ import { factor, level } from '../balance/perks.js'
 import { clamp, hypot, max, min } from '../engine/math.js'
 import { lock, pause } from '../engine/session.js'
 import { game } from '../engine/state.js'
+import { requestMark } from '../multiplayer/markers.js'
 import { guest } from '../multiplayer/team.js'
 import { $, close } from '../ui/dom.js'
 import { toss } from '../weapons/grenades.js'
@@ -11,7 +12,7 @@ import { reload, swap } from '../weapons/guns.js'
 export function release() {
   game.keys.clear()
   game.trigger = game.drag = game.queued = false
-  game.jumpId = game.aimId = game.fireId = game.walkId = null
+  game.helpId = game.jumpId = game.aimId = game.fireId = game.walkId = null
   game.ax = game.az = 0
   game.prev = {}
   $('stick').firstChild.style.transform = ''
@@ -47,6 +48,10 @@ export function up(e) {
     game.fireId = null
     if (guest()) game.room.link.wake()
   }
+  if (id === game.helpId) {
+    game.helpId = null
+    if (guest()) game.room.link.wake()
+  }
   if (id === game.jumpId) game.jumpId = null
   if (id === game.aimId) game.aimId = null
   if (id === game.walkId) {
@@ -68,6 +73,8 @@ export function bindInput() {
     e.preventDefault()
     game.keys.add(e.code)
     if (!e.repeat) {
+      if (e.code === 'KeyE' && guest()) game.room.link.wake()
+      if (e.code === 'KeyF') requestMark()
       if (e.code === 'Space') jump()
       if (e.code === 'KeyR') reload()
       if (e.code === 'KeyG') toss()
@@ -75,7 +82,10 @@ export function bindInput() {
       if (e.code === 'KeyQ') swap((game.slot + 1) % 4)
     }
   })
-  addEventListener('keyup', (e) => game.keys.delete(e.code))
+  addEventListener('keyup', (e) => {
+    game.keys.delete(e.code)
+    if (e.code === 'KeyE' && guest()) game.room.link.wake()
+  })
   addEventListener('wheel', (e) => {
     if (game.mode === 'play' && game.weaponDelay <= 0) swap((game.slot + (e.deltaY > 0 ? 1 : 3)) % 4)
   })
@@ -89,6 +99,14 @@ export function bindInput() {
   addEventListener('contextmenu', (e) => {
     if (game.mode === 'play') e.preventDefault()
   })
+  $('markTarget').onpointerdown = requestMark
+  $('helpAlly').onpointerdown = e => {
+    if (game.mode !== 'play' || e.button !== 0) return
+    game.helpId = e.pointerId
+    e.currentTarget.setPointerCapture(e.pointerId)
+    if (guest()) game.room.link.wake()
+  }
+  $('helpAlly').onlostpointercapture = up
   $('ammo').onclick = () => swap((game.slot + 1) % 4)
   $('toss').onclick = toss
   $('reload').onpointerdown = reload
@@ -102,6 +120,11 @@ export function bindInput() {
     if (e.pointerId === game.jumpId) game.jumpId = null
   }
   addEventListener('pointerdown', (e) => {
+    if (game.mode === 'play' && e.button === 1 && game.friend) {
+      e.preventDefault()
+      requestMark()
+      return
+    }
     if (game.mode !== 'play' || e.button !== 0) return
     const id = e.pointerId
     if (e.pointerType === 'mouse') {

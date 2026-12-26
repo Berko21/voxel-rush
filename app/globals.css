@@ -260,3 +260,18 @@ canvas{display:block;width:100%;height:100%}
  #unlock{top:26%}
  .bookTabs button{flex-basis:40%}
 }
+
+/* Duo */
+#partner.injured,#helpAlly{background:#4a1022e8;color:#ffe1e6;border:2px solid #ff5363}
+#helpAlly{position:absolute;bottom:11%;left:50%;transform:translateX(-50%);font-size:clamp(12px,2vh,17px);min-height:46px;white-space:nowrap}
+#markTarget{position:absolute;left:calc(25px + clamp(80px,15vmin,164px));top:calc(89px + 4vh);background:#141932cc;color:#ffd454;padding:0;width:46px;font-size:26px;border-radius:50%}
+#markers{position:absolute;bottom:90px;left:var(--edge);display:grid;gap:3px;color:#ffda73;font-size:clamp(11px,1.8vh,15px)}
+#markers span{padding:4px;background:#13182acc}
+.touch #markers{left:50%;transform:translateX(-50%);bottom:26%}
+@media(max-height:560px) and (orientation:landscape){
+ #markTarget{top:79px;left:calc(18px + min(21vh,92px))}
+}
+@media(max-aspect-ratio:1/1){
+ #markTarget{top:105px;left:90px}
+ .touch #markers{bottom:31%}
+}

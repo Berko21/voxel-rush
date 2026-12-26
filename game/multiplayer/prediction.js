@@ -13,7 +13,7 @@ export function predict(dt) {
   game.reloading = max(0, game.reloading - dt)
   if (
     (game.trigger || game.room.flash) &&
-    game.p.hp > 0 &&
+    (game.p.hp > 0 || game.p.down > 0) &&
     !game.reloading &&
     game.cool <= 0 &&
     game.ammo[game.slot][0] > 0

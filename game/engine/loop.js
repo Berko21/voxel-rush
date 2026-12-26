@@ -14,6 +14,7 @@ import { paint } from './scene.js'
 import { over } from './session.js'
 import { game } from './state.js'
 import { move } from '../maps/city.js'
+import { rescueTick } from '../multiplayer/rescue.js'
 import { predict } from '../multiplayer/prediction.js'
 import { asPartner, guest, team } from '../multiplayer/team.js'
 import { localMotion } from '../player/motion.js'
@@ -24,6 +25,7 @@ import { weaponTick } from '../weapons/guns.js'
 import { updateBullet } from '../weapons/projectiles.js'
 
 export function advance(dt) {
+  if (game.friend && game.hero.hp <= 0 && game.friend.hp <= 0) return over()
   field(game.p)
   cycle(dt)
   if (game.intro > 0 || game.mode !== 'play') return
@@ -92,6 +94,7 @@ export function advance(dt) {
     over()
     return
   }
+  if (game.friend) rescueTick(dt)
   game.particles = game.particles.filter((q) => {
     q.x += dt * q.vx
     q.y += dt * q.vy

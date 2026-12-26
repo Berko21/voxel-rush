@@ -40,6 +40,7 @@ import { guns } from '../balance/weapons.js'
 import { PI, abs, atan2, clamp, cos, hypot, max, min, sin } from './math.js'
 import { game } from './state.js'
 import { city, houses } from '../maps/city.js'
+import { eye } from '../multiplayer/rescue.js'
 import { drawHud } from '../ui/hud.js'
 
 export function drawActor(draw, e, u) {
@@ -140,7 +141,7 @@ export function paint() {
   const { draw } = game.render
   game.render.begin(
     game.p.x,
-    game.p.y + 1.55,
+    game.p.y + eye(game.p),
     game.p.z,
     game.p.yaw,
     game.p.pitch + game.kick * 0.007 + game.shake * sin(game.elapsed * 80) * 0.044,
@@ -149,13 +150,13 @@ export function paint() {
   game.render.background((d) => city(d, game.p))
   if (quality.level !== 'low' && !houses.some((h) => abs(h.x - game.p.x) < h.w && abs(h.z - game.p.z) < h.d))
     draw(rain, game.p.x, -((game.elapsed * 7) % 3), game.p.z)
-  if (game.friend && game.friend.hp > 0) {
+  if (game.friend && (game.friend.hp > 0 || game.friend.down)) {
     const v = game.friend
     draw(shadow, v.x, 0.07, v.z)
-    for (const sign of [-1, 1])
+    if (!v.down) for (const sign of [-1, 1])
       draw(leg, v.x + sign * cos(v.yaw) * 0.18, v.y, v.z - sign * sin(v.yaw) * 0.18, v.yaw)
-    draw(allies[v.skin], v.x, v.y, v.z, v.yaw)
-    draw(glow, v.x, v.y + 2.21, v.z, game.elapsed * 3, 1.45)
+    draw(allies[v.skin], v.x, v.y, v.z, v.yaw, 1, false, 0, v.down ? .48 : 1)
+    if (!v.down) draw(glow, v.x, v.y + 2.21, v.z, game.elapsed * 3, 1.45)
   }
   for (const u of game.helpers || []) {
     if (u.kind < 2 || u.kind > 5) continue

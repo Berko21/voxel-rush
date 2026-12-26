@@ -5,7 +5,7 @@ import { obstacles } from '../maps/city.js'
 import { $ } from './dom.js'
 
 export const map = $('radar').getContext('2d')
-export function radar() {
+export function radar(marks = []) {
   map.clearRect(0, 0, 192, 192)
   map.save()
   map.translate(96, 96)
@@ -56,8 +56,25 @@ export function radar() {
     const x = dx(game.friend.x),
       z = dz(game.friend.z),
       f = min(1, 83 / max(1, hypot(x, z)))
-    map.fillStyle = '#3ffffa'
-    map.fillRect(x * f - 6, z * f - 6, 12, 12)
+    if (game.friend.down > 0) {
+      map.fillStyle = '#ff3656'
+      map.fillRect(x*f-10, z*f-4, 20, 8)
+      map.fillRect(x*f-4, z*f-10, 8, 20)
+    } else if (game.friend.hp > 0) {
+      map.fillStyle = '#3ffffa'
+      map.fillRect(x * f - 6, z * f - 6, 12, 12)
+    }
+  }
+  for (const m of marks) {
+    if (!m) continue
+    const x = dx(m.x), z = dz(m.z), f = min(1, 80 / max(1, hypot(x, z)))
+    map.save()
+    map.translate(x*f, z*f)
+    map.rotate(PI/4 + game.p.yaw)
+    map.strokeStyle = '#ffd454'
+    map.lineWidth = 4
+    map.strokeRect(-10, -10, 20, 20)
+    map.restore()
   }
   map.restore()
   map.beginPath()

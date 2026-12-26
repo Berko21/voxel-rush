@@ -74,10 +74,11 @@ async function client(side) {
     ack: { shot: 0, reload: 0, grenade: 0 },
     actions: { shot: 0, reload: 0, grenade: 0, slot: 0 },
     peer: { nick: 'Duo', skin: 0 },
-    link: { wake() {} },
+    link: { wake() {}, close() {} },
   }
   game.render = { canvas: {} }
   return {
+    game, get,
     count: get('upgrades/collection').count,
     event(name) { game.event = name; game.eventTime = 1; game.meteors = [{x:1,z:2,left:.8}] },
     eventData() { return [game.event, game.meteors?.length, game.eventTime] },
@@ -138,6 +139,9 @@ for (const w of [1, 2, 3, 5, 10]) {
   if (w < 5) host.choose(0)
   assert.equal(host.inspect().mode, 'upgrade')
   guest.choose(1)
+  // Escape and backdrop taps both call close. Neither should abandon a submitted pick.
+  guest.get('ui/dom').close()
+  assert.equal(guest.inspect().mode, 'upgrade')
   guest.choose(0)
   previous = guest.frame()
   assert.equal(previous.pick.index, 1)
@@ -299,3 +303,129 @@ hunter.receive(buddy.frame())
 buddy.receive(hunter.frame())
 assert.equal(buddy.inspect().mode,'play')
 console.log('Meteor sync and bounty plus scientist, jackpot and team choices OK')
+
+// Both role directions, including a missing key release and restored weapon.
+const leader2 = await client('host'), partner2 = await client('guest')
+const h = leader2.game, g = partner2.game
+const { rescueTick, canHelp } = leader2.get('multiplayer/rescue')
+h.friend.hp = 0
+h.gear.slot = 1
+rescueTick(.01)
+partner2.receive(leader2.frame())
+assert.equal(g.slot, 3)
+assert.ok(g.hero.down > 19)
+partner2.get('weapons/guns').swap(0)
+assert.equal(g.slot, 3)
+g.keys.add('KeyW')
+const startZ = g.hero.z
+partner2.simulate(.1)
+assert.ok(g.hero.z > startZ && g.hero.z - startZ < .16)
+g.keys.clear()
+g.queued = true
+leader2.receive(partner2.frame())
+leader2.get('multiplayer/team').asPartner(() => leader2.get('weapons/guns').weaponTick(.25))
+assert.equal(h.bullets[0].slot, 3)
+h.keys.add('KeyE')
+rescueTick(3)
+assert.ok(h.friend.progress > 0)
+h.hero.x = -3
+rescueTick(.02)
+assert.equal(h.friend.progress, 0)
+h.hero.x = 0
+rescueTick(6.99)
+assert.equal(h.friend.hp, 0)
+rescueTick(.01)
+assert.equal(h.friend.hp, 25)
+assert.equal(h.friend.immune, 2)
+partner2.receive(leader2.frame())
+assert.equal(g.slot, 1)
+assert.equal(g.room.actions.slot, 1)
+h.keys.clear()
+h.hero.hp = 0
+h.hero.x = -1
+h.friend.levels = {90: 1}
+h.room.inventoryWave = 2
+rescueTick(.01)
+partner2.receive(leader2.frame())
+assert.ok(canHelp(h.friend, h.hero))
+g.keys.add('KeyE')
+leader2.receive(partner2.frame())
+rescueTick(.5)
+h.room.lastRemote -= 600
+rescueTick(.5)
+assert.equal(h.hero.progress, 0)
+leader2.receive(partner2.frame())
+rescueTick(4)
+assert.equal(h.hero.hp, 50)
+assert.equal(h.hero.immune, 4)
+g.keys.clear()
+h.friend.hp = 0
+rescueTick(20)
+assert.equal(h.friend.down, 0)
+assert.equal(canHelp(h.hero, h.friend), false)
+leader2.get('enemies/waves').finishWave()
+assert.equal(h.friend.hp, 50)
+assert.equal(h.gear.slot, 1)
+assert.equal(h.mode, 'upgrade')
+console.log('Downed movement, pistol, interruptions, both rescues and wave return OK')
+
+const lead = await client('host'), peer = await client('guest')
+const a1 = lead.game, b1 = peer.game
+a1.friend.x = b1.p.x = 0
+a1.loot.push({k: 0, x: 0, z: 4})
+b1.p.pitch = Math.atan2(.5 - 1.55, 4)
+peer.get('multiplayer/markers').requestMark()
+const msg = peer.frame()
+lead.receive(msg)
+peer.receive(lead.frame())
+assert.equal(b1.p.ping.kind, 2)
+a1.elapsed++
+lead.receive(msg)
+assert.equal(a1.friend.marker.until, 6)
+a1.loot.length = 0
+assert.equal(lead.frame().player.marker, undefined)
+a1.enemies.push({x:0,y:0,z:5,type:0,hp:50,id:1})
+lead.get('multiplayer/markers').requestMark()
+assert.equal(lead.frame().host.marker.kind, 1)
+a1.enemies[0].x = 1
+assert.equal(lead.frame().host.marker.x, 1)
+a1.elapsed += 6
+assert.equal(lead.frame().host.marker, undefined)
+a1.hero.hp = a1.friend.hp = 0
+lead.simulate(.01)
+assert.equal(a1.mode,'dead')
+console.log('Host and guest markers, duplicate input, moving targets and simultaneous defeat OK')
+
+// A choice made while the previous HTTP poll is in flight should not wait for
+// the next 150 ms idle interval. Use a fake clock and the real transport pump.
+let now = 0, timer
+const sent = [], inflight = []
+const net = await createClient({
+  performance: { now: () => now },
+  setTimeout(fn, ms) { timer = { fn, ms }; return timer },
+  clearTimeout() { timer = null },
+})
+const q = { side: 'guest', peer: {}, noRTC: true }
+const pump = net.get('multiplayer/link').link(q, {
+  active: () => false,
+  snapshot: () => ({ pick: q.pick }),
+  exchange(packet) {
+    sent.push(packet)
+    return new Promise(resolve => inflight.push(resolve))
+  },
+})
+q.pick = { wave: 2, index: 1 }
+now = 25
+pump.wake()
+timer.fn()
+assert.equal(sent.length, 1)
+now = 60
+inflight.shift()({})
+await new Promise(resolve => setImmediate(resolve))
+assert.equal(timer.ms, 0)
+timer.fn()
+assert.equal(sent.length, 2)
+assert.equal(sent[1].pick.index, 1)
+pump.close()
+inflight.shift()({})
+console.log('Urgent choice leaves as soon as the busy relay becomes available OK')

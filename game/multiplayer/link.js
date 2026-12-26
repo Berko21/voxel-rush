@@ -168,6 +168,7 @@ export function link(q, io) {
       nextRetry = now() + Math.min(1400, 90 * 2 ** Math.min(4, failures++))
     } finally {
       busy--
+      if (urgent && !direct(now())) wake()
     }
   }
   function wake() {
@@ -186,11 +187,14 @@ export function link(q, io) {
       io.lost()
       return
     }
-    const step = active ? 33 : 120
+    // Send small guest inputs at 40 Hz. Keep the heavier world snapshots at 30 Hz.
+    const step = active ? (q.side === 'guest' ? 25 : 33) : 120
+    let sent = false
     if (ready() && (urgent || t - lastSend >= step) && channel.bufferedAmount < 16000) {
       try {
         channel.send(JSON.stringify(frame(t, false)))
         lastSend = t
+        sent = true
       } catch {}
     }
     // Renew only the lease over HTTP when both directions are working.
@@ -200,12 +204,17 @@ export function link(q, io) {
       t >= nextRetry &&
       busy < limit &&
       (t - lastRelay >= period || (!fast && urgent && t - lastRelay >= 14))
-    )
+    ) {
       relay(t, fast)
-    urgent = false
+      if (!fast) urgent = false
+    }
+    // A full relay queue must not swallow a pick, shot or key release.
+    if (fast && sent) urgent = false
     timer = setTimeout(
       pump,
-      active ? Math.max(5, Math.min(17, ready() ? step - (now() - lastSend) : 17)) : 55,
+      Math.max(5, Math.min(active ? 17 : 55,
+        ready() ? step - (now() - lastSend) : Infinity,
+        !fast && busy < limit ? Math.max(nextRetry, lastRelay + (urgent ? 14 : period)) - now() : Infinity)),
     )
   }
   if (q.peer) signal()

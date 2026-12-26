@@ -1,3 +1,4 @@
+import { recover } from '../multiplayer/rescue.js'
 import { startEvent, eventTick } from './events.js'
 import { applyEvent, briefing, rollEvent } from '../balance/events.js'
 import { note } from '../ui/dom.js'
@@ -9,7 +10,7 @@ import { names, plan, stats } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
 import { field, spawnPoint } from './navigation.js'
 import { play } from '../engine/audio.js'
-import { ceil, floor, max, min, r } from '../engine/math.js'
+import { floor, max, min, r } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { houses } from '../maps/city.js'
 import { supply } from '../maps/supply.js'
@@ -83,17 +84,8 @@ export function finishWave() {
     for (let v of team())
       if (v.hp <= 0) {
         const other = v === game.hero ? game.friend : game.hero
-        Object.assign(v, {
-          x: other.x,
-          z: other.z,
-          y: 0,
-          vy: 0,
-          kx: 0,
-          kz: 0,
-          hp: ceil(v.max * 0.5),
-          immune: 2,
-          sync: v.sync + 1,
-        })
+        Object.assign(v, { x: other.x, z: other.z, y: 0, vy: 0, kx: 0, kz: 0 })
+        recover(v, { health: .5, immune: 2 })
       }
     refill(game.friend, game.gear.ammo)
   }

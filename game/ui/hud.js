@@ -1,3 +1,4 @@
+import { duoHud } from './duo.js'
 import { labels, bossPace, survival } from '../balance/events.js'
 import { armorLimit } from '../balance/perks.js'
 import { hints, names, plan, sweep } from '../balance/enemies.js'
@@ -10,7 +11,7 @@ import { discovery } from '../upgrades/collection.js'
 import { radar } from './radar.js'
 
 export function drawHud(nearest, angle) {
-  radar()
+  radar(duoHud())
   const unlocked = discovery(game.hero, game.elapsed)
   show('unlock', !!unlocked)
   if (unlocked) put('unlock', '◆ Синергия открыта · ' + unlocked.name + ' · ' + unlocked.text)
@@ -24,12 +25,6 @@ export function drawHud(nearest, angle) {
   show('evade', !!danger)
   if (danger) $('evade').textContent = 'Выйди из зоны · ' + max(0.1, danger.time / bossPace).toFixed(1) + ' с'
   const a = game.ammo[game.slot]
-  show('partner', !!game.friend)
-  if (game.friend)
-    $('partner').textContent =
-      game.p.hp <= 0
-        ? 'Вернёшься после волны'
-        : game.friend.nick + ' · ' + (game.friend.hp > 0 ? ceil(game.friend.hp) + ' HP' : 'выбыл')
   put(
     'health',
     '<div><em>♥</em> ' +
