@@ -47,6 +47,23 @@ assert.equal(element('network').textContent, '… FPS')
 const { performanceLabel } = get('ui/hud')
 assert.equal(performanceLabel(60, { direct: true, rtt: 36.8 }), '60 FPS · P2P · 37 мс')
 assert.equal(performanceLabel(30, { direct: false }), '30 FPS · Сервер · … мс')
+const { drawHud } = get('ui/hud')
+game.event = 'fog'
+game.rest = 0
+drawHud(20, 0)
+assert.equal(element('radar').hidden, true)
+game.friend = { ...game.hero, nick: 'Duo' }
+drawHud(20, 0)
+assert.equal(element('radar').hidden, true)
+assert.equal(element('partner').hidden, false)
+game.rest = 5
+drawHud(20, 0)
+assert.equal(element('radar').hidden, false)
+game.rest = 0
+game.event = ''
+game.friend = null
+drawHud(20, 0)
+assert.equal(element('radar').hidden, false)
 const active = game.p
 const ammo = game.ammo
 game.friend = { ...active }

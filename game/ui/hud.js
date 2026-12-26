@@ -11,7 +11,10 @@ import { discovery } from '../upgrades/collection.js'
 import { radar } from './radar.js'
 
 export function drawHud(nearest, angle) {
-  radar(duoHud())
+  const marks = duoHud()
+  const mapVisible = game.event !== 'fog' || game.rest > 0
+  show('radar', mapVisible)
+  if (mapVisible) radar(marks)
   const unlocked = discovery(game.hero, game.elapsed)
   show('unlock', !!unlocked)
   if (unlocked) put('unlock', '◆ Синергия открыта · ' + unlocked.name + ' · ' + unlocked.text)
