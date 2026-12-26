@@ -1,3 +1,4 @@
+import { drawImpacts } from '../assets/impacts.js'
 import { chip, drawGun, tracer } from '../assets/shooting.js'
 import { drawElements } from '../assets/elements.js'
 import { drawCrate, drawMeteor } from '../assets/events.js'
@@ -176,6 +177,7 @@ export function paint() {
     draw(glow, x, y + 1.42, z, game.elapsed * 3, .8)
   }
   drawSupport(draw)
+  drawImpacts(draw,drawActor)
   for (let q of game.stains) draw(blood[q.k], q.x, 0.069, q.z, q.angle, q.size)
   for (let q of game.rings)
     draw(circles[+q.high], q.x, 0.07, q.z, q.angle, max(0.1, q.radius), false, 0, q.high ? 2.37 : 0.48)

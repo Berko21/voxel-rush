@@ -1,3 +1,4 @@
+import { resetImpacts } from '../engine/impacts.js'
 import { recover } from '../multiplayer/rescue.js'
 import { startEvent, eventTick } from './events.js'
 import { applyEvent, briefing, rollEvent } from '../balance/events.js'
@@ -18,6 +19,7 @@ import { team } from '../multiplayer/team.js'
 import { upgrade } from '../upgrades/choices.js'
 
 export function wave(n, random = Math.random) {
+  resetImpacts()
   game.event = rollEvent(n, game.event, random)
   game.intro = briefing(game.event)
   game.bearing = random() * Math.PI * 2

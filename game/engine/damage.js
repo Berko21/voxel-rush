@@ -1,3 +1,4 @@
+import { fall } from './impacts.js'
 import { reportHit } from './feedback.js'
 import { healPlayer } from '../upgrades/healing.js'
 import { recruit } from '../upgrades/allies.js'
@@ -77,6 +78,7 @@ export function kill(e, byGuest, direct = false) {
   if (game.event === 'gold' || (game.event === 'elite' && e.id % 3 === 1)) value = min(300, value * 2)
   game.points += value
   const v = byGuest ? game.friend : game.hero
+  fall(e,v)
   v.frags = (v.frags || 0) + 1
   onKill(v)
   if (game.event === 'vampire') healPlayer(v, 5)

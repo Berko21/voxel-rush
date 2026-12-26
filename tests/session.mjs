@@ -228,3 +228,32 @@ for (const [mesh,...args] of record) {
   assert.ok(args.every(n => typeof n === 'boolean' || Number.isFinite(n)))
 }
 console.log('Local shot pulses, capped shell ejection, tracer, spark and kill marker priority OK')
+
+const { explosion, resetImpacts, grenadeRadius, packImpacts } = get('engine/impacts')
+const { drawImpacts } = get('assets/impacts')
+const renderImpacts = () => {
+  const calls = []
+  drawImpacts((...args) => calls.push(args),get('engine/scene').drawActor)
+  assert.ok(calls.every(([m,...args]) => m.every(Number.isFinite) &&
+    args.every(n => typeof n === 'boolean' || Number.isFinite(n))))
+  return calls
+}
+resetImpacts()
+game.elapsed = 1
+const at = {x:game.p.x+5,y:1,z:game.p.z}
+explosion(at,grenadeRadius,true)
+game.elapsed += .21
+assert.ok(renderImpacts().some(c => Math.abs(c[5]-grenadeRadius)<.001))
+assert.equal(packImpacts(),undefined)
+game.elapsed += .7
+assert.equal(renderImpacts().length,0)
+for (let i=0;i<25;i++) explosion(at,3)
+assert.equal(game.impacts.length,16)
+assert.equal(packImpacts().length,8)
+resetImpacts()
+explosion(at,grenadeRadius,true)
+for (let i=0;i<32;i++) get('engine/impacts').fall({...at,type:0},game.p)
+assert.equal(packImpacts()[0][1],4)
+assert.equal(packImpacts().length,8)
+resetImpacts()
+console.log('Grenade radius, transient geometry, network window and chain reaction limits OK')

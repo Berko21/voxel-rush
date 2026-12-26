@@ -1,3 +1,4 @@
+import { explosion, grenadeRadius } from '../engine/impacts.js'
 import { tuning as t } from '../balance/epic.js'
 import { active } from '../balance/builds.js'
 import { level } from '../balance/perks.js'
@@ -77,15 +78,13 @@ export function grenadeTick(q, dt) {
     ))
   )
     return true
-  burst(q.x, q.y, q.z, 6, 28)
-  burst(q.x, q.y, q.z, 7, 18)
-  play(148, 0.58, 0.32, 'sawtooth', 24)
-  crunch(0.57, 0.72, 1340)
-  game.shake = 0.28
+  explosion(q,grenadeRadius,true)
+  burst(q.x, q.y, q.z, 6, 10)
+  burst(q.x, q.y, q.z, 7, 7)
   for (let e of [...game.enemies]) {
     const y = e.y + (e.type === 1 ? 0 : bodyScale(game.event,e.type)),
       d = hypot(e.x - q.x, e.z - q.z, y - q.y)
-    if (d < 6.5 && clear(q.x, q.z, e.x, e.z, 0.01, q.y, y))
+    if (d < grenadeRadius && clear(q.x, q.z, e.x, e.z, 0.01, q.y, y))
       strike(e, (470 - 51 * d) * Math.sqrt(q.damage), e.x, y, e.z, false, q.byGuest)
   }
   return false

@@ -551,3 +551,30 @@ for (const kind of [0,1,2]) {
   assert.equal(shooter.game.hit,0)
 }
 console.log('Guest hit types and duplicate marker suppression OK')
+
+const fxHost = await client('host'), fxGuest = await client('guest')
+const fx = fxHost.game
+fx.enemies = [0,1,2].map((type,i) => ({x:i-1,y:type===1?1:0,z:2,id:i+1,type,hp:1,max:1}))
+fxHost.get('weapons/grenades').grenadeTick({
+  x:0,y:1,z:2,vx:0,vy:0,vz:0,life:0,damage:1,
+},.01)
+assert.equal(fx.enemies.length,0)
+assert.equal(fx.kills,3)
+const frameFX = fxHost.frame()
+assert.deepEqual(frameFX.impacts.map(row=>row[1]),[4,0,1,2])
+fxGuest.receive(frameFX)
+fxGuest.receive(frameFX)
+assert.equal(fxGuest.game.impacts.length,4)
+assert.equal(fxGuest.game.enemies.length,0)
+for (const view of [fxHost,fxGuest]) {
+  const calls = []
+  view.game.elapsed += .31
+  view.get('assets/impacts').drawImpacts((...args)=>calls.push(args),view.get('engine/scene').drawActor)
+  assert.ok(calls.some(c=>c[7]>0.6))
+  assert.equal(view.game.kills,3)
+}
+fx.stage++
+fxHost.get('engine/impacts').resetImpacts()
+fxGuest.receive(fxHost.frame())
+assert.equal(fxGuest.game.impacts.length,0)
+console.log('Grenade multikill, immediate removal, visual falls, duplicate packets and stage reset OK')

@@ -1,3 +1,4 @@
+import { resetImpacts } from './impacts.js'
 import { results } from '../ui/results.js'
 import { clearVisuals } from '../upgrades/support.js'
 import { inventory } from '../upgrades/panel.js'
@@ -194,6 +195,7 @@ export function start() {
   }
   game.enemies = []
   game.bullets = []
+  resetImpacts()
   game.shells = []
   game.shotPhase = game.hitKind = 0
   game.particles = []

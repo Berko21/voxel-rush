@@ -1,3 +1,4 @@
+import { explosion } from '../engine/impacts.js'
 import { bodyScale } from '../balance/events.js'
 import { active } from '../balance/builds.js'
 import { radius } from '../balance/enemies.js'
@@ -26,8 +27,9 @@ export function trace(from, e, damage, guest, color = 0) {
   passiveHit(e, damage, guest)
 }
 export function blast(at, range, damage, guest) {
-  burst(at.x, at.y, at.z, 6, 12)
-  burst(at.x, at.y, at.z, 7, 7)
+  explosion(at,range)
+  burst(at.x, at.y, at.z, 6, 5)
+  burst(at.x, at.y, at.z, 7, 3)
   for (const e of targets(at, range)) passiveHit(e, damage, guest)
 }
 export function ignite(at, damage, guest, laser = false) {

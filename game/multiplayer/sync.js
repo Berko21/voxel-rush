@@ -1,3 +1,4 @@
+import { packImpacts, readImpacts, resetImpacts } from '../engine/impacts.js'
 import { crawlSpeed, downTime } from '../balance/duo.js'
 import { marker, placeMark, kinds } from './markers.js'
 import { labels, briefing, meteorStorm } from '../balance/events.js'
@@ -71,6 +72,7 @@ export function packet(q) {
     inventoryWave: q.inventoryWave,
     gear: { ammo, slot, reloading, throwWait },
     ack: q.ack,
+    impacts: packImpacts(),
     hits: q.hits || 0,
     hitKind: q.hitKind || undefined,
     cards: q.deal?.guest,
@@ -257,6 +259,8 @@ export function readState(q, s) {
     rings: game.rings,
   } = s)
   ;({ bullets: game.bullets, bombs: game.bombs, stains: game.stains, particles: game.particles } = scene)
+  if (oldStage !== game.stage) resetImpacts()
+  readImpacts(s.impacts)
   game.waiting = { length: s.remaining }
   game.warning =
     game.rest && (game.stage + 1) % 10 === 0
