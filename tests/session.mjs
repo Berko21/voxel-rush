@@ -257,3 +257,42 @@ assert.equal(packImpacts()[0][1],4)
 assert.equal(packImpacts().length,8)
 resetImpacts()
 console.log('Grenade radius, transient geometry, network window and chain reaction limits OK')
+
+// A second finger may never produce click while the joystick is held.
+{
+  const handlers = {}
+  const mobile = await createClient({ addEventListener(name, fn) { handlers[name] = fn } })
+  const state = mobile.game
+  const stick = mobile.document.getElementById('stick')
+  const button = mobile.document.getElementById('toss')
+  stick.closest = selector => selector === '#stick'
+  stick.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 })
+  button.closest = selector => selector === 'button'
+  Object.assign(state, { mode: 'play', intro: 0, throwWait: 0, bombs: [],
+    p: { hp: 100, grenades: 3, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, damage: 1 } })
+  const walk = { pointerId: 1, pointerType: 'touch', button: 0, target: stick, clientX: 50, clientY: 0 }
+  const tap = { ...walk, pointerId: 2, isPrimary: false, target: button, preventDefault: noop }
+  handlers.pointerdown(walk)
+  assert.equal(state.az, 1)
+  function pressGrenade() {
+    button.onpointerdown?.(tap)
+    handlers.pointerdown(tap)
+    handlers.pointerup(tap)
+    assert.equal(state.walkId, 1)
+    assert.equal(state.az, 1)
+  }
+  pressGrenade()
+  assert.equal(state.bombs.length, 1)
+  assert.equal(state.p.grenades, 2)
+  pressGrenade()
+  assert.equal(state.bombs.length, 1)
+  state.throwWait = 0
+  button.onclick?.({ detail: 1 })
+  assert.equal(state.bombs.length, 1)
+  state.room = { side: 'guest', actions: { grenade: 0 }, link: { wake: noop } }
+  pressGrenade()
+  assert.equal(state.room.actions.grenade, 1)
+  handlers.pointerup(walk)
+  assert.equal(state.az, 0)
+  console.log('Grenade while holding joystick, cooldown, delayed click and guest input OK')
+}

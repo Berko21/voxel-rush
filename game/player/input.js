@@ -108,7 +108,15 @@ export function bindInput() {
   }
   $('helpAlly').onlostpointercapture = up
   $('ammo').onclick = () => swap((game.slot + 1) % 4)
-  $('toss').onclick = toss
+  // Secondary touches can skip click. Keep click only for keyboard/assistive activation.
+  $('toss').onpointerdown = e => {
+    if (game.mode !== 'play' || e.button !== 0) return
+    e.preventDefault()
+    toss()
+  }
+  $('toss').onclick = e => {
+    if (game.mode === 'play' && e.detail === 0) toss()
+  }
   $('reload').onpointerdown = reload
   $('jump').onpointerdown = e => {
     if (game.mode !== 'play' || game.jumpId != null) return
