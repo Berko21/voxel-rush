@@ -132,3 +132,50 @@ assert.equal(teamHit(ally, e, false), 1.3)
 game.elapsed += 4
 assert.equal(teamHit(ally, e, false), 1)
 console.log('Slot swaps, Bali bonus, elemental status, penetration, reflection, combos and team effects OK')
+
+const db = new Map([['rush.combo.storm', 'true']])
+const localStorage = { getItem: k => db.get(k) ?? null, setItem: (k, v) => db.set(k, v) }
+const client = await createClient({ localStorage })
+const { observe, count, discovery } = client.get('upgrades/collection')
+const { combos } = client.get('balance/builds')
+const node = id => client.document.getElementById(id)
+node('collection').onclick()
+node('tab3').onclick()
+assert.equal(count('storm'), 1)
+assert.match(node('recipes').innerHTML, /Ураган/)
+const secrets = combos.filter(c => c.secret)
+assert.equal(secrets.length, 6)
+for (const c of secrets) {
+  if (c.key !== 'storm') {
+    assert.ok(!node('recipes').innerHTML.includes(c.name))
+    assert.ok(!node('recipes').innerHTML.includes(c.text))
+  }
+  const p = fresh()
+  const before = count(c.key)
+  const [a, b] = c.keys.map(k => info(k).id)
+  p.levels[a] = 1
+  observe(p)
+  p.levels[b] = 1
+  observe({ ...p, practice: true })
+  assert.equal(count(c.key), before)
+  observe(p)
+  observe(p)
+  assert.equal(count(c.key), before + 1)
+  assert.equal(discovery(p, 1)?.key, before ? undefined : c.key)
+  assert.equal(discovery(p, 5), undefined)
+  delete p.levels[a]
+  observe(p)
+  p.levels[a] = 1
+  observe(p)
+  assert.equal(count(c.key), before + 2)
+  assert.equal(discovery(p, 6), undefined)
+}
+const all = { levels: Object.fromEntries(catalog.map(q => [q.id, 3])) }
+observe(all)
+assert.equal(discovery(all, 0).key, combos[0].key)
+assert.equal(discovery(all, 3).key, combos[1].key)
+const next = await createClient({ localStorage })
+next.document.getElementById('collection').onclick()
+assert.match(next.document.getElementById('modal').innerHTML, /33 из 33.*100%/)
+assert.equal(next.get('upgrades/collection').count('storm'), 4)
+console.log('Collection, six secrets, replacement, practice, legacy flags and reload OK')

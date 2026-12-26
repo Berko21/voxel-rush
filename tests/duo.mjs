@@ -78,6 +78,7 @@ async function client(side) {
   }
   game.render = { canvas: {} }
   return {
+    count: get('upgrades/collection').count,
     event(name) { game.event = name; game.eventTime = 1; game.meteors = [{x:1,z:2,left:.8}] },
     eventData() { return [game.event, game.meteors?.length, game.eventTime] },
     deal(w, full = false) {
@@ -205,6 +206,7 @@ assert.equal(guest.inspect().p.levels[25], undefined)
 assert.equal(guest.inspect().p.levels[66], 1)
 console.log('Independent replacements and invalid slot rejection OK')
 b.levels[220] = 1
+b.levels[12] = 3
 host.deal(15)
 guest.receive(host.frame())
 host.choose(0)
@@ -222,6 +224,9 @@ guest.receive(host.frame())
 assert.equal(guest.inspect().mode, 'play')
 assert.equal(guest.inspect().p.levels[fourthId], 1)
 assert.equal(a.levels[220], undefined)
+guest.receive(host.frame())
+assert.equal(guest.count('marksman'), 1)
+assert.equal(host.count('marksman'), 0)
 console.log('Fourth card for guest only in both reward rounds OK')
 
 const leader = await client('host'), partner = await client('guest')

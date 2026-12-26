@@ -8,6 +8,7 @@ const icons={
  cup:'M4 1H12V2H15V7H14V8H11V9H10V10H9V12H11V13H12V15H4V13H5V12H7V10H6V9H5V8H2V7H1V2H4ZM3 4V6H4V4ZM12 4V6H13V4Z',
  gun:'M0 6H4V5H7V4H8V5H12V4H13V6H16V7H13V8H10V10H11V12H9V11H8V9H6V11H4V9H3V8H2V9H0Z',
  keys:'M0 3H16V13H0ZM2 5V6H4V5ZM5 5V6H7V5ZM8 5V6H10V5ZM11 5V6H14V5ZM2 7V8H5V7ZM6 7V8H8V7ZM9 7V8H11V7ZM12 7V8H14V7ZM4 10V11H12V10Z',
+ book:'M0 2H6V3H10V2H16V14H10V15H6V14H0ZM2 4V12H6V13H7V5H6V4ZM9 5V13H10V12H14V4H10V5Z',
  share:'M11 1H15V5H11V4H10V5H8V6H6V7H5V9H6V10H8V11H10V12H11V11H15V15H11V14H9V13H7V12H5V11H3V10H1V6H3V5H5V4H7V3H9V2H11Z',
  pause:'M3 2H7V14H3ZM9 2H13V14H9Z',
  close:'M2 2H5V4H7V6H9V4H11V2H14V5H12V7H10V9H12V11H14V14H11V12H9V10H7V12H5V14H2V11H4V9H6V7H4V5H2Z'
@@ -22,11 +23,11 @@ export default function Page(){
  <div className="modes"><button className="orange" id="start"><I id="play"/>Соло</button><button id="duo"><svg viewBox="0 0 24 20"><path fill="currentColor" d="M4 1H10V8H4ZM14 1H20V8H14ZM1 11H12V19H1ZM14 11H23V19H14Z"/></svg>Вдвоём</button></div>
  <div className="two"><button id="ranks"><I id="cup"/>Топ-5</button><button id="armory"><I id="gun"/>Арсенал</button></div>
  </section>
- <footer><button id="help"><I id="keys"/>Управление</button><button id="share"><I id="share"/>Поделиться</button></footer>
+ <footer><button id="help" aria-label="Управление"><I id="keys"/><span>Управление</span></button><button id="collection"><I id="book"/>Энциклопедия</button><button id="share" aria-label="Поделиться"><I id="share"/><span>Поделиться</span></button></footer>
  </div>
  <div id="tools"><button id="graphics"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1 2H4V1H6V2H15V4H6V5H4V4H1ZM1 7H10V6H12V7H15V9H12V10H10V9H1ZM1 12H6V11H8V12H15V14H8V15H6V14H1Z"/></svg>Графика</button><button id="sound" aria-label="Звук"><I id="sound"/></button><button id="full" aria-label="На весь экран"><I id="expand"/></button></div>
  <div id="screen" hidden/>
- <div id="hud" hidden><div id="dialogue"/>
+ <div id="hud" hidden><div id="dialogue"/><div id="unlock" role="status" hidden/>
  <div id="evade" hidden/><div id="partner" hidden/><div id="network" hidden/><div id="vignette"/><canvas id="radar" width="192" height="192"/><div id="bossbar"/><div id="alarm" hidden/>
  <button id="toss" aria-label="Граната" title="Бросить гранату (G)"><svg viewBox="0 0 20 22"><path fill="#e3ebf9" d="M6 1h9v2h2v3h2v6h-2V8h-2V5h-3v3H7V4h-1Z"/><path fill="#a6bf56" d="M5 7h9v2h2v9h-2v2H5v-2H3V9h2Z"/><path fill="#ffbf38" d="M3 11h13v3H3Z"/></svg><span id="amount"/><kbd>G</kbd></button><div id="health" className="hudbox"/><div id="stats" className="hudbox"/>
  <button id="pause" aria-label="Пауза"><I id="pause"/></button>

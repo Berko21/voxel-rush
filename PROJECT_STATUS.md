@@ -1,4 +1,4 @@
-# Voxel Rush · 24 декабря 2026
+# Voxel Rush · 26 декабря 2026
 
 [Играть](https://voxel-rush-arena-kz.chivalrousdawn17.chatgpt.site) · [GitHub](https://github.com/Berko21/voxel-rush) · [Проверки](https://github.com/Berko21/voxel-rush/actions) · [Публикация](DEPLOYMENT.md)
 
@@ -9,6 +9,8 @@
 | Текущая разработка | [main](https://github.com/Berko21/voxel-rush/tree/main) · [отличия от выпуска](https://github.com/Berko21/voxel-rush/compare/releases/site-v10...main) |
 | Файл для конкретной задачи | [Карта кода](ARCHITECTURE.md) · [Модели](ASSETS.md) · [Правила игры](GAME_DESIGN.md) |
 | Что дальше | [Примочки и синергии](docs/perks/README.md) · [План](ROADMAP.md) · [Ошибки и проверки](BUGS.md) |
+
+**Только в main** добавлена [энциклопедия синергий](docs/perks/synergy.md).
 
 **Выпуск 10** включает [прокачку и события](GAME_DESIGN.md#волны-и-события). [Проверки](https://github.com/Berko21/voxel-rush/actions/runs/51645671372) пройдены. Сборки с разными правилами выдачи нельзя смешивать в одной комнате.
 

@@ -1,5 +1,5 @@
 import { active, changes, combos, replacements, slots } from '../balance/builds.js'
-import { get, save } from '../engine/storage.js'
+import { count } from './collection.js'
 import { guns } from '../balance/weapons.js'
 import { level, perks, proc, catalog, loadTime, magazine } from '../balance/perks.js'
 import { game } from '../engine/state.js'
@@ -26,17 +26,6 @@ function preview(card) {
   return q.name + ' · ' + amount(q, q.step * before) + ' → ' + amount(q, q.step * after)
 }
 
-export function discoveries(p) {
-  if (p.practice) return ''
-  const names = []
-  for (const c of combos) {
-    if (!c.secret || !active(p, c.key) || get('combo.' + c.key, false)) continue
-    save('combo.' + c.key, true)
-    names.push(c.name)
-  }
-  return names.length ? 'Секретная синергия · ' + names.join(' + ') : ''
-}
-
 export function inventory(p) {
   const rows = catalog.filter(q => level(p, q.key)).map(q => {
     const rank = level(p, q.key)
@@ -50,7 +39,7 @@ export function inventory(p) {
   const capacity = (game.friend ? [1, 2, 3, 4, 5] : [1, 2, 3, 4]).map(i =>
     '<span style="color:' + colors[i] + '">' + labels[i] + ' ' + used[i] + '/' + limit[i] + '</span>').join(' · ')
   const list = combos.map(c => {
-    if (c.secret && !active(p, c.key) && !get('combo.' + c.key, false))
+    if (c.secret && !active(p, c.key) && !count(c.key))
       return '<li style="--type:#bfcae6">???<small>Секретная синергия</small></li>'
     const missing = c.keys.filter(k => level(p, k) < c.need)
       .map(k => catalog.find(q => q.key === k).name + ' ' + level(p, k) + '/' + c.need)

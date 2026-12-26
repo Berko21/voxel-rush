@@ -6,10 +6,14 @@ import { atan2, ceil, cos, floor, hypot, max } from '../engine/math.js'
 import { clock } from '../engine/session.js'
 import { game } from '../engine/state.js'
 import { $, put, show } from './dom.js'
+import { discovery } from '../upgrades/collection.js'
 import { radar } from './radar.js'
 
 export function drawHud(nearest, angle) {
   radar()
+  const unlocked = discovery(game.hero, game.elapsed)
+  show('unlock', !!unlocked)
+  if (unlocked) put('unlock', '◆ Синергия открыта · ' + unlocked.name + ' · ' + unlocked.text)
   const danger = game.enemies.find(
     (e) =>
       e.state === 'swing' &&

@@ -45,6 +45,11 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined })
   await mobileRewards(browser, url)
   const host = await player(url, 'Host')
+  await host.locator('#collection').click()
+  assert.equal(await host.locator('#recipes article').count(), 33)
+  await host.locator('#tab3').click()
+  assert.equal(await host.locator('#recipes .mystery').count(), 6)
+  await host.locator('#close').click()
   const models = readdirSync('public/models').filter(f => f.endsWith('.glb')).sort()
   assert.ok(models.length > 0)
   await host.waitForFunction(names => names.every(name =>

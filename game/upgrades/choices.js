@@ -9,7 +9,8 @@ import { validSwap } from '../balance/builds.js'
 import { bountyDeal, rollDeal, rollTeam } from './deal.js'
 import { grant } from './effects.js'
 import { endSelection } from './input.js'
-import { discoveries, renderOffer } from './panel.js'
+import { observe } from './collection.js'
+import { renderOffer } from './panel.js'
 
 const prize = 'Охота за головой'
 function extra(p, title, ally) {
@@ -18,6 +19,7 @@ function extra(p, title, ally) {
 
 export function upgrade() {
   if (game.mode !== 'play' || guest()) return
+  observe(game.hero)
   stop('upgrade')
   game.rewardTitle = game.hero.lost ? 'Утрачено · ' + game.hero.lost : ''
   game.bonuses = [game.hero, game.friend].map(p => [
@@ -49,6 +51,7 @@ function offer(cards) {
 }
 function award(p, ammo, card, wave, remove) {
   const text = grant(p, card, wave, remove)
+  if (p === game.hero) observe(p)
   if (level(p, 'single')) for (const a of ammo) {
     const surplus = Math.max(0, a[0] - 1)
     a[1] += surplus
@@ -69,7 +72,7 @@ export function pick(cards, index, remove = null) {
     game.rewardTitle = game.bonuses?.[0]?.shift() || ''
     if (game.rewardTitle) return offer(extra(game.hero, game.rewardTitle, null))
     resume()
-    note(discoveries(game.hero) || text)
+    note(text)
     return
   }
   d.localPick = index
@@ -115,7 +118,7 @@ function settle() {
   }
   q.deal = null
   resume()
-  note(discoveries(game.hero) || q.hostReward)
+  note(q.hostReward)
   q.link.wake()
 }
 export function receiveChoice(q, choice) {

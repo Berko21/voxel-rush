@@ -11,6 +11,7 @@ export async function createClient(browser = {}) {
       style: {},
       firstChild: { style: {} },
       append: noop,
+      setAttribute: noop,
       blur: noop,
       addEventListener: noop,
       classList: { toggle: noop, add: noop },

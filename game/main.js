@@ -12,6 +12,7 @@ import { get, save } from './engine/storage.js'
 import { leaveRoom } from './multiplayer/room.js'
 import { bindInput } from './player/input.js'
 import { $, close, modal, toast } from './ui/dom.js'
+import { encyclopedia } from './ui/encyclopedia.js'
 import { ranks } from './ui/leaderboard.js'
 import { fullscreen, icon, menu } from './ui/menu.js'
 import { graphicsMenu } from './ui/quality.js'
@@ -54,6 +55,7 @@ $('close').onclick = close
 $('overlay').onclick = (e) => {
   if (e.target === $('overlay')) close()
 }
+$('collection').onclick = () => encyclopedia(menu)
 $('help').onclick = () =>
   modal(
     `<h2>Управление</h2><div class="helptext">

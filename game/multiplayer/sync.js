@@ -1,5 +1,5 @@
 import { labels, briefing } from '../balance/events.js'
-import { discoveries } from '../upgrades/panel.js'
+import { observe } from '../upgrades/collection.js'
 import { readVisuals, visuals } from '../upgrades/support.js'
 import { level, perks } from '../balance/perks.js'
 import { names, plan } from '../balance/enemies.js'
@@ -177,6 +177,7 @@ export function readState(q, s) {
       ranks[id] = rank
     }
     game.p.levels = ranks
+    observe(game.p)
     q.learned = s.inventoryWave
   }
   if (next.sync !== game.p.sync)
@@ -239,7 +240,7 @@ export function readState(q, s) {
   }
   if (q.deal) {
     q.deal = q.pick = null
-    if (s.reward) note(discoveries(game.hero) || String(s.reward).slice(0, 65))
+    if (s.reward) note(String(s.reward).slice(0, 65))
   }
   if (s.mode === 'paused') {
     if (game.mode !== 'waiting') {
