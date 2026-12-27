@@ -1,3 +1,4 @@
+import { resetMarks } from './wall-marks.js'
 import { resetImpacts } from './impacts.js'
 import { results } from '../ui/results.js'
 import { clearVisuals } from '../upgrades/support.js'
@@ -197,6 +198,7 @@ export function start() {
   game.enemies = []
   game.bullets = []
   resetImpacts()
+  resetMarks()
   game.handMotion = game.inspectStart = game.hotShot = game.frostShot = null
   game.barrelHeat = game.frostHeat = 0
   game.shells = []

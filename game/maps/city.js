@@ -188,6 +188,17 @@ const horizon = model((b) => {
       for (let i = -84; i <= 84; i += 8) {
         let h = 5 + rng() * 19
         b(j ? k * 94 : i, h / 2, j ? i : k * 94, 7, h, 7, 0x665779)
+        // Deterministic occupied rooms. Do not consume the gameplay/map random stream.
+        for(let row=1;row*2.7<h-.6;row++)for(let col=-1;col<=1;col++){
+          const code=Math.abs(Math.round(Math.sin(i*13.17+row*31.3+col*8.72+j*53+k)*16381))
+          if(code%7>2)continue
+          const u=i+col*1.84,y=row*2.7,at=k*90.475
+          const rgb=[0xffc18a,0xf0986d,0xa2cfed][code%3]
+          const pt=(a,t)=>j?[at,y+t,u+a]:[u+a,y+t,at]
+          let points=[pt(-.41,-.44),pt(.41,-.44),pt(.41,.44),pt(-.41,.44)]
+          if((j?-1:1)===k)points=points.reverse()
+          b.quad(points,rgb)
+        }
       }
     }
 })
@@ -207,8 +218,10 @@ const sky = model((b) => {
     )
 })
 export function city(draw, p) {
-  draw(sky, p.x, 0, p.z)
-  draw.halo?.(p.x + 13, 34, p.z + 100, 27, '#61bdff', 0.59)
+  if(!draw.hasSky?.()){
+    draw(sky, p.x, 0, p.z)
+    draw.halo?.(p.x + 13, 34, p.z + 100, 27, '#61bdff', 0.59)
+  }
   draw(horizon)
   const f = cos(p.yaw),
     s = sin(p.yaw),
@@ -222,8 +235,12 @@ export function city(draw, p) {
     if (abs(p.pitch) < 0.65 && abs(a * f - b * s) > max(0, z) * t + 23 * (1 + t)) continue
     draw(part.mesh, part.x, 0, part.z)
     if (showDetails(distance)) draw(part.street, part.x, 0, part.z)
-    if (part.id === 21) drawBlock21(draw, part, distance)
-    else if (!part.park) drawDistrict(draw, part, distance)
+    if(!part.park){
+      draw.shop?.(part.accent,part.d)
+      if(part.id===21)drawBlock21(draw,part,distance)
+      else drawDistrict(draw,part,distance)
+      draw.shop?.()
+    }
     if (draw.halo && a * a + b * b < 42 * 42) {
       if (part.id % 3 !== 1) {
         const sign = part.id % 2 ? -1 : 1
@@ -245,6 +262,7 @@ export function city(draw, p) {
       for (const side of [-1, 1]) {
         const lx = part.x + side * lampX,
           lz = part.z + side * lampZ
+        draw.beam?.(lx,lz)
         draw.halo(lx, 4.7, lz, 2.9, '#ff8727', 0.85, clear)
         draw.halo(lx, 4.7, lz, 0.94, '#fff2bc', 0.87, clear)
         if (part.park) continue

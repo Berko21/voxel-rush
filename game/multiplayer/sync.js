@@ -1,3 +1,4 @@
+import { recentMarks, readMarks } from '../engine/wall-marks.js'
 import { packImpacts, readImpacts, resetImpacts } from '../engine/impacts.js'
 import { crawlSpeed, downTime } from '../balance/duo.js'
 import { marker, placeMark, kinds } from './markers.js'
@@ -78,6 +79,7 @@ export function packet(q) {
     gear: { ammo, slot, reloading, throwWait },
     ack: q.ack,
     impacts: packImpacts(),
+    wallFx: recentMarks(),
     hits: q.hits || 0,
     hitKind: q.hitKind || undefined,
     cards: q.deal?.guest,
@@ -272,6 +274,7 @@ export function readState(q, s) {
   ;({ bullets: game.bullets, bombs: game.bombs, stains: game.stains, particles: game.particles } = scene)
   if (oldStage !== game.stage) resetImpacts()
   readImpacts(s.impacts)
+  readMarks(s.wallFx)
   game.waiting = { length: s.remaining }
   game.warning =
     game.rest && (game.stage + 1) % 10 === 0
