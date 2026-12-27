@@ -152,3 +152,50 @@ const phase=moving.phase
 assert.equal(locomotion(owner,0,.1,0,0,.5,0,false).phase,phase)
 assert.equal(locomotion(owner,0,0,0,0,0,0,false).phase,0)
 console.log('Rigid chain continuity, clamp, wrist, layered poses and independent clocks OK')
+const local=client.game
+Object.assign(local,{p:{hp:100,x:0,y:0,z:0,yaw:0,pitch:0},slot:0,mode:'play',kick:0,
+  throwWait:0,reloading:0,weaponDelay:0,elapsed:0,bob:0})
+const {drawGun,shotPulse}=client.get('assets/shooting')
+const {handling,inspect}=client.get('assets/handling')
+const drawFrame=()=>{
+  render.begin(0,0,0,0,0)
+  render.weapon()
+  const motion=handling()
+  drawGun(render.draw,models.viewModel(motion.visible,0),0,null,motion)
+  render.end()
+  return motion
+}
+assert(inspect())
+local.elapsed=.6
+assert.equal(drawFrame().look,1)
+local.trigger=true
+assert.equal(drawFrame().look,0)
+local.trigger=false
+local.p.x=.3
+local.p.yaw=.1
+local.elapsed+=.05
+assert(drawFrame().yaw<0)
+assert.equal(pixels[180*640+320],0)
+for (const t of [.62,.58,.49,.3,.06]) {
+  local.throwWait=t
+  assert(drawFrame().throwing)
+  assert(pixels.some(Boolean))
+  assert(!inspect())
+}
+local.kick=1
+assert(!drawFrame().throwing)
+local.kick=0
+assert(!drawFrame().throwing)
+local.throwWait=0
+for (let i=0;i<8;i++) {
+  local.elapsed+=.124
+  shotPulse()
+}
+assert(local.barrelHeat>=4)
+local.slot=1
+local.weaponDelay=.18
+assert.equal(drawFrame().visible,0)
+local.weaponDelay=.05
+assert.equal(drawFrame().visible,1)
+assert(!inspect())
+console.log('Inspection, interruption, motion, throw, heat and switching OK')

@@ -13,7 +13,7 @@ export async function loadViewModel(slot = 0) {
     const bytes = await response.arrayBuffer()
     const whole = decodeGLB(bytes)
     if (slot === 0) {
-      const layers = decodeRig(bytes, (_,bone) => bone,
+      const layers = decodeRig(bytes, (name,bone) => name.startsWith('09 ') ? 'RearCuff' : bone,
         ['Receiver','Mag','Bolt','Sleeve','Palm','Trigger','Thumb','Index','Finger0','Finger1','Finger2','Finger3'])
       rifles[0] = tint => {
         const mesh = whole(tint)

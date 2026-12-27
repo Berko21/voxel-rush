@@ -348,6 +348,16 @@ export function renderer(root) {
   }
   // The software renderer caches its lighting canvas with the static street.
   if (gl) draw.fireHalo = draw.halo
+  // View-space puff on the soft overlay. The CPU renderer caches its scenery canvas.
+  if (gl) draw.wisp = (x,y,z,time,opacity) => {
+    const scale=F/z
+    for (let i=0;i<12;i++) {
+      const t=(time*1.48+i/12)%1
+      const drift=.06*t*sin(11*t-time*4.7)+.045*t
+      halos.draw(width/2+scale*(x+drift),height/2-scale*(y+.285*t),
+        scale*(.038+.094*t),'#aabaca',.16*opacity*(1-t))
+    }
+  }
   let scenery = false
   function background(paint) {
     if (!gl && previous === cameraKey) {

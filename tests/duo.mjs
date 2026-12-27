@@ -638,3 +638,16 @@ console.log('Independent mythic skip and swap, forged and repeated picks OK')
   guest.receive(host.frame())
   assert.equal(guest.game.mode,'play')
 }
+
+// Only the guest's own grenade is covered by its first-person launch pose.
+const sceneWire=leader2.get('multiplayer/link')
+const launch={x:0,y:1.46,z:0,vx:0,vy:4,vz:13,life:1.2}
+const grenadePacket=sceneWire.packScene([],[],[launch,{...launch,byGuest:true},
+  {...launch,byGuest:true,life:.95}],[],[])
+for (let repeat=0;repeat<2;repeat++) {
+  const bombs=partner2.get('multiplayer/link').unpackScene(grenadePacket).bombs
+  assert.equal(bombs.length,3)
+  assert.equal(bombs[0].localLaunch,undefined)
+  assert.equal(bombs[1].localLaunch,1)
+  assert.equal(bombs[2].localLaunch,undefined)
+}

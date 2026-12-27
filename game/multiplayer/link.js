@@ -308,7 +308,8 @@ export function packScene(enemies, bullets, bombs, particles, stains) {
             round(b.angle || 0),
           ],
     ),
-    bombs: bombs.map((b) => [...pos(b), round(b.vx), round(b.vy), round(b.vz)]),
+    bombs: bombs.map((b) => [...pos(b), round(b.vx), round(b.vy), round(b.vz),
+      ...(b.byGuest && b.life>1.08 ? [1] : [])]),
     debris: particles
       .slice(-10)
       .map((v) => [...pos(v), v.k, round(v.life), round(v.vx), round(v.vy), round(v.vz)]),
@@ -344,7 +345,7 @@ export function unpackScene(s) {
         ? { stone: true, x, y, z, age: a, tx: b, tz: c, duration: d, x0, z0 }
         : { x, y, z, enemy: kind !== 0, water: kind === 2, vx: a, vy: b, vz: c, angle: d },
     ),
-    bombs: s.bombs.map(([x, y, z, vx, vy, vz]) => ({ x, y, z, vx, vy, vz })),
+    bombs: s.bombs.map(([x, y, z, vx, vy, vz, localLaunch]) => ({ x, y, z, vx, vy, vz, localLaunch })),
     particles: s.debris.map(([x, y, z, k, life, vx, vy, vz]) => ({ x, y, z, k, life, vx, vy, vz })),
     stains: s.stains.map(([x, z, k, angle, size]) => ({ x, z, k, angle, size })),
   }

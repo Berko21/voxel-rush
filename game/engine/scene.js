@@ -39,6 +39,7 @@ import {
   target,
   telegraph,
 } from '../assets/models.js'
+import { handling } from '../assets/handling.js'
 import { viewModel } from '../assets/viewmodel.js'
 import { blast, landing, scale, sweep } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
@@ -261,7 +262,11 @@ export function paint() {
     draw(spark[3], b.x, b.y, b.z, b.angle || 0, .32)
     draw(spark[1], b.x, b.y, b.z, game.elapsed * 8, 0.28)
   }
+  const motion=handling()
+  const weapon=viewModel(motion.visible,game.p.skin)
+  const inHand=weapon.reload && motion.throwing && game.throwWait>.52
   for (let b of game.bombs) {
+    if (inHand && (guest() ? b.localLaunch : !b.byGuest && b.life>1.08)) continue
     draw(grenade, b.x, b.y, b.z, game.elapsed * 9, 0.89)
     draw(telegraph, b.x, b.y + 0.31, b.z, 0, 0.47)
   }
@@ -273,14 +278,12 @@ export function paint() {
     draw(spark[q.k], q.x, q.y, q.z, q.life * 9, q.life * (q.k > 5 ? 0.68 : q.k >= 4 ? 0.31 : 0.22))
   }
   game.render.weapon()
-  const weapon = viewModel(game.slot, game.p.skin)
   const remaining = game.reloading / loadTime(game.p, guns[game.slot])
-  const articulated = remaining > 0 && weapon.reload?.Mag
+  const articulated = remaining > 0 && weapon.reload?.Mag && motion.visible===game.slot
   const dip =
     (articulated ? 0 : sin(PI * remaining) * 0.35) +
-    game.weaponDelay * 0.9 +
-    max(0, game.throwWait - 0.37)
-  drawGun(draw,weapon,dip,articulated ? 1 - remaining : null)
+    (weapon.reload ? 0 : max(0, game.throwWait - 0.37))
+  drawGun(draw,weapon,dip,articulated ? 1 - remaining : null,motion)
   game.render.end()
   drawHud(nearest, angle)
 }

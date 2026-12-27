@@ -132,6 +132,15 @@ def complete(name):
     for i in range(3):
         x = -.305+i*.014
         rod((x,.187,-.106),(x+.009,.201,-.098),.004,suit,5)
+    if name == 'Ash':
+        # Twin stitched seams, wrist buckle and segmented forearm protection.
+        rod((-.369,.022,-.301),(-.349,.048,-.291),.115,rubber,10)
+        rod((-.351,.047,-.291),(-.344,.057,-.288),.114,suit,10)
+        for i in range(5):
+            a=(-.394+i*.019,.035+i*.02,-.204+i*.009)
+            rod(a,(a[0]+.011,a[1]+.01,a[2]+.005),.0035,edge,4)
+        block(-.281,.202,-.117,.044,.04,.019,rail,.008)
+        block(-.281,.203,-.106,.032,.021,.007,suit,0)
     finish('04 • Support sleeve')
 
     tube([(-.199,.248,-.186),(-.152,.308,-.126),(-.105,.381,-.099),(-.088,.458,-.093)],
@@ -156,6 +165,13 @@ def complete(name):
         rod((-.198+j*.006,.287+j*.025,-.08),(-.169+j*.006,.31+j*.025,-.039),.01,shell,6)
     tube([(-.17,.303,-.127),(-.162,.38,-.115),(-.126,.45,-.108)],
          [(.056,.067),(.049,.06),(.033,.045)],leather,8)
+    if name == 'Ash':
+        for j in range(3):
+            x=-.196+j*.013
+            y=.3+j*.046
+            rod((x,y,-.114),(x+.019,y+.022,-.063),.018,rubber,6)
+            rod((x-.007,y,-.107),(x+.007,y+.016,-.071),.013,steel,6)
+            rod((x-.012,y+.004,-.081),(x-.008,y+.01,-.071),.004,suit,5)
     finish('Thumb' if name == 'Ash' else '05 • Support glove')
 
     # Right hand around the pistol grip; index rests along the guard.
@@ -163,6 +179,8 @@ def complete(name):
          [.12,.109,.114,.081],cloth,10)
     rod((.18,-.278,-.237),(.12,-.21,-.183),.099,rubber,10)
     rod((.163,-.26,-.222),(.15,-.244,-.209),.102,suit,10)
+    if name == 'Ash':
+        finish('09 • Right sleeve')
     tube([(.132,-.224,-.181),(.088,-.171,-.138),(.059,-.118,-.144),(.05,-.086,-.145)],
          [.088,.088,.083,.065],leather,9)
     for j in range(3):
@@ -172,6 +190,11 @@ def complete(name):
              [.027,.026,.024,.022,.02],rubber,7,axis=(0,0,1))
         rod((.074,y,z),(.07,y+.034,z),.021,shell,6)
     if name == 'Ash':
+        for j in range(3):
+            z=-.123-j*.038
+            rod((.09,-.143,z),(.11,-.189,z-.018),.013,ink,6)
+            rod((.092,-.145,z+.008),(.103,-.174,z-.004),.0074,shell,6)
+        rod((.19,-.3,-.247),(.198,-.314,-.25),.114,steel,10)
         finish('06 • Trigger glove')
     tube([(.071,-.116,-.115),(.073,-.058,-.087),(.057,-.004,-.083),(.035,.015,-.082)],
          [.026,.023,.02,.016],leather,7)
@@ -187,7 +210,7 @@ def complete(name):
     if name == 'Ash':
         from rig import ash, export_rig
         names = {'00':'Receiver','01':'Receiver','02':'Receiver','03':'Receiver',
-                 '04':'Sleeve','05':'Palm','06':'Trigger','07':'Mag','08':'Bolt'}
+                 '04':'Sleeve','05':'Palm','06':'Trigger','07':'Mag','08':'Bolt','09':'Trigger'}
         export_rig('Rush.AK',dest,ash(),lambda key: names.get(key[:2],key))
     else:
         bpy.ops.export_scene.gltf(filepath=str(dest), export_format='GLB', export_yup=True,

@@ -197,6 +197,8 @@ export function start() {
   game.enemies = []
   game.bullets = []
   resetImpacts()
+  game.handMotion = game.inspectStart = game.hotShot = null
+  game.barrelHeat = 0
   game.shells = []
   game.shotPhase = game.hitKind = 0
   game.particles = []
