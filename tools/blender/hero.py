@@ -77,6 +77,8 @@ for s,k in [(-1,'L'),(1,'R')]:
     b(*wrist,.194,.18,.161,rubber,.045)
     for i in range(3):
         b(s*.156,wrist[1]+.035-i*.046,1.212,.105,.038,.082,steel,.012)
+    from surface_art import remote_gloves
+    remote_gloves(s,wrist)
     finish('Hero.Hand'+k)
 for s,part in [(-1,'L'),(1,'R')]:
     x=s*.159
