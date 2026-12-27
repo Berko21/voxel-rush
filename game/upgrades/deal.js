@@ -13,7 +13,7 @@ export function rollDeal(p, wave, random = Math.random, ally = null, extra = fal
   const luck = level(p, 'luck')
   const cards = []
   const boostChance = luck * .05 + (level(ally, 'sharedLuck') ? bonus(ally, 'luck') / 200 : 0)
-  const eligible = catalog.filter(q => q.tier !== 5)
+  const eligible = catalog.filter(q => q.tier !== 5 && (ally || q.key !== 'cowboy'))
   function draw(tier, boost = false) {
     let pool = eligible.filter(q => !cards.some(c => q.id === c.id) && makeCard(p, q, tier))
     if (!pool.length) return null

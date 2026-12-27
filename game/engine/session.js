@@ -178,7 +178,7 @@ export function start() {
     game.room.active = true
     game.room.lastRemote = performance.now()
     game.gear = {
-      slot: game.room.peer.gun,
+      slot: game.room.peer.gun === 1 ? 1 : 0,
       ammo: guns.map((g) => [g.mag, g.mag * 4]),
       reloading: 0,
       cool: 0,
@@ -197,6 +197,8 @@ export function start() {
   game.enemies = []
   game.bullets = []
   resetImpacts()
+  game.handMotion = game.inspectStart = game.hotShot = null
+  game.barrelHeat = 0
   game.shells = []
   game.shotPhase = game.hitKind = 0
   game.particles = []
@@ -225,5 +227,5 @@ export function start() {
   release()
   resume()
   game.room?.link?.wake()
-  note(game.touch ? 'Веди пальцем справа для обзора' : 'WASD · ЛКМ огонь · 1–4 оружие', 3)
+  note(game.touch ? 'Веди пальцем справа для обзора' : 'WASD · ЛКМ огонь · 1/2 оружие', 3)
 }

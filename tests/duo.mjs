@@ -322,6 +322,16 @@ console.log('Meteor sync and bounty plus scientist, jackpot and team choices OK'
 const leader2 = await client('host'), partner2 = await client('guest')
 const h = leader2.game, g = partner2.game
 const { rescueTick, canHelp } = leader2.get('multiplayer/rescue')
+h.hero.pitch = .2
+h.reloading = .84
+const reloadFrame = leader2.frame()
+partner2.receive(reloadFrame)
+partner2.receive(reloadFrame)
+assert.equal(g.friend.reloading,.84)
+assert.equal(g.friend.duration,guns[0].load)
+assert.equal(g.friend.pitch,.2)
+assert.equal(g.reloading,0)
+h.reloading = h.hero.pitch = 0
 h.friend.hp = 0
 h.gear.slot = 1
 rescueTick(.01)
@@ -627,4 +637,17 @@ console.log('Independent mythic skip and swap, forged and repeated picks OK')
   host.receive(guest.frame())
   guest.receive(host.frame())
   assert.equal(guest.game.mode,'play')
+}
+
+// Only the guest's own grenade is covered by its first-person launch pose.
+const sceneWire=leader2.get('multiplayer/link')
+const launch={x:0,y:1.46,z:0,vx:0,vy:4,vz:13,life:1.2}
+const grenadePacket=sceneWire.packScene([],[],[launch,{...launch,byGuest:true},
+  {...launch,byGuest:true,life:.95}],[],[])
+for (let repeat=0;repeat<2;repeat++) {
+  const bombs=partner2.get('multiplayer/link').unpackScene(grenadePacket).bombs
+  assert.equal(bombs.length,3)
+  assert.equal(bombs[0].localLaunch,undefined)
+  assert.equal(bombs[1].localLaunch,1)
+  assert.equal(bombs[2].localLaunch,undefined)
 }

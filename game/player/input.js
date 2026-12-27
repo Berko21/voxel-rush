@@ -1,3 +1,4 @@
+import { inspect } from '../assets/handling.js'
 import { bindSelectionInput } from '../upgrades/input.js'
 import { factor, level } from '../balance/perks.js'
 import { clamp, hypot, max, min } from '../engine/math.js'
@@ -61,6 +62,30 @@ export function up(e) {
   }
   delete game.prev[id]
 }
+export function bindAmmo(ammo) {
+  let press
+  ammo.onpointerdown = e => {
+    if (game.mode !== 'play' || e.button !== 0 || press) return
+    e.preventDefault()
+    press = { id:e.pointerId, slot:game.slot, hero:game.hero, held:false }
+    ammo.setPointerCapture(e.pointerId)
+    if (game.slot === 0) press.timer = setTimeout(() => {
+      press.held = true
+      if (press.hero === game.hero) inspect()
+    },420)
+  }
+  ammo.onpointerup = ammo.onlostpointercapture = ammo.onpointercancel = e => {
+    if (!press || press.id !== e.pointerId) return
+    clearTimeout(press.timer)
+    if (e.type === 'pointerup' && !press.held && press.slot === game.slot &&
+        press.hero === game.hero && game.mode === 'play') swap(1 - game.slot)
+    press = null
+  }
+  ammo.onclick = e => {
+    if (game.mode === 'play' && e.detail === 0) swap(1 - game.slot)
+  }
+}
+
 export function bindInput() {
   bindSelectionInput()
   addEventListener('keydown', (e) => {
@@ -74,20 +99,21 @@ export function bindInput() {
     game.keys.add(e.code)
     if (!e.repeat) {
       if (e.code === 'KeyE' && guest()) game.room.link.wake()
-      if (e.code === 'KeyF') requestMark()
+      if (e.code === 'KeyF' && game.friend) requestMark()
+      else if (e.code === 'KeyV' || e.code === 'KeyF') inspect()
       if (e.code === 'Space') jump()
       if (e.code === 'KeyR') reload()
       if (e.code === 'KeyG') toss()
-      if (/^Digit[1-4]$/.test(e.code)) swap(+e.code.slice(-1) - 1)
-      if (e.code === 'KeyQ') swap((game.slot + 1) % 4)
+      if (/^Digit[12]$/.test(e.code)) swap(+e.code.slice(-1) - 1)
+      if (e.code === 'KeyQ') swap(1 - game.slot)
     }
   })
   addEventListener('keyup', (e) => {
     game.keys.delete(e.code)
     if (e.code === 'KeyE' && guest()) game.room.link.wake()
   })
-  addEventListener('wheel', (e) => {
-    if (game.mode === 'play' && game.weaponDelay <= 0) swap((game.slot + (e.deltaY > 0 ? 1 : 3)) % 4)
+  addEventListener('wheel', () => {
+    if (game.mode === 'play' && game.weaponDelay <= 0) swap(1 - game.slot)
   })
   addEventListener('blur', pause)
   document.addEventListener('visibilitychange', () => {
@@ -107,7 +133,7 @@ export function bindInput() {
     if (guest()) game.room.link.wake()
   }
   $('helpAlly').onlostpointercapture = up
-  $('ammo').onclick = () => swap((game.slot + 1) % 4)
+  bindAmmo($('ammo'))
   // Secondary touches can skip click. Keep click only for keyboard/assistive activation.
   $('toss').onpointerdown = e => {
     if (game.mode !== 'play' || e.button !== 0) return

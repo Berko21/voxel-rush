@@ -199,3 +199,22 @@ up({ pointerId:42 })
 run(90)
 assert.equal(game.p.y,0)
 console.log('Held jump, release, multi-touch, drone and shooter range OK')
+
+setup(0, 12)
+const { swap, weaponTick } = get('weapons/guns')
+for (const slot of [0,1]) {
+  game.slot = slot
+  for (const invalid of [2,3,-1]) {
+    swap(invalid)
+    assert.equal(game.slot,slot)
+  }
+  game.ammo[0] = [0,0]
+  game.ammo[1] = [0,0]
+  game.p.reserve = 4.99
+  game.reloading = 0
+  weaponTick(.02)
+  assert.equal(game.slot,slot)
+  assert.equal(game.ammo[slot][1],guns[slot].mag)
+  assert(game.reloading > 0)
+}
+console.log('Living players use rifles only, including emergency reload OK')

@@ -1,3 +1,4 @@
+import { mobileRig } from './browser-rig.mjs'
 import { mobileRewards } from './browser-perks.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -43,6 +44,7 @@ try {
   })
   const url = 'http://127.0.0.1:' + worker.port
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined })
+  await mobileRig(browser,url)
   await mobileRewards(browser, url)
   const host = await player(url, 'Host')
   await host.locator('#collection').click()

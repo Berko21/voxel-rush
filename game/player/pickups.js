@@ -28,7 +28,7 @@ export function collect(o, dt, allyAmmo) {
     (o.k === 1 || (o.k === 0 && !level(game.p, 'contract') && game.p.hp < game.p.max) || (o.k === 2 && game.p.grenades < 4))
   ) {
     if (o.k === 1) {
-      if (game.ammo.every((a, i) => a[1] >= magazine(game.p, guns[i]) * 8)) return (o.life -= dt) > 0
+      if (game.ammo.slice(0, 2).every((a, i) => a[1] >= magazine(game.p, guns[i]) * 8)) return (o.life -= dt) > 0
       const amounts = game.ammo.map((a, i) => {
         const mag = magazine(game.p, guns[i])
         const gained = max(0, min(mag, mag * 8 - a[1]))
@@ -36,7 +36,7 @@ export function collect(o, dt, allyAmmo) {
         return gained
       })
       shareAmmo(game.p, amounts, allyAmmo)
-      note('+1 магазин для каждого оружия')
+      note('+1 магазин для каждого автомата')
     } else if (o.k === 2) {
       game.p.grenades++
       note('+1 граната')

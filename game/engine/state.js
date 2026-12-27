@@ -32,7 +32,7 @@ export const game = {
   last: undefined,
   weaponDelay: undefined,
   activeName: undefined,
-  first: get('weapon', 0),
+  first: get('weapon', 0) === 1 ? 1 : 0,
   pending: Promise.resolve(),
   keys: new Set(),
   trigger: false,

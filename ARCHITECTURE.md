@@ -20,6 +20,11 @@
 | Орбитальный удар | `assets/orbital.js`, `engine/audio.js`, `engine/impacts.js` | `upgrades/legendary.js`, `balance/epic.js`, `../tests/legendary.mjs` |
 | Взрывы, гранаты и падение мобов | `engine/impacts.js`, `assets/impacts.js` | `weapons/grenades.js`, `upgrades/epic.js`, `multiplayer/sync.js`, `../tests/duo.mjs`, `../tests/session.mjs` |
 | Вспышки, гильзы, трассеры и попадания | `assets/shooting.js`, `engine/feedback.js` | `engine/audio.js`, `engine/damage.js`, `ui/hud.js`, `multiplayer/sync.js`, `../tests/session.mjs`, `../tests/duo.mjs` |
+| Кости и точки крепления | `engine/rig.js`, `engine/glb.js` | `engine/graphics.js`, `../tools/blender/rig.py` |
+| Движение тела, шаг, прыжок, хват | `assets/operator.js` | `assets/hero.js`, `engine/scene.js`, `multiplayer/sync.js` |
+| Герой, клон и портреты | `assets/hero.js`, `ui/skins.js` | `engine/scene.js`, `tests/viewmodel.mjs` |
+| Осмотр, инерция, нагрев и смена оружия | `assets/handling.js`, `assets/shooting.js` | `player/input.js`, `engine/scene.js`, `engine/graphics.js` |
+| Перезарядка АК-47 | `assets/shooting.js`, `assets/viewmodel.js` | `engine/glb.js`, `tools/blender/ash.py` |
 | Параметры оружия | `balance/weapons.js` | `weapons/guns.js`, `weapons/grenades.js` |
 | Ходьба, мышь и сенсорное управление | `player/motion.js`, `player/input.js` | `engine/session.js` |
 | Клон и воскрешение | `upgrades/allies.js` | `engine/damage.js`, `upgrades/support.js`, `engine/scene.js` |

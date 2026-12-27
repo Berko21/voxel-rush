@@ -18,7 +18,7 @@ import { note } from '../ui/dom.js'
 import { pastPosition } from './projectiles.js'
 
 export function swap(i) {
-  if (game.p.hp <= 0 && i !== sidearm) return
+  if (game.p.hp <= 0 || game.p.down || (i !== 0 && i !== 1)) return
   if (guest()) {
     if (game.slot !== i) {
       game.room.actions.slot = i
@@ -181,13 +181,13 @@ export function weaponTick(dt) {
       play(380)
     }
   }
-  if (game.p.down ? !game.ammo[sidearm].some(Boolean) : game.ammo.every((a) => a[0] + a[1] === 0)) {
+  if (game.p.down ? !game.ammo[sidearm].some(Boolean) : !game.ammo[0].some(Boolean) && !game.ammo[1].some(Boolean)) {
     game.p.reserve += dt
     if (game.p.reserve >= 5) {
-      game.ammo[3][1] = magazine(game.p, guns[3])
-      swap(3)
+      const slot = game.p.down ? sidearm : game.slot
+      game.ammo[slot][1] = magazine(game.p, guns[slot])
       reload()
-      note('Аварийный магазин · Искра-9')
+      note('Аварийный магазин · ' + guns[slot].name)
       game.p.reserve = 0
     }
   } else game.p.reserve = 0

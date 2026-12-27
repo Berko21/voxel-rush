@@ -39,6 +39,11 @@ export function predict(dt) {
   }
   game.room.flash = false
   if (performance.now() - game.room.lastRemote > (game.room.ahead ?? .145) * 1000) return
+  // Cosmetic timers on the remote avatar never affect local equipment.
+  const actor = game.friend
+  if (actor.kick > 0) actor.kick = max(0,actor.kick-8*dt)
+  if (actor.reloading > 0) actor.reloading = max(0,actor.reloading-dt)
+  if (actor.throwWait > 0) actor.throwWait = max(0,actor.throwWait-dt)
   for (const v of [game.friend, ...game.enemies]) {
     if (!v.smooth) continue
     const f = 1 - Math.exp(-dt / v.smooth)

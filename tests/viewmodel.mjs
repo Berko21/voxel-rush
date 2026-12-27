@@ -26,6 +26,10 @@ let frost
 const client = await createClient({
   console: { warn() {} },
   fetch: async (url) => {
+    if (url === '/models/hero.glb') {
+      const file = readFileSync('public/models/hero.glb')
+      return { ok: true, arrayBuffer: async () => file.buffer.slice(file.byteOffset,file.byteOffset+file.length) }
+    }
     if (url === '/models/frost.glb') return { ok: !!frost, arrayBuffer: async () => frost }
     assert.equal(url, '/models/ash.glb')
     return { ok: true, arrayBuffer: async () => valid ? data : data.slice(0, 12) }
@@ -84,3 +88,119 @@ for (const slot of [0, 1]) {
   }
 }
 console.log('Fallback, weapon slots, four skins, CPU rendering and clear reticle OK')
+
+const { loadHero, drawHero } = client.get('assets/hero')
+assert(await loadHero())
+for (const down of [false,true]) {
+  const calls = []
+  drawHero((...args)=>calls.push(args),0,0,0,4,0,down)
+  assert(calls.length >= (down ? 18 : 19))
+  assert(calls.every(([m])=>m.triangles.every(Number.isFinite)))
+}
+const layers = models.viewModel(0,0).reload
+assert.equal(layers.rig.bindings.reduce((n,[k])=>n+layers[k].triangles.length,0),amber.triangles.length)
+assert(!frostMesh.reload)
+const { reloadAK } = client.get('assets/shooting')
+for (const t of [0,.27,.49,.72,1]) {
+  const calls = []
+  render.begin(0,0,0,0,0)
+  render.weapon()
+  reloadAK((...args)=>{ calls.push(args); render.draw(...args) },layers,t,.251,-.237,.66,-.16,.08)
+  render.end()
+  assert.equal(calls.length,layers.rig.bindings.length)
+  assert(calls.every(([,x,y,z])=>[x,y,z].every(Number.isFinite)))
+  assert(pixels.some(Boolean))
+  if (t === .49) assert(calls.find(a=>a[0]===layers.Mag)[2] < -.54)
+  if (t === 0 || t === 1) assert(calls.every(([,x,y,z])=>Math.hypot(x-.251,y+.237,z-.66)<1e-6))
+}
+console.log('Hero, rescue pose and AK reload phases OK')
+
+const { point, solveChain, sub } = client.get('engine/rig')
+const { akPose } = client.get('assets/shooting')
+const { heroPose, locomotion } = client.get('assets/operator')
+const { decodeRig } = client.get('engine/glb')
+const file = readFileSync('public/models/hero.glb')
+const operator = decodeRig(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),
+  name=>name.split('.')[1],['Root','Body','HandL','HandR','Front','Load'])
+const {rig} = operator(0xff8326)
+const close = (a,b)=>assert(Math.hypot(...sub(a,b))<1e-5)
+for (const target of [[1,1,0],[3,0,0],[0,0,0],[-2,0,0]]) {
+  const a=[0,0,0], b=[1,0,0], c=[2,0,0]
+  const [arm,forearm,end]=solveChain(a,b,c,a,target,[0,-1,0])
+  close(point(arm,b),point(forearm,b))
+  close(point(forearm,c),end)
+  if (Math.hypot(...target)<=2) close(end,target)
+}
+for (let i=0;i<=40;i++) {
+  const t=i/40
+  const m=heroPose(rig,{time:t,phase:t*12,forward:1,speed:6,reload:t,air:t,fall:t})
+  for (const matrix of Object.values(m)) assert(matrix.every(Number.isFinite))
+  for (const k of ['L','R']) {
+    const elbow='Elbow'+k,hand='Hand'+k
+    close(point(m['Arm'+k],rig.pivots[elbow]),point(m[elbow],rig.pivots[elbow]))
+    close(point(m[elbow],rig.pivots[hand]),point(m[hand],rig.pivots[hand]))
+  }
+  const fp=akPose(layers.rig,t)
+  const {Thumb,ThumbTip}=layers.rig.pivots
+  close(point(fp.Palm,Thumb),point(fp.Thumb,Thumb))
+  close(point(fp.Thumb,ThumbTip),point(fp.ThumbTip,ThumbTip))
+  if (i===7) assert.notDeepEqual(fp.Thumb,fp.ThumbTip)
+  if (i===0 || i===40) assert.deepEqual(fp.Thumb,fp.ThumbTip)
+  close(point(fp.Sleeve,layers.rig.pivots.Palm),point(fp.Palm,layers.rig.pivots.Palm))
+}
+const owner={}
+locomotion(owner,0,0,0,0,0,0,false)
+const moving=locomotion(owner,0,.1,0,0,.5,0,false)
+assert(moving.speed>0)
+assert.equal(locomotion(owner,1,.1,0,0,.5,0,false).speed,0)
+const phase=moving.phase
+assert.equal(locomotion(owner,0,.1,0,0,.5,0,false).phase,phase)
+assert.equal(locomotion(owner,0,0,0,0,0,0,false).phase,0)
+console.log('Rigid chain continuity, clamp, wrist, layered poses and independent clocks OK')
+const local=client.game
+Object.assign(local,{p:{hp:100,x:0,y:0,z:0,yaw:0,pitch:0},slot:0,mode:'play',kick:0,
+  throwWait:0,reloading:0,weaponDelay:0,elapsed:0,bob:0})
+const {drawGun,shotPulse}=client.get('assets/shooting')
+const {handling,inspect}=client.get('assets/handling')
+const drawFrame=()=>{
+  render.begin(0,0,0,0,0)
+  render.weapon()
+  const motion=handling()
+  drawGun(render.draw,models.viewModel(motion.visible,0),0,null,motion)
+  render.end()
+  return motion
+}
+assert(inspect())
+local.elapsed=.6
+assert.equal(drawFrame().look,1)
+local.trigger=true
+assert.equal(drawFrame().look,0)
+local.trigger=false
+local.p.x=.3
+local.p.yaw=.1
+local.elapsed+=.05
+assert(drawFrame().yaw<0)
+assert.equal(pixels[180*640+320],0)
+for (const t of [.62,.58,.49,.3,.06]) {
+  local.throwWait=t
+  assert(drawFrame().throwing)
+  assert(pixels.some(Boolean))
+  assert(!inspect())
+}
+local.kick=1
+assert(!drawFrame().throwing)
+local.kick=0
+assert(!drawFrame().throwing)
+local.throwWait=0
+for (let i=0;i<8;i++) {
+  local.elapsed+=.124
+  shotPulse()
+}
+assert(local.barrelHeat>=4)
+local.slot=1
+local.weaponDelay=.18
+assert.equal(drawFrame().visible,0)
+local.weaponDelay=.05
+assert.equal(drawFrame().visible,1)
+assert(!inspect())
+console.log('Inspection, interruption, motion, throw, heat and switching OK')
