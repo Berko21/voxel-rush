@@ -150,6 +150,8 @@ for s in (-1,1):
         inlay(s,.088,[(y+.013,-.019),(y+.037,.004),(y+.065,.004),
                       (y+.051,-.009)],blue)
     inlay(s,.076,[(.541,.054),(.567,.083),(.618,.079),(.594,.054)],chalk,.007)
+from surface_art import metal
+metal('Frost')
 finish('03 • Ventilated handguard')
 
 # Squared magwell and gently swept magazine.

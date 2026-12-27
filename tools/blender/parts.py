@@ -157,6 +157,7 @@ def support_thumb():
 
 
 def complete(name):
+    from surface_art import gloves
     tube([(0,-.117,-.049),(0,-.178,-.255)],[(.049,.066)]*2,rubber)
     tube([(0,-.094,-.06),(0,-.072,-.133),(0,.012,-.133),(0,.038,-.06)],[.009]*4,steel)
     tube([(0,-.04,-.06),(0,-.055,-.095),(0,-.042,-.112)],[.008]*3,pewter)
@@ -184,6 +185,7 @@ def complete(name):
         rod(a,(a[0]+.011,a[1]+.01,a[2]+.005),.0035,edge,4)
     block(-.281,.202,-.117,.044,.04,.019,rail,.008)
     block(-.281,.203,-.106,.032,.021,.007,suit,0)
+    gloves('wrist')
     finish('04 • Support sleeve')
 
     tube([(-.199,.248,-.186),(-.152,.308,-.126),(-.105,.381,-.099),(-.088,.458,-.093)],
@@ -204,6 +206,7 @@ def complete(name):
         tube([(a-.004,b,c+.004) for a,b,c in path[1:]],
              [.012,.013,.007],steel,6,axis=(0,1,0))
         rod((x-.009,y-.006,z+.056),(x-.009,y+.006,z+.056),.0025,shell,5)
+    gloves('support')
     finish('05 • Support glove')
     # Four curled fingers under the fore-end, with padding and seams.
     for j in range(4):
@@ -235,6 +238,7 @@ def complete(name):
         rod((.09,-.143,z),(.11,-.189,z-.018),.013,ink,6)
         rod((.092,-.145,z+.008),(.103,-.174,z-.004),.0074,shell,6)
     rod((.19,-.3,-.247),(.198,-.314,-.25),.114,steel,10)
+    gloves('rear')
     finish('06 • Trigger glove')
     tube([(.071,-.116,-.115),(.073,-.058,-.087),(.057,-.004,-.083),(.035,.015,-.082)],
          [.026,.023,.02,.016],leather,7)
