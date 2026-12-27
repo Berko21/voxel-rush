@@ -10,7 +10,7 @@ export async function mobileRig(browser, url) {
     await page.goto(url+'/rig-test')
     const bundle=await build({stdin:{resolveDir:process.cwd(),contents:`
       import { drawHero, loadHero } from './game/assets/hero.js'
-      import { reloadAK } from './game/assets/shooting.js'
+      import { reloadRifle } from './game/assets/shooting.js'
       import { loadViewModel, viewModel } from './game/assets/viewmodel.js'
       import { renderer } from './game/engine/graphics.js'
       import { bindAmmo } from './game/player/input.js'
@@ -18,12 +18,13 @@ export async function mobileRig(browser, url) {
       import { quality } from './game/engine/quality.js'
       Object.assign(game,{mode:'play',p:{hp:100},slot:0,elapsed:3,sound:false,throwWait:0})
       bindAmmo(document.querySelector('#ammo'))
+      window.finishEquip=()=>{game.weaponDelay=0;game.inspectStart=null}
       window.readAmmo=()=>[game.slot,game.inspectStart??null]
       window.measure=async()=>{
-        if (!await loadHero() || !await loadViewModel()) throw Error('Rig load failed')
+        if (!await loadHero() || !await loadViewModel() || !await loadViewModel(1)) throw Error('Rig load failed')
         const r=renderer(document.querySelector('main'))
         const gl=r.canvas.getContext('webgl')
-        const parts=viewModel(0,0).reload
+        const parts=[viewModel(0,0).reload,viewModel(1,0).reload]
         const out=[]
         for (const level of ['low','high']) {
           quality.level=level
@@ -36,7 +37,7 @@ export async function mobileRig(browser, url) {
             for(let j=0;j<2;j++)
               drawHero(r.draw,j,j*1.8-1,0,3.6,3.4,false,{time:i/20,phase:i*.6,speed:5.7,reload:i/32})
             r.weapon()
-            reloadAK(r.draw,parts,i/32,.251,-.237,.66,-.16,.08)
+            reloadRifle(r.draw,parts[i%2],i/32,.251,-.237,.66,-.16,.08,0,i%2===1)
             r.end()
           }
           if(gl && gl.getError()!==gl.NO_ERROR) throw Error('Rig WebGL error')
@@ -56,9 +57,14 @@ export async function mobileRig(browser, url) {
     assert.deepEqual(await page.evaluate(()=>window.readAmmo()),[0,3])
     await ammo.tap()
     assert.equal(await page.evaluate(()=>window.readAmmo()[0]),1)
+    await page.evaluate(()=>window.finishEquip())
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints})
+    await page.waitForFunction(()=>window.readAmmo()[1]===3,null,{timeout:3000})
+    await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+    assert.deepEqual(await page.evaluate(()=>window.readAmmo()),[1,3])
     const samples=await page.evaluate(()=>window.measure())
     assert(samples.every(s=>s.fps>0 && Number.isFinite(s.fps)))
-    console.log('Mobile viewport, two animated heroes and AK only:',JSON.stringify(samples))
+    console.log('Mobile viewport, two animated heroes, AK and M4:',JSON.stringify(samples))
   } finally {
     await page.close()
   }

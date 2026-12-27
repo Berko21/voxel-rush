@@ -157,6 +157,7 @@ def support_thumb():
 
 
 def complete(name):
+    from surface_art import gloves
     tube([(0,-.117,-.049),(0,-.178,-.255)],[(.049,.066)]*2,rubber)
     tube([(0,-.094,-.06),(0,-.072,-.133),(0,.012,-.133),(0,.038,-.06)],[.009]*4,steel)
     tube([(0,-.04,-.06),(0,-.055,-.095),(0,-.042,-.112)],[.008]*3,pewter)
@@ -176,37 +177,37 @@ def complete(name):
     for i in range(3):
         x = -.305+i*.014
         rod((x,.187,-.106),(x+.009,.201,-.098),.004,suit,5)
-    if name == 'Ash':
-        # Twin stitched seams, wrist buckle and segmented forearm protection.
-        rod((-.369,.022,-.301),(-.349,.048,-.291),.115,rubber,10)
-        rod((-.351,.047,-.291),(-.344,.057,-.288),.114,suit,10)
-        for i in range(5):
-            a=(-.394+i*.019,.035+i*.02,-.204+i*.009)
-            rod(a,(a[0]+.011,a[1]+.01,a[2]+.005),.0035,edge,4)
-        block(-.281,.202,-.117,.044,.04,.019,rail,.008)
-        block(-.281,.203,-.106,.032,.021,.007,suit,0)
+    # Twin stitched seams, wrist buckle and segmented forearm protection.
+    rod((-.369,.022,-.301),(-.349,.048,-.291),.115,rubber,10)
+    rod((-.351,.047,-.291),(-.344,.057,-.288),.114,suit,10)
+    for i in range(5):
+        a=(-.394+i*.019,.035+i*.02,-.204+i*.009)
+        rod(a,(a[0]+.011,a[1]+.01,a[2]+.005),.0035,edge,4)
+    block(-.281,.202,-.117,.044,.04,.019,rail,.008)
+    block(-.281,.203,-.106,.032,.021,.007,suit,0)
+    gloves('wrist')
     finish('04 • Support sleeve')
 
     tube([(-.199,.248,-.186),(-.152,.308,-.126),(-.105,.381,-.099),(-.088,.458,-.093)],
          [(.082,.07),(.092,.083),(.099,.076),(.075,.066)],leather,10)
     tube([(-.17,.303,-.127),(-.162,.38,-.115),(-.126,.45,-.108)],
          [(.056,.067),(.049,.06),(.033,.045)],leather,8)
-    if name == 'Ash':
-        # Soft web between thumb and forefinger, fixed to the palm.
-        tube([(-.197,.262,-.177),(-.204,.305,-.126),(-.177,.347,-.076),(-.152,.392,-.061),(-.114,.45,-.062)],
-             [(.036,.04),(.039,.044),(.053,.047),(.05,.04),(.029,.025)],leather,10)
-        # Wrap the three knuckle ribs over the outside of the glove.
-        for j in range(3):
-            x=-.22+j*.015
-            y=.365+j*.037
-            z=-.126+j*.006
-            path=[(x+.002,y,z-.022),(x-.004,y,z+.021),(x+.008,y,z+.054),
-                  (x+.041,y+.004,z+.066)]
-            tube(path,[.008,.016,.015,.008],rubber,7,axis=(0,1,0))
-            tube([(a-.004,b,c+.004) for a,b,c in path[1:]],
-                 [.012,.013,.007],steel,6,axis=(0,1,0))
-            rod((x-.009,y-.006,z+.056),(x-.009,y+.006,z+.056),.0025,shell,5)
-        finish('05 • Support glove')
+    # Soft web between thumb and forefinger, fixed to the palm.
+    tube([(-.197,.262,-.177),(-.204,.305,-.126),(-.177,.347,-.076),(-.152,.392,-.061),(-.114,.45,-.062)],
+         [(.036,.04),(.039,.044),(.053,.047),(.05,.04),(.029,.025)],leather,10)
+    # Wrap the three knuckle ribs over the outside of the glove.
+    for j in range(3):
+        x=-.22+j*.015
+        y=.365+j*.037
+        z=-.126+j*.006
+        path=[(x+.002,y,z-.022),(x-.004,y,z+.021),(x+.008,y,z+.054),
+              (x+.041,y+.004,z+.066)]
+        tube(path,[.008,.016,.015,.008],rubber,7,axis=(0,1,0))
+        tube([(a-.004,b,c+.004) for a,b,c in path[1:]],
+             [.012,.013,.007],steel,6,axis=(0,1,0))
+        rod((x-.009,y-.006,z+.056),(x-.009,y+.006,z+.056),.0025,shell,5)
+    gloves('support')
+    finish('05 • Support glove')
     # Four curled fingers under the fore-end, with padding and seams.
     for j in range(4):
         y = .315+j*.049
@@ -215,26 +216,15 @@ def complete(name):
              [.024,.027,.026,.024,.019],palm,7,axis=(0,1,0))
         rod((.094,y,-.071),(.096,y,tip),.022,rubber,7)
         rod((-.132,y,-.105),(-.129,y,-.078),.026,rail,7)
-        if name == 'Ash':
-            finish('Finger'+str(j))
-    if name == 'Ash':
-        support_thumb()
-    else:
-        for j in range(3):
-            rod((-.198+j*.006,.287+j*.025,-.08),(-.169+j*.006,.31+j*.025,-.039),.01,shell,6)
-        tube([(-.164,.301,-.103),(-.152,.322,-.032),(-.119,.361,.003),(-.11,.427,.021),(-.099,.45,.02)],
-             [.049,.047,.038,.033,.022],leather,9)
-        rod((-.133,.349,-.004),(-.12,.395,.015),.035,rail,8)
-        rod((-.119,.399,.019),(-.109,.439,.02),.032,rubber,8)
-        finish('05 • Support glove')
+        finish('Finger'+str(j))
+    support_thumb()
 
     # Right hand around the pistol grip; index rests along the guard.
     tube([(.33,-.48,-.345),(.237,-.345,-.28),(.166,-.262,-.224),(.126,-.212,-.178)],
          [.12,.109,.114,.081],cloth,10)
     rod((.18,-.278,-.237),(.12,-.21,-.183),.099,rubber,10)
     rod((.163,-.26,-.222),(.15,-.244,-.209),.102,suit,10)
-    if name == 'Ash':
-        finish('09 • Right sleeve')
+    finish('09 • Right sleeve')
     tube([(.132,-.224,-.181),(.088,-.171,-.138),(.059,-.118,-.144),(.05,-.086,-.145)],
          [.088,.088,.083,.065],leather,9)
     for j in range(3):
@@ -243,29 +233,29 @@ def complete(name):
         tube([(.066,y,z),(.042,y+.053,z),(-.02,y+.063,z),(-.061,y+.029,z),(-.063,y-.031,z)],
              [.027,.026,.024,.022,.02],rubber,7,axis=(0,0,1))
         rod((.074,y,z),(.07,y+.034,z),.021,shell,6)
-    if name == 'Ash':
-        for j in range(3):
-            z=-.123-j*.038
-            rod((.09,-.143,z),(.11,-.189,z-.018),.013,ink,6)
-            rod((.092,-.145,z+.008),(.103,-.174,z-.004),.0074,shell,6)
-        rod((.19,-.3,-.247),(.198,-.314,-.25),.114,steel,10)
-        finish('06 • Trigger glove')
+    for j in range(3):
+        z=-.123-j*.038
+        rod((.09,-.143,z),(.11,-.189,z-.018),.013,ink,6)
+        rod((.092,-.145,z+.008),(.103,-.174,z-.004),.0074,shell,6)
+    rod((.19,-.3,-.247),(.198,-.314,-.25),.114,steel,10)
+    gloves('rear')
+    finish('06 • Trigger glove')
     tube([(.071,-.116,-.115),(.073,-.058,-.087),(.057,-.004,-.083),(.035,.015,-.082)],
          [.026,.023,.02,.016],leather,7)
-    if name == 'Ash':
-        finish('Index')
+    finish('Index')
     tube([(.065,-.17,-.119),(-.015,-.189,-.118),(-.071,-.161,-.101),(-.085,-.112,-.091)],
          [.053,.047,.04,.032],leather,8)
     rod((-.085,-.138,-.093),(-.085,-.101,-.091),.027,rubber,8)
-    finish('Trigger' if name == 'Ash' else '06 • Trigger glove')
+    finish('Trigger')
 
     dest = ROOT / "public" / "models" / f"{name.lower()}.glb"
     dest.parent.mkdir(parents=True,exist_ok=True)
-    if name == 'Ash':
-        from rig import ash, export_rig
+    if name in ('Ash','Frost'):
+        from rig import ash, frost, export_rig
         names = {'00':'Receiver','01':'Receiver','02':'Receiver','03':'Receiver',
                  '04':'Sleeve','05':'Palm','06':'Trigger','07':'Mag','08':'Bolt','09':'Trigger'}
-        export_rig('Rush.AK',dest,ash(),lambda key: names.get(key[:2],key))
+        export_rig('Rush.AK' if name == 'Ash' else 'Rush.Frost',dest,
+                   ash() if name == 'Ash' else frost(),lambda key: names.get(key[:2],key))
     else:
         bpy.ops.export_scene.gltf(filepath=str(dest), export_format='GLB', export_yup=True,
                               export_normals=False, export_texcoords=False, export_animations=False,

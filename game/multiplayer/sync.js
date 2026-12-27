@@ -1,3 +1,4 @@
+import { recentMarks, readMarks } from '../engine/wall-marks.js'
 import { packImpacts, readImpacts, resetImpacts } from '../engine/impacts.js'
 import { crawlSpeed, downTime } from '../balance/duo.js'
 import { marker, placeMark, kinds } from './markers.js'
@@ -78,6 +79,7 @@ export function packet(q) {
     gear: { ammo, slot, reloading, throwWait },
     ack: q.ack,
     impacts: packImpacts(),
+    wallFx: recentMarks(),
     hits: q.hits || 0,
     hitKind: q.hitKind || undefined,
     cards: q.deal?.guest,
@@ -107,6 +109,9 @@ export function packet(q) {
   }
 }
 export function readInput(q, s) {
+  // The existing profile flag follows the guest's actual controller on hybrids;
+  // their personal sensitivity is local and is never sent to the host.
+  if (q.peer && typeof s.profile?.touch === 'boolean') q.peer.touch = s.profile.touch
   if (s.learned === q.inventoryWave) q.learned = s.learned
   if (game.mode === 'upgrade') {
     receiveChoice(q, s.pick)
@@ -272,6 +277,7 @@ export function readState(q, s) {
   ;({ bullets: game.bullets, bombs: game.bombs, stains: game.stains, particles: game.particles } = scene)
   if (oldStage !== game.stage) resetImpacts()
   readImpacts(s.impacts)
+  readMarks(s.wallFx)
   game.waiting = { length: s.remaining }
   game.warning =
     game.rest && (game.stage + 1) % 10 === 0

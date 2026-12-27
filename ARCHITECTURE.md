@@ -26,7 +26,7 @@
 | Осмотр, инерция, нагрев и смена оружия | `assets/handling.js`, `assets/shooting.js` | `player/input.js`, `engine/scene.js`, `engine/graphics.js` |
 | Перезарядка АК-47 | `assets/shooting.js`, `assets/viewmodel.js` | `engine/glb.js`, `tools/blender/ash.py` |
 | Параметры оружия | `balance/weapons.js` | `weapons/guns.js`, `weapons/grenades.js` |
-| Ходьба, мышь и сенсорное управление | `player/motion.js`, `player/input.js` | `engine/session.js` |
+| Ходьба, мышь и сенсорное управление | `player/motion.js`, `player/input.js`, `player/mouse.js` | `ui/mouse-settings.js`, `engine/session.js`, `../tests/browser-mouse.mjs` |
 | Клон и воскрешение | `upgrades/allies.js` | `engine/damage.js`, `upgrades/support.js`, `engine/scene.js` |
 | Легендарные эффекты и таймеры | `upgrades/legendary.js` | `engine/loop.js`, `tests/legendary.mjs` |
 | Эпические выстрелы, зоны, притяжение | `balance/epic.js`, `upgrades/epic.js` | `weapons/guns.js`, `weapons/projectiles.js`, `weapons/grenades.js` |
@@ -55,6 +55,8 @@
 | Модель Чиназавра, прыжок и приземление | `assets/chinazavr.js`, `assets/npcs.js`, `engine/scene.js` | `tools/blender/chinazavr.py`, `tests/chinazavr.mjs` в корне |
 | Модель Бали, кудри и позы в прыжке | `assets/bali.js`, `assets/npcs.js`, `bosses/bali.js` | `tools/blender/bali.py`, `tests/bali.mjs` в корне |
 | Модели, позы и туман | `assets/models.js`, `engine/scene.js` | `engine/graphics.js` |
+| Ночной город, отражения, свет и тени | `engine/night-pass.js`, `engine/night-fx.js`, `engine/graphics.js` | `maps/city.js`, `engine/scene.js` |
+| Декоративные сколы на фасадах | `engine/wall-marks.js` | `weapons/projectiles.js`, необязательное поле снимка `wallFx` |
 | Качество графики, FPS и пинг | `engine/quality.js`, `ui/quality.js`, `ui/hud.js` | `engine/graphics.js`, `engine/loop.js` |
 | Фонари, блики, мокрый асфальт | `engine/lighting.js` | `maps/city.js`, `engine/graphics.js` |
 | Скины, радар, интерфейс боя | `ui/skins.js`, `ui/radar.js`, `ui/hud.js` | `app/page.tsx`, `app/globals.css` в корне |

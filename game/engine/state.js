@@ -2,7 +2,7 @@ import { get } from './storage.js'
 
 export const game = {
   mode: 'menu',
-  touch: matchMedia('(pointer:coarse)').matches,
+  touch: matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches,
   render: undefined,
   ac: undefined,
   sound: get('sound', true),
@@ -43,7 +43,6 @@ export const game = {
   ax: 0,
   az: 0,
   prev: {},
-  drag: false,
   waiting: [],
   rest: 0,
   total: 0,

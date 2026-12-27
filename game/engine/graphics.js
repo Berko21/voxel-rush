@@ -1,3 +1,5 @@
+import { nightPass } from './night-pass.js'
+import { lightingGLSL, shadowFrame } from './night-fx.js'
 import { quality } from './quality.js'
 import { bakeStreet, makeHalos, shadeStreet, tileSize } from './lighting.js'
 // A mesh holds groups of quad faces. Both rasterizers consume the same vertices.
@@ -94,6 +96,16 @@ export function renderer(root) {
     cameraKey
   let width, height, F, ratio, img, depth, pixels, ctx, render, view, offset, gun, program
   let c, s, C, S, px, py, pz
+  let night, mirrored=false, mirrorKey='', lightTime=0, alternateSky=false
+  let facade, lens, fxMode, fxParams, fxOrigin, flashA, flashB, mirrorMode, reflectionLevel
+  const beams=[], lampSprites=[]
+  const nowLight=[0,0,0,0]
+  function flash(player,kick) {
+    if (!player || !(kick>.48)) return nowLight
+    const f=Math.cos(player.pitch||0),a=player.yaw||0
+    return [player.x+Math.sin(a)*f*.95,(player.y||0)+1.36+Math.sin(player.pitch||0)*.93,
+      player.z+Math.cos(a)*f*.95,Math.min(1,(kick-.48)/.52)*1.9]
+  }
   const cache = new WeakMap()
   if (gl) {
     function shader(type, source) {
@@ -113,7 +125,7 @@ export function renderer(root) {
    uniform mat3 view;
    uniform vec3 offset;
    uniform vec2 zoom;
-   uniform float mist;
+   uniform float mist; uniform mediump float mirrorMode; varying mediump vec3 obj;
    varying mediump vec3 tint;
    varying mediump vec3 ground;
    uniform vec3 origin;
@@ -121,12 +133,14 @@ export function renderer(root) {
    void main(){
      vec3 p=view*pos+offset;
      gl_Position=vec4(p.xy*zoom,p.z*1.00055-.08002,p.z);
-     vec3 base=rgb/255.;
+     if(mirrorMode>.5)gl_Position.y=-gl_Position.y; obj=pos; vec3 base=rgb/255.;
      ground=pos+origin;
      float lit=step(.88,max(max(base.r,base.g),base.b));
      float bounce=.68+.32*smoothstep(.15,3.6,pos.y);
      base*=mix(vec3(.46,.64,.86)*bounce,vec3(1.),max(lit,1.-world));
-     tint=mix(base,vec3(.117,.21,.303),smoothstep(mist>1.5?2.:5.,mist>1.5?14.:52.,length(p))*min(1.,mist)*step(pos.y,30.));
+     // Lit rooms remain readable through distance haze; the fog event still occludes them.
+     float lamps=step(.5,world)*lit*(1.-step(1.5,mist));
+     tint=mix(base,vec3(.117,.21,.303),smoothstep(mist>1.5?2.:5.,mist>1.5?14.:52.,length(p))*min(1.,mist)*step(pos.y,30.)*(1.-.42*lamps));
    }`,
       ),
     )
@@ -135,15 +149,46 @@ export function renderer(root) {
       shader(
         gl.FRAGMENT_SHADER,
         `
+   #ifdef GL_FRAGMENT_PRECISION_HIGH
+   precision highp float;
+   #else
    precision mediump float;
+   #endif
+   varying mediump vec3 obj;
    varying mediump vec3 tint;
    varying mediump vec3 ground;
    uniform mediump float world;
    uniform vec3 eye;
    uniform sampler2D street;
    uniform vec2 viewport;
+   uniform sampler2D mirrorTex,grain;
+   uniform mediump float mirrorMode; uniform float reflectionLevel,fxMode;
+   uniform vec4 facade,fxParams,flashA,flashB;uniform vec3 fxOrigin;
+   ${lightingGLSL}
    void main(){
+    if(fxMode>.5){
+      if(fxMode<1.5) {gl_FragColor=silhouette(obj.xz,fxParams);return;}
+      if(fxMode>2.5){
+        float r=length(obj.xy);
+        float glow=(.58*exp(-r*6.)+.20*exp(-r*2.9))*(1.-smoothstep(.8,1.,r));
+        gl_FragColor=vec4(fxParams.rgb,glow*fxParams.w);return;
+      }
+      vec3 local=obj, ray=normalize(eye-(local+fxOrigin));
+      float radial=max(.017,length(local.xz));
+      float face=abs(dot(normalize(vec3(local.x,.45*radial,local.z)),ray));
+      float z=clamp(local.y/4.7,0.,1.);
+      float alpha=(.026+.10*z*z)*smoothstep(.045,.78,face)*smoothstep(0.,.2,z)*(1.-smoothstep(.973,1.,z));
+      gl_FragColor=vec4(1.,.67,.35,alpha*fxParams.x);return;
+    }
+    if(mirrorMode>.5 && ground.y<.085)discard;
     vec3 color=tint;
+    if(facade.w>0. && world>.5 && world<1.5 && ground.y>.1){
+      bool side=abs(obj.x)/7.>abs(obj.z)/facade.w;
+      float across=side?obj.z:obj.x, dist=abs(side?abs(obj.x)-7.:abs(obj.z)-facade.w);
+      vec2 offset=vec2(across,(obj.y-5.84)*1.64);
+      float spill=exp2(-dot(offset,offset)*.075)*exp2(-dist*1.8);
+      color+=(.16+color*.48)*facade.rgb*spill*(1.-smoothstep(22.,52.,length(eye-ground)));
+    }
     if(world>1.5){
       vec2 aim=(gl_FragCoord.xy-.5*viewport)/min(viewport.x,viewport.y);
       float cone=(1.-smoothstep(.09,.34,length(aim)))*(1.-smoothstep(4.,26.,length(eye-ground)));
@@ -152,8 +197,25 @@ export function renderer(root) {
     }else if(world>.5 && ground.y<.056){
       vec4 bounce=texture2D(street,ground.xz/28.);
       float fade=1.-smoothstep(14.,48.,length(eye.xz-ground.xz));
-      color=mix(color,color*bounce.a+bounce.rgb,fade);
+      color=mix(color,color*bounce.a+bounce.rgb*.70,fade);
+      if(reflectionLevel>.5) {
+        // Mirror the actual lamps, shop letters and illuminated windows at the camera angle.
+        // Spatially stable puddles and fine transverse ripples break up their image.
+        vec2 st=ground.xz;
+        vec4 g=texture2D(grain,st*.026), fine=texture2D(grain,st*vec2(.21,.58));
+        float wet=smoothstep(.30,.68,g.r*.66+g.g*.19+fine.b*.15);
+        float grazing=1.-abs(normalize(eye-ground).y);
+        vec2 uv=gl_FragCoord.xy/viewport+(fine.rg-.5)*vec2(.005,.012)*(1.-wet*.55);
+        vec3 image=texture2D(mirrorTex,uv).rgb*.48;
+        vec2 smear=vec2(.0025+.003*(1.-wet),.002);
+        image+=(texture2D(mirrorTex,uv+smear).rgb+texture2D(mirrorTex,uv-smear).rgb)*.26;
+        float road=smoothstep(10.1,10.7,max(abs(mod(st.x,28.)-14.),abs(mod(st.y,28.)-14.)));
+        float weight=(.06+wet*.59)*(.25+.75*grazing*grazing)*(.24+.76*road)*fade;
+        color=mix(color,image*1.13,weight);
+        color+=image*image*wet*fade*.26*road;
+      }
     }
+    if(world>.5 && mirrorMode<.5)color+=(.17+.83*sqrt(max(tint,vec3(0.))))*(burstLight(ground,flashA)+burstLight(ground,flashB));
     gl_FragColor=vec4(color,1.);
    }`,
       ),
@@ -162,6 +224,9 @@ export function renderer(root) {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
     gl.useProgram(program)
     const loc = (n) => gl.getUniformLocation(program, n)
+    facade=loc('facade');fxMode=loc('fxMode');fxParams=loc('fxParams');fxOrigin=loc('fxOrigin')
+    flashA=loc('flashA');flashB=loc('flashB');mirrorMode=loc('mirrorMode');reflectionLevel=loc('reflectionLevel')
+    gl.uniform1i(loc('mirrorTex'),1);gl.uniform1i(loc('grain'),2)
     const street = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, street)
     gl.texImage2D(
@@ -183,6 +248,14 @@ export function renderer(root) {
     gun = loc('mist')
     const pos = gl.getAttribLocation(program, 'pos'),
       rgb = gl.getAttribLocation(program, 'rgb')
+    const link=(vs,fs)=>{
+      const p=gl.createProgram()
+      gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs))
+      gl.linkProgram(p)
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
+      return p
+    }
+    night=nightPass(gl,program,pos,rgb,link)
     gl.enableVertexAttribArray(pos)
     gl.enableVertexAttribArray(rgb)
     gl.enable(gl.DEPTH_TEST)
@@ -223,6 +296,7 @@ export function renderer(root) {
     canvas.height = height = floor(h * scale)
     F = height * (ratio > 1 ? 0.77 : 0.63)
     if (gl) {
+      night.resize(width,height);mirrorKey='';lens=[F*2/width,F*2/height]
       gl.uniform2f(gl.getUniformLocation(program, 'viewport'), width, height)
       gl.viewport(0, 0, width, height)
       gl.uniform2f(gl.getUniformLocation(program, 'zoom'), (F * 2) / width, (F * 2) / height)
@@ -234,9 +308,12 @@ export function renderer(root) {
   }
   resize()
   window.addEventListener('resize', resize)
-  function begin(x, y, z, yaw, pitch, fog = false, darkCity = false) {
+  function begin(x, y, z, yaw, pitch, fog = false, darkCity = false, frame=null) {
     blackout = darkCity
     dense = fog
+    beams.length=lampSprites.length=0
+    lightTime=frame?.time||0
+    alternateSky=!!frame?.moon
     if (!gl) cameraKey = [x, y, z, yaw, pitch, dense, blackout].join(',')
     px = x
     py = y
@@ -248,6 +325,7 @@ export function renderer(root) {
     root.style.backgroundPosition =
       'center ' + (50 - (((Math.tan(pitch) * F) / height) * 100) / 1.1) + '%'
     if (gl) {
+      gl.uniform4fv(flashA,flash(frame?.actor,frame?.kick));gl.uniform4fv(flashB,flash(frame?.partner,frame?.otherKick))
       gl.uniform3f(gl.getUniformLocation(program, 'eye'), x, y, z)
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     } else {
@@ -332,7 +410,7 @@ export function renderer(root) {
       Math.abs(C * dy - S * along) <= height * limit + radius
   }
   draw.halo = (x, y, z, radius, color, strength, visible) => {
-    if (quality.level === 'low' || (blackout && scenery)) return
+    if (mirrored || quality.level === 'low' || (blackout && scenery)) return
     const dx = x - px,
       dz = z - pz,
       dy = y - py
@@ -344,6 +422,10 @@ export function renderer(root) {
       v = height / 2 - (F * (C * dy - S * along)) / d
     if (u < -size || u > width + size || v < -size || v > height + size) return
     if (visible && !visible(px, pz, x, z, 0, py, y)) return
+    if(gl && scenery && quality.level==='high' && !alternateSky){
+      lampSprites.push([x,y,z,radius,parseInt(color.slice(1),16),strength])
+      return
+    }
     halos.draw(u, v, size, color, strength)
   }
   // The software renderer caches its lighting canvas with the static street.
@@ -358,7 +440,44 @@ export function renderer(root) {
         scale*(.038+.094*t),'#aabaca',.16*opacity*(1-t))
     }
   }
-  let scenery = false
+  let scenery = false, drawLampSprites
+  if(gl){
+    draw.hasSky=()=>!alternateSky
+    draw.shop=(c=0,d=0)=>gl.uniform4f(facade,(c>>16)/255,((c>>8)&255)/255,(c&255)/255,d)
+    const shadowMesh=model(b=>b.quad([[-1,0,-.25],[-1,0,1.15],[1,0,1.15],[1,0,-.25]],0))
+    const volume=model(b=>b.hull(0,0,0,[[.05,2.36,2.36],[4.67,.13,.13]],0xeea761,24,true))
+    const billboard=model(b=>b.quad([[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]],0))
+    drawLampSprites=()=>{
+      if(!lampSprites.length)return
+      gl.uniform1f(fxMode,3);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND)
+      gl.blendFunc(gl.SRC_ALPHA,gl.ONE)
+      for(const [x,y,z,r,col,power] of lampSprites){
+        gl.uniform4f(fxParams,(col>>16)/255,((col>>8)&255)/255,(col&255)/255,power*(dense ? .42 : 1))
+        const mat=[c*r,0,-s*r,-s*S*r,C*r,-c*S*r,0,0,1]
+        draw(billboard,x,y,z,0,1,false,0,1,mat)
+      }
+      gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.uniform1f(fxMode,0)
+    }
+    draw.beam=(x,z)=>{
+      if(!mirrored && !blackout && quality.level!=='low' && (x-px)**2+(z-pz)**2<45**2)beams.push(x,z)
+    }
+    draw.shadowCaster=(x,y,z,h,w,ang,phase,drone=false)=>{
+      if(!draw.inView(x,.15,z,5+h)||Math.hypot(px-x,pz-z)>45)return
+      const f=shadowFrame(x,z,y,h,w,ang,phase,drone)
+      gl.uniform1f(fxMode,1);gl.uniform4fv(fxParams,f.params)
+      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+      gl.depthMask(false);gl.disable(gl.CULL_FACE)
+      draw(shadowMesh,f.x,.059,f.z,0,1,false,0,1,f.m)
+      gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(fxMode,0)
+    }
+    draw.shafts=()=>{
+      if(!beams.length)return
+      gl.uniform1f(fxMode,2);gl.uniform4f(fxParams,dense?1.72:1,0,0,0)
+      gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE)
+      for(let i=0;i<beams.length;i+=2){gl.uniform3f(fxOrigin,beams[i],0,beams[i+1]);draw(volume,beams[i],0,beams[i+1])}
+      gl.disable(gl.BLEND);gl.depthMask(true);gl.uniform1f(fxMode,0)
+    }
+  }
   function background(paint) {
     if (!gl && previous === cameraKey) {
       pixels.set(savedPixels)
@@ -368,7 +487,21 @@ export function renderer(root) {
     halos.clear(width, height)
     scenery = true
     if (gl) gl.uniform1f(gl.getUniformLocation(program, 'world'), blackout ? 2 : 1)
+    if(gl){
+      const wet=quality.level==='high'&&!blackout&&!alternateSky&&night.valid
+      // Cache only an exactly stationary camera; turning updates the reflected geometry immediately.
+      const key=[px,py,pz,s,c,S,C,+dense].join('|')
+      gl.uniform1f(reflectionLevel,0)
+      if(wet && key!==mirrorKey){
+        mirrorKey=key;mirrored=true;py=-py;S=-S;gl.uniform1f(mirrorMode,1)
+        night.mirror(()=>paint(draw))
+        gl.uniform1f(mirrorMode,0);S=-S;py=-py;mirrored=false
+      }
+      if(!alternateSky)night.backdrop(s,c,S,C,lens,lightTime,dense,blackout)
+      gl.uniform1f(reflectionLevel,+wet)
+    }
     paint(draw)
+    if(gl && quality.level==='high' && !blackout){drawLampSprites();night.glow()}
     scenery = false
     if (gl) gl.uniform1f(gl.getUniformLocation(program, 'world'), 0)
     if (!gl) {
@@ -516,6 +649,7 @@ export function renderer(root) {
     background,
     invalidateBackground() {
       previous = ''
+      mirrorKey=''
     },
     draw,
     begin,

@@ -1,3 +1,4 @@
+import { wallContact } from '../engine/wall-marks.js'
 import { bodyScale } from '../balance/events.js'
 import { detonateShot } from '../upgrades/epic.js'
 import { blast, scale } from '../balance/enemies.js'
@@ -34,6 +35,7 @@ export function updateBullet(b, dt) {
       if (!b.enemy && b.y <= 22) {
         // Emit just outside the surface so the wall cannot hide the impact.
         const f = dt / steps
+        wallContact(b, f)
         const x = b.x-b.vx*f, y = Math.max(.045,b.y-b.vy*f), z = b.z-b.vz*f
         burst(x,y,z,2,2)
         burst(x,y,z,10,4)

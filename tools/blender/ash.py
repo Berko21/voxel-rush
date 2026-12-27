@@ -68,6 +68,8 @@ for s in (-1,1):
 block(0,-.207,.082,.082,.014,.026,blue,.009)
 for i in range(3):
     rod((-.026+i*.019,-.216,.073),(-.017+i*.019,-.216,.089),.004,suit,5)
+from surface_art import metal, veneer
+metal('Ash')
 finish('00 • Receiver plates')
 block(-.087,.026,.025,.035,.035,.025,pewter)
 block(-.11,.026,.025,.024,.053,.028,rail)
@@ -147,6 +149,7 @@ for s in (-1,1):
     rod((s*.026,.816,.077),(s*.026,.85,.077),.013,pewter,8)
     rod((s*.026,.815,.077),(s*.026,.81,.077),.007,ink,6)
 block(0,.817,.155,.013,.007,.011,glow,.003)
+veneer()
 finish('02 • Walnut and front sight')
 
 # Curved magazine, longitudinal embossing, guard and grip.

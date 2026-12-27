@@ -293,3 +293,18 @@ canvas{display:block;width:100%;height:100%}
 .results details div{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
 .results span{background:#202b45;color:#d6dcec;font:600 13px/1.4 system-ui;padding:4px 7px;border-radius:4px}
 .results .tier1{color:#78caff}.results .tier2{color:#cf9bff}.results .tier3{color:#ffbe59}.results .tier4{color:#ff8484}.results .tier5{color:#55e6d4}
+
+/* Mouse settings share the game UI, not the operating system's device options. */
+.mouse-settings{display:grid;gap:6px;padding:12px 14px;border:1px solid #3e4b64;border-left:3px solid #ffaf45;background:#11172a;border-radius:4px}
+.mouse-settings>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mouse-settings label{font:600 16px system-ui;color:#edf2fb}
+.mouse-settings output{font:16px R;color:#ffc565;font-variant-numeric:tabular-nums}
+#panel .mouse-settings input{width:100%;height:23px;min-height:0;margin:0;padding:0;accent-color:#ffae35;cursor:pointer;touch-action:none}
+.mouse-settings input:focus-visible{outline:2px solid #ffce6b;outline-offset:2px}
+.mouse-settings small{color:#aebbd4;font:13px/1.3 system-ui}
+.mouse-settings button{min-height:27px;font:600 13px system-ui;padding:2px 9px}
+#mouseCapture{position:absolute;left:50%;top:59%;transform:translateX(-50%);white-space:nowrap;min-height:34px;background:#182033ed;border:1px solid #f6b657;color:#ffe2ac;font:600 14px system-ui}
+.touch #mouseCapture{display:none}
+#hud:not(.touch) #pause::after{content:"Esc";font:600 12px system-ui;color:#deebfc}
+#hud:not(.touch) #pause{width:auto;padding:0 9px;gap:4px}
+#hud:not(.touch) #ammo::after{content:"1 / 2  ·  колесо";display:block;color:#b1bad0;font:11px system-ui;margin-top:2px}
