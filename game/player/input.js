@@ -86,7 +86,7 @@ export function bindInput() {
     game.keys.delete(e.code)
     if (e.code === 'KeyE' && guest()) game.room.link.wake()
   })
-  addEventListener('wheel', (e) => {
+  addEventListener('wheel', () => {
     if (game.mode === 'play' && game.weaponDelay <= 0) swap(1 - game.slot)
   })
   addEventListener('blur', pause)
