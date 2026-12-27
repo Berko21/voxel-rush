@@ -109,6 +109,9 @@ export function packet(q) {
   }
 }
 export function readInput(q, s) {
+  // The existing profile flag follows the guest's actual controller on hybrids;
+  // their personal sensitivity is local and is never sent to the host.
+  if (q.peer && typeof s.profile?.touch === 'boolean') q.peer.touch = s.profile.touch
   if (s.learned === q.inventoryWave) q.learned = s.learned
   if (game.mode === 'upgrade') {
     receiveChoice(q, s.pick)

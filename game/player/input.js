@@ -2,7 +2,8 @@ import { inspect } from '../assets/handling.js'
 import { bindSelectionInput } from '../upgrades/input.js'
 import { factor, level } from '../balance/perks.js'
 import { clamp, hypot, max, min } from '../engine/math.js'
-import { lock, pause } from '../engine/session.js'
+import { captureMouse, freeLook, locked, mouseScale, onMouseLockChange, resetMouse } from './mouse.js'
+import { pause } from '../engine/session.js'
 import { game } from '../engine/state.js'
 import { requestMark } from '../multiplayer/markers.js'
 import { guest } from '../multiplayer/team.js'
@@ -12,7 +13,7 @@ import { reload, swap } from '../weapons/guns.js'
 
 export function release() {
   game.keys.clear()
-  game.trigger = game.drag = game.queued = false
+  game.trigger = game.queued = false
   game.helpId = game.jumpId = game.aimId = game.fireId = game.walkId = null
   game.ax = game.az = 0
   game.prev = {}
@@ -44,8 +45,8 @@ export function stick(e) {
 }
 export function up(e) {
   const id = e.pointerId
-  if (e.pointerType === 'mouse' || id === game.fireId) {
-    game.drag = game.trigger = false
+  if ((e.pointerType === 'mouse' && (e.button === 0 || e.type === 'pointercancel')) || id === game.fireId) {
+    game.trigger = false
     game.fireId = null
     if (guest()) game.room.link.wake()
   }
@@ -86,15 +87,35 @@ export function bindAmmo(ammo) {
   }
 }
 
+// A touchscreen is a capability, not a permanent choice of controller.
+function setTouch(touch) {
+  if (game.touch === touch) return
+  release()
+  game.touch = touch
+  if (game.room?.me) game.room.me.touch = touch
+  $('hud').classList.toggle('touch', touch)
+  resetMouse()
+  if (touch && locked()) document.exitPointerLock()
+}
 export function bindInput() {
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') setTouch(false)
+    else if (e.pointerType === 'touch' || e.pointerType === 'pen') setTouch(true)
+  }, true)
+  $('mouseCapture').onclick = () => captureMouse(true)
   bindSelectionInput()
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (e.repeat) return
       if (game.mode === 'play') pause()
       else if (game.mode === 'paused' || e.code === 'Escape') close()
       return
     }
     if (game.mode !== 'play') return
+    if (game.touch && /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) {
+      setTouch(false)
+      captureMouse()
+    }
     e.preventDefault()
     game.keys.add(e.code)
     if (!e.repeat) {
@@ -112,16 +133,19 @@ export function bindInput() {
     game.keys.delete(e.code)
     if (e.code === 'KeyE' && guest()) game.room.link.wake()
   })
-  addEventListener('wheel', () => {
-    if (game.mode === 'play' && game.weaponDelay <= 0) swap(1 - game.slot)
-  })
+  let wheelTime = -Infinity
+  addEventListener('wheel', e => {
+    if (game.mode !== 'play' || game.touch || (!locked() && !freeLook()) || e.ctrlKey || !e.deltaY) return
+    e.preventDefault()
+    const now = performance.now(), fresh = now - wheelTime > 140
+    wheelTime = now
+    if (fresh && game.weaponDelay <= 0) swap(1 - game.slot)
+  }, {passive:false})
   addEventListener('blur', pause)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause()
   })
-  document.addEventListener('pointerlockchange', () => {
-    if (!document.pointerLockElement && !game.touch && game.mode === 'play') pause()
-  })
+  document.addEventListener('pointerlockchange', () => onMouseLockChange(pause))
   addEventListener('contextmenu', (e) => {
     if (game.mode === 'play') e.preventDefault()
   })
@@ -163,16 +187,14 @@ export function bindInput() {
     const id = e.pointerId
     if (e.pointerType === 'mouse') {
       if (e.target.closest('button')) return
-      game.drag = game.trigger = game.queued = true
+      if (!locked() && !freeLook()) { captureMouse(true); return }
+      game.trigger = game.queued = true
       if (guest()) {
         game.room.flash = true
         game.room.link.wake()
       }
-      lock()
       return
     }
-    game.touch = true
-    $('hud').classList.add('touch')
     if (e.target.closest('#shoot')) {
       game.fireId = id
       game.trigger = game.queued = true
@@ -189,8 +211,9 @@ export function bindInput() {
     e.target.setPointerCapture?.(id)
   })
   addEventListener('mousemove', (e) => {
-    if (game.mode === 'play' && (document.pointerLockElement || game.drag))
-      turn(e.movementX, e.movementY, 0.0026)
+    if (game.mode !== 'play' || game.touch) return
+    if (locked() || (freeLook() && e.target.closest?.('#screen')))
+      turn(e.movementX, e.movementY, mouseScale())
   })
   addEventListener('pointermove', (e) => {
     if (game.mode !== 'play' || e.pointerType === 'mouse') return

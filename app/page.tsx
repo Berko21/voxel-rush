@@ -32,6 +32,7 @@ export default function Page(){
  <div id="evade" hidden/><div id="partner" hidden/><div id="network" hidden/><div id="vignette"/><canvas id="radar" width="192" height="192"/><div id="bossbar"/><div id="alarm" hidden/>
  <button id="toss" aria-label="Граната" title="Бросить гранату (G)"><svg viewBox="0 0 20 22"><path fill="#e3ebf9" d="M6 1h9v2h2v3h2v6h-2V8h-2V5h-3v3H7V4h-1Z"/><path fill="#a6bf56" d="M5 7h9v2h2v9h-2v2H5v-2H3V9h2Z"/><path fill="#ffbf38" d="M3 11h13v3H3Z"/></svg><span id="amount"/><kbd>G</kbd></button><div id="health" className="hudbox"/><div id="stats" className="hudbox"/>
  <button id="pause" aria-label="Пауза"><I id="pause"/></button>
+ <button id="mouseCapture" type="button" hidden>Клик для обзора мышью</button>
  <div id="aim"><i/><i/><i/><i/></div><div id="ping"/><div id="threat"/><div id="message"/>
  <button id="ammo" className="hudbox" aria-label="Сменить оружие"/>
  <div id="mobile"><div id="stick"><b/></div><button id="shoot" aria-label="Огонь">◎</button><button id="reload" aria-label="Перезарядка">⟳</button><button id="jump" aria-label="Прыжок">▲</button></div>

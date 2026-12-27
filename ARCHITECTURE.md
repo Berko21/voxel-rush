@@ -26,7 +26,7 @@
 | Осмотр, инерция, нагрев и смена оружия | `assets/handling.js`, `assets/shooting.js` | `player/input.js`, `engine/scene.js`, `engine/graphics.js` |
 | Перезарядка АК-47 | `assets/shooting.js`, `assets/viewmodel.js` | `engine/glb.js`, `tools/blender/ash.py` |
 | Параметры оружия | `balance/weapons.js` | `weapons/guns.js`, `weapons/grenades.js` |
-| Ходьба, мышь и сенсорное управление | `player/motion.js`, `player/input.js` | `engine/session.js` |
+| Ходьба, мышь и сенсорное управление | `player/motion.js`, `player/input.js`, `player/mouse.js` | `ui/mouse-settings.js`, `engine/session.js`, `../tests/browser-mouse.mjs` |
 | Клон и воскрешение | `upgrades/allies.js` | `engine/damage.js`, `upgrades/support.js`, `engine/scene.js` |
 | Легендарные эффекты и таймеры | `upgrades/legendary.js` | `engine/loop.js`, `tests/legendary.mjs` |
 | Эпические выстрелы, зоны, притяжение | `balance/epic.js`, `upgrades/epic.js` | `weapons/guns.js`, `weapons/projectiles.js`, `weapons/grenades.js` |

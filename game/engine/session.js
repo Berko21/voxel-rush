@@ -12,6 +12,8 @@ import { floor, max } from './math.js'
 import { game } from './state.js'
 import { get, save } from './storage.js'
 import { guest } from '../multiplayer/team.js'
+import { captureMouse, resetMouse } from '../player/mouse.js'
+import { bindMouseSettings, mouseSettings } from '../ui/mouse-settings.js'
 import { release } from '../player/input.js'
 import { $, hide, modal, note, show } from '../ui/dom.js'
 import { api, ranks } from '../ui/leaderboard.js'
@@ -23,6 +25,7 @@ export const clock = (t) =>
 export function stop(next) {
   game.mode = next
   release()
+  resetMouse()
   if (document.pointerLockElement) document.exitPointerLock()
   show('hud', false)
 }
@@ -98,7 +101,8 @@ export function pause() {
       game.p.vamp +
       ' HP · Урон ×' +
       game.p.damage.toFixed(2) +
-      '</p>' + inventory(game.p) + '<button class="orange" id="resume">Продолжить</button><div class="two"><button id="pauseSound">' +
+      '</p><button class="orange" id="resume">Продолжить</button>' +
+      (!game.touch ? mouseSettings() : '') + inventory(game.p) + '<div class="two"><button id="pauseSound">' +
       (game.sound ? 'Звук включён' : 'Звук выключен') +
       '</button><button id="pauseFull">На весь экран</button></div>' +
       '<p class="sub">Качество графики</p>' + picker +
@@ -106,16 +110,12 @@ export function pause() {
     resume,
   )
   bindQuality()
+  if (!game.touch) bindMouseSettings()
+  $('resume').focus?.({preventScroll:true})
   $('resume').onclick = resume
   $('exit').onclick = menu
   $('pauseSound').onclick = toggleSound
   $('pauseFull').onclick = fullscreen
-}
-export function lock() {
-  if (!game.touch && !document.pointerLockElement)
-    try {
-      game.render.canvas.requestPointerLock?.()?.catch(() => {})
-    } catch {}
 }
 export function resume() {
   hide()
@@ -123,7 +123,7 @@ export function resume() {
   game.mode = 'play'
   game.last = performance.now()
   game.fpsStart = null
-  lock()
+  if (!game.touch) captureMouse()
 }
 export function start() {
   game.eventHistory = {}
@@ -229,5 +229,5 @@ export function start() {
   release()
   resume()
   game.room?.link?.wake()
-  note(game.touch ? 'Веди пальцем справа для обзора' : 'WASD · ЛКМ огонь · 1/2 оружие', 3)
+  note(game.touch ? 'Веди пальцем справа для обзора' : 'WASD · Мышь для обзора · ЛКМ огонь · Esc настройки', 3)
 }

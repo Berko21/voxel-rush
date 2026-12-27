@@ -1,3 +1,4 @@
+import { desktopMouse } from './browser-mouse.mjs'
 import { nightCity } from './browser-night.mjs'
 import { mobileRig } from './browser-rig.mjs'
 import { mobileRewards } from './browser-perks.mjs'
@@ -45,6 +46,7 @@ try {
   })
   const url = 'http://127.0.0.1:' + worker.port
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined })
+  await desktopMouse(browser,url)
   await nightCity(browser,url)
   await mobileRig(browser,url)
   await mobileRewards(browser, url)
