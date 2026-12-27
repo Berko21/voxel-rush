@@ -57,7 +57,9 @@ export function shotPulse() {
 
 const weight = [1.13,.78,1.48,.73]
 // Bound to the magazine timer. The bolt and trigger can also cycle outside reload.
-export function akPose(rig,t,kick=0) {
+export function akPose(rig,t,kick=0) { return handPose(rig,t,kick,false) }
+
+function handPose(rig,t,kick,frost) {
   const lift=step(t,0,.21)-step(t,.8,1)
   const reach=step(t,.08,.29)-step(t,.73,.94)
   const pull=step(t,.3,.48)-step(t,.52,.72)
@@ -75,6 +77,18 @@ export function akPose(rig,t,kick=0) {
     Index:[.23*kick,0,.12*kick],
   }
   for (let i=0;i<4;i++) ch['Finger'+i]=[0,(i-1.5)*.075*open,-open*(.54+i*.055)]
+  if (frost) {
+    // Frost has a straighter, springy cassette motion and a soft return beat.
+    // Keep its grasp and cassette on the same path while they travel together.
+    const slide=step(t,.29,.48)-step(t,.54,.71)
+    const settle=sin(PI*step(t,.68,.79))
+    const shift=[-.085*slide,-.54*slide+.032*settle,.026*slide]
+    ch.Receiver=[0,0,-.075*lift]
+    ch.Mag=[-.045*slide,0,.025*slide,...shift]
+    ch.Palm=[-.06*slide,.13*open,.1*open,-.035*reach+shift[0],
+      -.116*reach+shift[1],-.215*reach+shift[2]]
+    ch.Bolt=[0,0,0,0,0,-.048*sin(PI*kick)]
+  }
   const m=pose(rig,ch),p=rig.pivots
   // Keep the cuff attached to the wrist while the elbow stays below the camera.
   const wrist=point(m.Palm,p.Palm)
@@ -83,15 +97,19 @@ export function akPose(rig,t,kick=0) {
 }
 
 export function reloadAK(draw,parts,t,x,y,z,yaw,tilt,kick=0) {
+  return reloadRifle(draw,parts,t,x,y,z,yaw,tilt,kick,false)
+}
+export function reloadRifle(draw,parts,t,x,y,z,yaw,tilt,kick=0,frost=false) {
   const raise=step(t,0,.23)-step(t,.78,1)
   const seat=sin(PI*step(t,.69,.79))
-  const root=frame(x+.047*raise,y+.206*raise+.019*seat,z+.105*raise,
+  const root=frost ? frame(x+.031*raise,y+.177*raise+.025*seat,z+.089*raise,
+    yaw-.52*raise,tilt+.13*raise) : frame(x+.047*raise,y+.206*raise+.019*seat,z+.105*raise,
     yaw-.63*raise,tilt+.16*raise)
-  drawPose(draw,parts,akPose(parts.rig,t,kick),root,true)
+  drawPose(draw,parts,handPose(parts.rig,t,kick,frost),root,true)
 }
 
 // Swing the support hand forward independently of the lowered rifle.
-function throwAK(draw,parts,t,x,y,z,yaw,tilt) {
+function throwRifle(draw,parts,t,x,y,z,yaw,tilt) {
   const off=step(t,0,.16)-step(t,.64,1)
   const thrust=step(t,.04,.28)-step(t,.38,.78)
   const root=frame(x+.16*off,y-.19*off,z,yaw+.17*off,tilt-.35*off)
@@ -144,13 +162,14 @@ export function drawGun(draw,weapon,dip,reloadTime,motion=handling()) {
     return
   }
   if (weapon.reload && motion.throwing)
-    return throwAK(draw,weapon.reload,max(0,1-game.throwWait/.65),gx,gy,gz,rot,tilt)
-  if (reloadTime != null) return reloadAK(draw,weapon.reload,reloadTime,gx,gy,gz,rot,tilt)
-  if (weapon.reload && kick>0) reloadAK(draw,weapon.reload,0,gx,gy,gz,rot,tilt,kick)
+    return throwRifle(draw,weapon.reload,max(0,1-game.throwWait/.65),gx,gy,gz,rot,tilt)
+  if (reloadTime != null && weapon.reload) return reloadRifle(draw,weapon.reload,reloadTime,gx,gy,gz,rot,tilt,0,slot===1)
+  if (weapon.reload && kick>0) reloadRifle(draw,weapon.reload,0,gx,gy,gz,rot,tilt,kick,slot===1)
   else draw(weapon,gx,gy,gz,rot,1,true,tilt)
-  if (slot===0 && !drop && game.barrelHeat>=4 && quality.level!=='low' && draw.wisp) {
-    const age=game.elapsed-game.hotShot
-    const opacity=(1-step(age,.17,.92))*min(1,game.barrelHeat/8)
+  const heat=slot===1 ? game.frostHeat : game.barrelHeat
+  if (slot<2 && !drop && heat>=4 && quality.level!=='low' && draw.wisp) {
+    const age=game.elapsed-(slot===1 ? game.frostShot : game.hotShot)
+    const opacity=(1-step(age,.17,.92))*min(1,heat/8)
     if (opacity>0) {
       const muzzle=point(frame(gx,gy,gz,rot,tilt),[0,.018,.94])
       draw.wisp(...muzzle,game.elapsed,opacity)

@@ -99,7 +99,9 @@ for (const down of [false,true]) {
 }
 const layers = models.viewModel(0,0).reload
 assert.equal(layers.rig.bindings.reduce((n,[k])=>n+layers[k].triangles.length,0),amber.triangles.length)
-assert(!frostMesh.reload)
+const frostParts=frostMesh.reload
+assert.equal(frostParts.rig.bindings.reduce((n,[k])=>n+frostParts[k].triangles.length,0),frostMesh.triangles.length)
+assert(frostParts.Mag && frostParts.Bolt && frostParts.ThumbTip && frostParts.RearCuff)
 const { reloadAK } = client.get('assets/shooting')
 for (const t of [0,.27,.49,.72,1]) {
   const calls = []
@@ -204,3 +206,44 @@ local.weaponDelay=.05
 assert.equal(drawFrame().visible,1)
 assert(!inspect())
 console.log('Inspection, interruption, motion, throw, heat and switching OK')
+
+// Frost: same operator rig and inputs, separate prop geometry, motion and visual heat.
+local.weaponDelay=0
+local.elapsed+=.3
+assert(inspect())
+local.elapsed+=.65
+assert.equal(drawFrame().look,1)
+local.reloading=.6
+assert.equal(drawFrame().look,0)
+const {reloadRifle}=client.get('assets/shooting')
+for (const t of [0,.15,.36,.48,.72,.9,1]) {
+  const calls=[]
+  render.begin(0,0,0,0,0);render.weapon()
+  reloadRifle((...args)=>{ calls.push(args); render.draw(...args) },frostParts,t,.251,-.237,.66,-.16,.08,0,true)
+  render.end()
+  assert.equal(calls.length,frostParts.rig.bindings.length)
+  assert(calls.every(a=>a[9].every(Number.isFinite)))
+  const m=k=>calls.find(a=>a[0]===frostParts[k])[9]
+  const p=frostParts.rig.pivots
+  close(point(m('Sleeve'),p.Palm),point(m('Palm'),p.Palm))
+  close(point(m('Palm'),p.Thumb),point(m('Thumb'),p.Thumb))
+  close(point(m('Thumb'),p.ThumbTip),point(m('ThumbTip'),p.ThumbTip))
+  if(t===0 || t===1) assert(calls.every(([,x,y,z])=>Math.hypot(x-.251,y+.237,z-.66)<1e-6))
+  if(t===.48) assert(m('Mag')[10]<m('Receiver')[10]-.45)
+  assert(pixels.some(Boolean))
+}
+local.reloading=local.kick=local.throwWait=0
+drawFrame()
+local.throwWait=.64
+assert(drawFrame().throwing)
+local.kick=.7
+assert(!drawFrame().throwing)
+local.kick=0
+assert(!drawFrame().throwing)
+local.throwWait=0
+const akHeat=local.barrelHeat
+for (let i=0;i<6;i++) {local.elapsed+=.09;shotPulse()}
+assert(local.frostHeat>=4)
+assert.equal(local.barrelHeat,akHeat)
+assert.equal(pixels[180*640+320],0)
+console.log('M4 silhouette, articulated cassette, wrist/thumb continuity, inspect, throw and independent heat OK')

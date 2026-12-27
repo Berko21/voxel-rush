@@ -41,6 +41,15 @@ def ash():
     return bones
 
 
+def frost():
+    # Shared operator wrists and fingers; prop landmarks belong to this skin.
+    bones = ash()
+    bones['Mag'] = ('Receiver',0,.126,-.14)
+    bones['Bolt'] = ('Receiver',-.082,.11,.048)
+    bones['Barrel'] = ('Receiver',0,.938,.019)
+    return bones
+
+
 def export_rig(name, dest, bones, bind):
     meshes = [obj for obj in bpy.context.scene.objects if obj.type == 'MESH']
     # Engine uses +Y up and +Z forward. Rigid meshes stay in model space.

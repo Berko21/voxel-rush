@@ -162,8 +162,8 @@ export function paint() {
     draw(shadow, v.x, 0.07, v.z)
     const gear = guest() ? v : game.gear
     const slot = gear?.slot
-    const reload = slot === 0 && gear.reloading > 0 ?
-      max(0,1 - gear.reloading / (guest() ? gear.duration || guns[0].load : loadTime(v,guns[0]))) : 0
+    const reload = slot < 2 && gear.reloading > 0 ?
+      max(0,1 - gear.reloading / (guest() ? gear.duration || guns[slot].load : loadTime(v,guns[slot]))) : 0
     drawHero(draw, v.skin, v.x, v.y, v.z, v.yaw, v.down, {
       ...locomotion(game.hero,'friend',game.elapsed,v.x,v.y,v.z,v.yaw,v.down),
       pitch:v.pitch, kick:gear?.kick, reload,

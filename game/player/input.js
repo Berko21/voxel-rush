@@ -69,7 +69,7 @@ export function bindAmmo(ammo) {
     e.preventDefault()
     press = { id:e.pointerId, slot:game.slot, hero:game.hero, held:false }
     ammo.setPointerCapture(e.pointerId)
-    if (game.slot === 0) press.timer = setTimeout(() => {
+    if (game.slot < 2) press.timer = setTimeout(() => {
       press.held = true
       if (press.hero === game.hero) inspect()
     },420)
