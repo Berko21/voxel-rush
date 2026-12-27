@@ -1,4 +1,4 @@
-import { bossPace } from '../balance/events.js'
+import { bomber, fuseTime, bossPace } from '../balance/events.js'
 import { bossTick } from '../bosses/shared.js'
 import { aimAt, shootAt } from './attacks.js'
 import { steer } from './navigation.js'
@@ -25,6 +25,26 @@ export function enemyTick(e, dt, pace = 1) {
     return
   }
   const step = dt * pace
+  if (game.event === 'jackpot' && e.id === 1) {
+    // Circle obstacles instead of running against the same wall.
+    for (const turn of [0, .8, -.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+      const angle = a + turn
+      const x = -sin(angle), z = -Math.cos(angle)
+      if (!clear(e.x,e.z,e.x+x,e.z+z,.4)) continue
+      move(e,x*step*e.speed,z*step*e.speed,.38)
+      break
+    }
+    return
+  }
+  if (game.event === 'kamikaze' && bomber(e.id)) {
+    if (e.state === 'fuse') return
+    if (visible && d <= 3) {
+      e.state = 'fuse'
+      e.time = fuseTime
+      e.aim = a
+    } else steer(e,game.p,step)
+    return
+  }
   if (t === 2) {
     if (e.state === 'aim') {
       e.time -= attack

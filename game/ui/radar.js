@@ -1,4 +1,4 @@
-import { meteorRadius } from '../balance/events.js'
+import { bomber, safeRadius, meteorRadius } from '../balance/events.js'
 import { PI, abs, hypot, max, min } from '../engine/math.js'
 import { game } from '../engine/state.js'
 import { obstacles } from '../maps/city.js'
@@ -12,6 +12,19 @@ export function radar(marks = []) {
   map.rotate(-game.p.yaw)
   const dx = (x) => (x - game.p.x) * 4.25,
     dz = (z) => (game.p.z - z) * 4.25
+  if (game.event === 'radiation' && game.zone && !game.rest) {
+    const x = dx(game.zone.x), z = dz(game.zone.z), f = min(1,77/max(1,hypot(x,z)))
+    map.beginPath()
+    map.arc(x,z,safeRadius(game.zone,game.eventTime)*4.25,0,2*PI)
+    map.strokeStyle = '#c5ff46'
+    map.lineWidth = 3
+    map.stroke()
+    map.rect(-150,-150,300,300)
+    map.fillStyle = '#a3ea3166'
+    map.fill('evenodd')
+    map.fillStyle = '#c5ff46'
+    map.fillRect(x*f-4,z*f-4,8,8)
+  }
   map.fillStyle = '#9aa9bd'
   for (const o of obstacles)
     if (abs(o.x - game.p.x) < 32 && abs(o.z - game.p.z) < 32)
@@ -47,9 +60,10 @@ export function radar(marks = []) {
     const x = dx(e.x),
       z = dz(e.z),
       f = min(1, 85 / (hypot(x, z) || 1))
-    map.fillStyle = game.event === 'bounty' && e.id === 1 ? '#62ffcd' : e.type >= 3 ? '#ffb739' : e.type === 1 ? '#fb81ef' : '#ff4949'
+    const gold = game.event === 'jackpot' && e.id === 1
+    map.fillStyle = gold ? '#ffe435' : game.event === 'kamikaze' && bomber(e.id) ? '#ffefe4' : game.event === 'bounty' && e.id === 1 ? '#62ffcd' : e.type >= 3 ? '#ffb739' : e.type === 1 ? '#fb81ef' : '#ff4949'
     map.beginPath()
-    map.arc(x * f, z * f, e.type > 2 || (game.event === 'bounty' && e.id === 1) ? 9 : 5, 0, 2 * PI)
+    map.arc(x * f, z * f, gold || e.type > 2 || (game.event === 'bounty' && e.id === 1) ? 9 : 5, 0, 2 * PI)
     map.fill()
   }
   if (game.friend) {

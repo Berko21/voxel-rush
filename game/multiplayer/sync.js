@@ -82,6 +82,8 @@ export function packet(q) {
     picked: q.deal?.guestPick != null,
     reward: q.reward,
     event: game.event || undefined,
+    safe: game.event === 'radiation' && game.zone ? [game.zone.x,game.zone.z,game.zone.start] : undefined,
+    jackpotWon: game.event === 'jackpot' && game.jackpotWon || undefined,
     eventTime: game.event ? Math.round(game.eventTime * 100) / 100 : undefined,
     meteors: game.meteors?.length ? game.meteors.map(({x,z,left}) => ({x,z,left:+left.toFixed(3)})) : undefined,
     intro: game.intro || undefined,
@@ -244,6 +246,10 @@ export function readState(q, s) {
   const scene = unpackScene(s)
   game.event = Object.hasOwn(labels, s.event) ? s.event : ''
   game.intro = Number.isFinite(s.intro) ? clamp(s.intro, 0, briefing(game.event)) : 0
+  game.jackpotWon = game.event === 'jackpot' && s.jackpotWon === true
+  game.zone = game.event === 'radiation' && Array.isArray(s.safe) && s.safe.length === 3 &&
+    s.safe.every(Number.isFinite) && abs(s.safe[0]) <= 84 && abs(s.safe[1]) <= 84
+    ? {x:s.safe[0],z:s.safe[1],start:clamp(s.safe[2],34,250)} : null
   game.eventTime = Number.isFinite(s.eventTime) ? s.eventTime : 0
   game.meteors = game.event === 'meteor' && Array.isArray(s.meteors) ? s.meteors
     .slice(0, meteorStorm.limit).filter(m => m && Number.isFinite(m.x) && Number.isFinite(m.z) && Number.isFinite(m.left)) : []

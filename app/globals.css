@@ -220,6 +220,9 @@ canvas{display:block;width:100%;height:100%}
  .rewards .choices:has([data-pick="3"]) b,.rewards .choices:has([data-pick="3"]) small{grid-column:1/-1}
 }
 
+#screen.blackout{background:#01040a}
+#screen.blackout:after{background:radial-gradient(circle at 50% 50%,#fff7ca14,transparent 20vmin,#000414ab 39vmin,#00020ae0 74vmin)}
+#screen.gas:after{background:radial-gradient(ellipse,#a4ff4412,#72bb25a1)}
 #screen.moon{background-image:radial-gradient(circle at 72% 39%,#ff9481 0 3vh,#fa243e 3.2vh,#99112466 8vh,transparent 27vh),linear-gradient(#140922,#691b30,#210d26)}
 #screen.moon:after{background:radial-gradient(ellipse,#dc092411,#b0052c70)}
 #screen.duel{background:repeating-linear-gradient(115deg,transparent 0 5vw,#0002 5vw 6vw),linear-gradient(105deg,#300929,#b11b62 49.8%,#27cfca 50%,#095079 50.3%,#0d122a)}

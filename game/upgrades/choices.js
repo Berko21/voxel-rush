@@ -7,14 +7,16 @@ import { guest } from '../multiplayer/team.js'
 import { $, modal, note } from '../ui/dom.js'
 import { menu } from '../ui/menu.js'
 import { validSwap } from '../balance/builds.js'
-import { bountyDeal, rollDeal, rollTeam } from './deal.js'
+import { bountyDeal, jackpotDeal, rollDeal, rollTeam } from './deal.js'
 import { grant } from './effects.js'
 import { endSelection } from './input.js'
 import { observe } from './collection.js'
 import { renderOffer } from './panel.js'
 
 const prize = 'Охота за головой'
+const chase = 'Джекпот · Золотой бегун'
 function extra(p, title, ally) {
+  if (title === chase) return jackpotDeal(p)
   return title === prize ? bountyDeal(p) : rollDeal(p, game.stage, Math.random, ally, true)
 }
 
@@ -24,6 +26,7 @@ export function upgrade() {
   stop('upgrade')
   game.rewardTitle = game.hero.lost ? 'Утрачено · ' + game.hero.lost : ''
   game.bonuses = [game.hero, game.friend].map(p => [
+    ...(p && game.event === 'jackpot' && game.jackpotWon ? [chase] : []),
     ...(p && game.event === 'bounty' ? [prize] : []),
     ...(level(p, 'scientist') ? ['Безумный учёный'] : []),
     ...(game.stage % 5 === 0 && level(p, 'jackpot') ? ['Джекпот'] : []),

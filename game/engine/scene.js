@@ -1,7 +1,7 @@
 import { drawImpacts } from '../assets/impacts.js'
 import { chip, drawGun, tracer } from '../assets/shooting.js'
 import { drawElements } from '../assets/elements.js'
-import { drawCrate, drawMeteor } from '../assets/events.js'
+import { drawBorder, eventActor, drawCrate, drawMeteor } from '../assets/events.js'
 import { bodyScale } from '../balance/events.js'
 import { encounter } from './encounter.js'
 import { flames } from '../assets/fire.js'
@@ -149,6 +149,7 @@ export function paint() {
     game.p.yaw,
     game.p.pitch + game.kick * 0.007 + game.shake * sin(game.elapsed * 80) * 0.044,
     game.event === 'fog' && !game.rest,
+    game.event === 'blackout' && !game.rest,
   )
   game.render.background((d) => city(d, game.p))
   if (quality.level !== 'low' && !houses.some((h) => abs(h.x - game.p.x) < h.w && abs(h.z - game.p.z) < h.d))
@@ -176,6 +177,7 @@ export function paint() {
     draw(glow, x, y + 1.12, z, game.elapsed * 3, 1.5)
     draw(glow, x, y + 1.42, z, game.elapsed * 3, .8)
   }
+  if (game.event === 'radiation' && game.zone && !game.rest) drawBorder(draw,game.zone,game.eventTime)
   drawSupport(draw)
   drawImpacts(draw,drawActor)
   for (let q of game.stains) draw(blood[q.k], q.x, 0.069, q.z, q.angle, q.size)
@@ -205,8 +207,8 @@ export function paint() {
       draw(glow,e.x,2.92,e.z,game.elapsed*4,1.3)
     }
     if (d < 62)
-      drawActor(
-        draw,
+      eventActor(
+        draw,drawActor,
         e,
         e.state === 'walk' &&
           game.friend &&
@@ -214,6 +216,7 @@ export function paint() {
           (game.p.hp <= 0 || hypot(game.friend.x - e.x, game.friend.z - e.z) < d)
           ? atan2(game.friend.x - e.x, game.friend.z - e.z)
           : u,
+        game.event,game.elapsed,
       )
   }
   for (const m of game.meteors || []) drawMeteor(draw,m)

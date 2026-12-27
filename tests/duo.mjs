@@ -603,3 +603,28 @@ assert.equal(mythGuest.game.p.levels[51],1)
 assert.equal(mythGuest.game.p.levels[52],undefined)
 assert.equal(mythGuest.game.mode,'play')
 console.log('Independent mythic skip and swap, forged and repeated picks OK')
+
+{
+  const host=await client('host'), guest=await client('guest')
+  host.event('radiation')
+  host.game.zone={x:-15,z:23,start:34}
+  guest.receive(host.frame())
+  assert.deepEqual({...guest.game.zone},host.game.zone)
+  host.event('jackpot')
+  host.game.jackpotWon=true
+  host.deal(7)
+  guest.receive(host.frame())
+  assert.equal(guest.game.zone,null)
+  host.choose(0)
+  guest.choose(1)
+  host.receive(guest.frame())
+  const prize=host.frame()
+  assert.equal(prize.round,1)
+  assert.ok(prize.cards.length && prize.cards.every(c=>c.tier>=3))
+  guest.receive(prize)
+  host.choose(-1)
+  guest.choose(-1)
+  host.receive(guest.frame())
+  guest.receive(host.frame())
+  assert.equal(guest.game.mode,'play')
+}

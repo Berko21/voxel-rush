@@ -1,5 +1,5 @@
 import { duoHud } from './duo.js'
-import { labels, bossPace, survival } from '../balance/events.js'
+import { jackpotTime, safeRadius, outside, labels, bossPace, survival } from '../balance/events.js'
 import { armorLimit } from '../balance/perks.js'
 import { hints, names, plan, sweep } from '../balance/enemies.js'
 import { guns } from '../balance/weapons.js'
@@ -9,6 +9,19 @@ import { game } from '../engine/state.js'
 import { $, put, show } from './dom.js'
 import { discovery } from '../upgrades/collection.js'
 import { radar } from './radar.js'
+
+function eventText() {
+  if (game.event === 'anomaly') return 'Смена через ' + ceil(10-game.eventTime%10) + ' с'
+  if (game.event === 'jackpot') return game.jackpotWon ? 'Джекпот · Награда получена' :
+    game.eventTime >= jackpotTime ? 'Бегун сбежал' : 'Джекпот · ' + ceil(jackpotTime-game.eventTime) + ' с'
+  if (game.event === 'radiation' && game.zone) {
+    const radius = safeRadius(game.zone,game.eventTime)
+    if (outside(game.zone,game.eventTime,game.p))
+      return 'Газ! До круга ' + ceil(hypot(game.p.x-game.zone.x,game.p.z-game.zone.z)-radius) + ' м'
+    return 'Безопасный радиус · ' + ceil(radius) + ' м'
+  }
+  return labels[game.event]
+}
 
 export function drawHud(nearest, angle) {
   const marks = duoHud()
@@ -60,7 +73,7 @@ export function drawHud(nearest, angle) {
       (game.points + floor(game.elapsed) * 5) +
       ' очк.　' +
       clock(game.elapsed) +
-      (game.event && !game.rest ? '<br><b>' + (game.event === 'anomaly' ? 'Смена через ' + ceil(10-game.eventTime%10) + ' с' : labels[game.event]) + '</b>' : ''),
+      (game.event && !game.rest ? '<br><b>' + eventText() + '</b>' : ''),
   )
   put(
     'ammo',
@@ -68,14 +81,14 @@ export function drawHud(nearest, angle) {
   )
   put('amount', game.p.grenades + ' / 4')
   $('toss').classList.toggle('empty', game.p.grenades === 0 || game.throwWait > 0)
-  let active = game.enemies.filter((e) => e.type > 2 || (game.event === 'bounty' && e.id === 1))
+  let active = game.enemies.filter((e) => e.type > 2 || (['bounty','jackpot'].includes(game.event) && e.id === 1))
   put(
     'bossbar',
     active
       .map(
         (e) =>
           '<div>' +
-          (game.event === 'bounty' ? 'Цель охоты' : names[e.type]) + (game.event === 'echo' && e.id === 2 ? ' · Архив' : '') +
+          (game.event === 'bounty' ? 'Цель охоты' : game.event === 'jackpot' ? 'Золотой бегун' : names[e.type]) + (game.event === 'echo' && e.id === 2 ? ' · Архив' : '') +
           ' · ' +
           ceil(e.hp) +
           '<div class="bar"><div style="width:' +

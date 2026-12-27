@@ -1,4 +1,5 @@
 import { bonus, catalog, choiceCount, level, makeCard, mimicPool } from '../balance/perks.js'
+import { mythPrize } from '../balance/events.js'
 import { mythChance, rarity } from '../balance/rarity.js'
 
 function weighted(pool, luck, random) {
@@ -81,6 +82,22 @@ export function rollTeam(p, random = Math.random) {
 }
 
 // This extra reward is independent of luck, deals and the pity counter.
+export function jackpotDeal(p, random = Math.random) {
+  const cards = []
+  function add(tier) {
+    const pool = catalog.filter(q => !cards.some(c => c.id === q.id) && makeCard(p,q,tier))
+    if (!pool.length) return false
+    cards.push(makeCard(p,pool[Math.floor(random()*pool.length)],tier))
+    return true
+  }
+  if (random() < mythPrize) add(4)
+  while (cards.length < choiceCount(p)) {
+    if (!add(3)) break
+  }
+  if (!cards.length && !add(4)) return rollDeal(p,1,random,null,true)
+  return cards
+}
+
 export function bountyDeal(p, random = Math.random) {
   const pool = catalog.filter(c => c.tier === 2 && makeCard(p, c, 2))
   const cards = []

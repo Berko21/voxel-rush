@@ -1,7 +1,7 @@
 import { champions } from '../assets/models.js'
 import { bossHead } from '../assets/npcs.js'
 import { names } from '../balance/enemies.js'
-import { briefing, events, introTime } from '../balance/events.js'
+import { outside, briefing, events, introTime } from '../balance/events.js'
 import { $, put } from '../ui/dom.js'
 import { game } from './state.js'
 
@@ -36,6 +36,8 @@ export function encounter() {
   $('screen').classList.toggle('duel', active)
   $('screen').classList.toggle('moon', game.event === 'moon' && !game.rest)
   $('hud').classList.toggle('duel', active)
+  $('screen').classList.toggle('blackout', !active && game.event === 'blackout' && !game.rest)
+  $('screen').classList.toggle('gas', !!(!active && game.event === 'radiation' && !game.rest && game.zone && outside(game.zone,game.eventTime,game.p)))
   if (!active) return false
   if (card) {
     const [title, hint, tint] = events[game.event]

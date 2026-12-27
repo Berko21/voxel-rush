@@ -13,6 +13,7 @@
 | Замах и струя Кириллицы | `bosses/kirillitsa.js` | `bosses/shared.js`, `ui/hud.js` |
 | Топот Чиназавра и попадание волной | `bosses/chinazavr.js` | `engine/loop.js` |
 | Прыжок Бали и отбрасывание | `bosses/bali.js` | `engine/damage.js`, area |
+| Золотой бегун, Камикадзе, газ и Блэкаут | `enemies/ai.js`, `enemies/events.js`, `assets/events.js` | `engine/graphics.js`, `upgrades/choices.js`, `upgrades/deal.js`, `ui/radar.js`, `multiplayer/sync.js` |
 | Таймеры, метеориты и ящики | `enemies/events.js`, `assets/events.js` | `tests/events.mjs`, `multiplayer/sync.js`, `ui/radar.js` |
 | События и двойники | `balance/events.js`, `engine/encounter.js` | `enemies/waves.js`, `engine/scene.js`, `multiplayer/sync.js`, `tests/session.mjs` |
 | Стрелок, дрон, бегун | `enemies/ai.js`, `enemies/attacks.js` | `enemies/navigation.js` |

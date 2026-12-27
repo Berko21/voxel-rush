@@ -20,7 +20,9 @@ import { upgrade } from '../upgrades/choices.js'
 
 export function wave(n, random = Math.random) {
   resetImpacts()
-  game.event = rollEvent(n, game.event, random)
+  if (n === 1 || !game.eventHistory) game.eventHistory = {}
+  game.event = rollEvent(n, n === 1 ? '' : game.event, random, game.eventHistory)
+  if (game.event) game.eventHistory[game.event] = n
   game.intro = briefing(game.event)
   game.bearing = random() * Math.PI * 2
   supply(game.loot, houses, n)
@@ -50,6 +52,7 @@ export function spawn() {
       r,
       game.bearing + game.spawned * 2.399963,
       team(),
+      game.event === 'jackpot' && game.spawned === 0,
     )
   if (!where) return false
   game.waiting.shift()

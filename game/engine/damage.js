@@ -1,3 +1,4 @@
+import { bomber } from '../balance/events.js'
 import { fall } from './impacts.js'
 import { reportHit } from './feedback.js'
 import { healPlayer } from '../upgrades/healing.js'
@@ -71,6 +72,8 @@ export function kill(e, byGuest, direct = false, source) {
   const index = game.enemies.indexOf(e)
   if (index < 0) return
   game.enemies.splice(index, 1)
+  if (game.event === 'jackpot' && e.id === 1) game.jackpotWon = true
+  if (game.event === 'kamikaze' && bomber(e.id)) game.chain.push({ ...e, byGuest, source })
   game.kills++
   let t = e.type,
     value = [100, 175, 300, 1500, 1500, 1500, 1500][t]

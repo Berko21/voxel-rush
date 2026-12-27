@@ -97,7 +97,7 @@ assert.equal(rollEvent(10,'moon',()=>.00999),'echo')
 assert.equal(rollEvent(10,'',()=>.01),'council')
 assert.equal(rollEvent(3,'moon',()=>0),'')
 for(const [i,name] of ['moon','elite','gold','fog'].entries()) {
-  const rolls=[.2,(i+.1)/12]
+  const rolls=[.2,(i+.1)/15.5]
   assert.equal(rollEvent(3,'',()=>rolls.shift()),name)
 }
 const elite={hp:100,power:10}
@@ -128,6 +128,7 @@ for(let t=3;t<=6;t++) {
     return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   }))
   game.enemies=[]
+  game.eventHistory = {} // Each portrait pair is tested in a fresh rotation.
   wave(10*(t-2),()=>0)
   assert.equal(game.enemies.length,2)
   assert.equal(game.enemies[1].type,t)

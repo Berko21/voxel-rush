@@ -125,6 +125,7 @@ export function resume() {
   lock()
 }
 export function start() {
+  game.eventHistory = {}
   game.event = ''
   game.intro = game.eventTime = 0
   game.meteors = []

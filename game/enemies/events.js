@@ -1,5 +1,6 @@
-import { meteorRadius, meteorStorm as storm, survival, warningTime } from '../balance/events.js'
-import { area, burst, passiveHit } from '../engine/damage.js'
+import { bomber, bombRadius, jackpotTime, outside, meteorRadius, meteorStorm as storm, survival, warningTime } from '../balance/events.js'
+import { explosion } from '../engine/impacts.js'
+import { area, burst, harm, passiveHit } from '../engine/damage.js'
 import { game } from '../engine/state.js'
 import { blocked, clear } from '../maps/city.js'
 import { team } from '../multiplayer/team.js'
@@ -8,6 +9,19 @@ import { spawnPoint } from './navigation.js'
 
 export function startEvent() {
   game.eventTime = 0
+  game.jackpotWon = false
+  game.zone = null
+  game.chain = []
+  game.beepWait = 0
+  if (game.event === 'moon') game.waiting.length = Math.ceil(game.waiting.length / 2)
+  if (game.event === 'blackout') game.waiting.push(...game.waiting.slice(0,Math.round(game.waiting.length*.2)))
+  if (game.event === 'kamikaze') game.waiting = game.waiting.map((type,i) => bomber(i+1) ? 0 : type)
+  if (game.event === 'jackpot') game.waiting.unshift(0)
+  if (game.event === 'radiation') {
+    const {x,z} = game.hero
+    const start = Math.max(34,...team().map(p => Math.hypot(p.x-x,p.z-z)+8))
+    game.zone = {x,z,start}
+  }
   game.meteors = []
   game.nextEvent = game.event === 'anomaly' ? 10 : .5
   if (game.event === 'council') game.waiting = [3,4,5,6]
@@ -84,7 +98,36 @@ export function relocate(enemies) {
 // Only the host advances the event clock. Never let the horde end on a short lull.
 export function eventTick(dt) {
   if (!game.event || game.rest) return false
+  const before = game.eventTime
   game.eventTime += dt
+  if (game.event === 'radiation' && Math.floor(game.eventTime+1e-8) > Math.floor(before+1e-8)) {
+    for (const p of team()) if (outside(game.zone,game.eventTime,p)) harm(5,p)
+  }
+  if (game.event === 'jackpot' && game.eventTime >= jackpotTime && !game.jackpotWon) {
+    const index = game.enemies.findIndex(e => e.id === 1)
+    if (index >= 0) {
+      game.enemies.splice(index,1)
+      game.total--
+      note('Золотой бегун сбежал')
+    }
+  }
+  if (game.event === 'kamikaze') {
+    for (const e of [...game.enemies]) {
+      if (e.state !== 'fuse' || (e.time -= dt) > 1e-8) continue
+      game.enemies.splice(game.enemies.indexOf(e),1)
+      game.chain.push({...e,byGuest:false})
+    }
+    // Remove each bomber before applying splash. Newly killed bombers join the same queue.
+    for (const e of game.chain) {
+      explosion(e,bombRadius,true)
+      area(e.x,e.z,bombRadius,25)
+      for (const other of [...game.enemies]) {
+        if (Math.hypot(e.x-other.x,e.z-other.z) <= bombRadius && clear(e.x,e.z,other.x,other.z,.03,1,other.y+1))
+          passiveHit(other,e.max*1.5,e.byGuest,e.source)
+      }
+    }
+    game.chain.length = 0
+  }
   if (game.event === 'horde') {
     if (game.eventTime >= survival - 1e-8) {
       game.enemies = []

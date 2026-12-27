@@ -54,7 +54,8 @@ export function field(p) {
   }
 }
 let goalNode
-export function spawnPoint(p, others, t, r = Math.random, bearing = r() * PI * 2, players = [p]) {
+export function spawnPoint(p, others, t, r = Math.random, bearing = r() * PI * 2, players = [p], preferVisible = false) {
+  let fallback
   // Search the assigned sector first. Widen the arc near buildings and map edges.
   for (let j = 0; j < 192; j++) {
     const a = bearing + (r() - .5) * (j < 24 ? .86 : PI * 2)
@@ -63,9 +64,13 @@ export function spawnPoint(p, others, t, r = Math.random, bearing = r() * PI * 2
     if (blocked(x, z, max(.94, radius[t])) || dist[idx(x, z)] > 9999) continue
     if (players.some(v => v.hp > 0 && hypot(v.x - x, v.z - z) < 18)) continue
     if (others.some(o => hypot(o.x - x, o.z - z) < (t > 2 ? 3.5 : 1.9))) continue
+    if (preferVisible && !clear(p.x,p.z,x,z,.04,1.5,1)) {
+      fallback ??= {x,z}
+      continue
+    }
     return { x, z }
   }
-  return null
+  return fallback || null
 }
 export function steer(o, p, dt, factor = 1) {
   const rad = radius[o.type]

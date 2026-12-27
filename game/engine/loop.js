@@ -1,3 +1,4 @@
+import { play } from './audio.js'
 import { bodyScale } from '../balance/events.js'
 import { radius } from '../balance/enemies.js'
 import { shockHit } from '../bosses/chinazavr.js'
@@ -114,9 +115,18 @@ export function advance(dt) {
       game.loot = game.loot.filter((o) => collect(o, 0, hostAmmo))
     })
   game.stains = game.stains.filter((q) => (q.life -= dt) > 0)
-  if (game.event !== 'horde' && !game.rest && !game.enemies.length && !game.waiting.length) finishWave()
+  if (game.event !== 'horde' && !game.rest && !game.enemies.length && !game.waiting.length && !game.chain?.length) finishWave()
 }
 export function tick(dt) {
+  if (game.event === 'kamikaze' && !game.rest && game.intro <= 0) {
+    const fuses = game.enemies.filter(e => e.state === 'fuse' && hypot(e.x-game.p.x,e.z-game.p.z) < 14)
+    if (fuses.length && !(game.beepWait > 0)) {
+      const left = Math.min(...fuses.map(e=>e.time))
+      play(left < .5 ? 1180 : 820,.09,.056,'square',660)
+      game.beepWait = left < .5 ? .12 : .28
+    }
+    game.beepWait = (game.beepWait || 0) - dt
+  }
   if (game.intro > 0) {
     if (!guest()) game.intro = max(0, game.intro - dt)
     game.trigger = game.queued = false

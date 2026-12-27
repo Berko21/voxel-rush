@@ -87,7 +87,7 @@ export function renderer(root) {
   root.replaceChildren(canvas)
   const halos = makeHalos(root)
   const light = bakeStreet()
-  let dense = false
+  let dense = false, blackout = false
   let previous = '',
     savedDepth,
     savedPixels,
@@ -141,9 +141,15 @@ export function renderer(root) {
    uniform mediump float world;
    uniform vec3 eye;
    uniform sampler2D street;
+   uniform vec2 viewport;
    void main(){
     vec3 color=tint;
-    if(world>.5 && ground.y<.056){
+    if(world>1.5){
+      vec2 aim=(gl_FragCoord.xy-.5*viewport)/min(viewport.x,viewport.y);
+      float cone=(1.-smoothstep(.09,.34,length(aim)))*(1.-smoothstep(4.,26.,length(eye-ground)));
+      color*=mix(vec3(.24,.31,.42),vec3(1.46,1.34,1.15),cone);
+      if(max(max(tint.r,tint.g),tint.b)>.76) color*=.23;
+    }else if(world>.5 && ground.y<.056){
       vec4 bounce=texture2D(street,ground.xz/28.);
       float fade=1.-smoothstep(14.,48.,length(eye.xz-ground.xz));
       color=mix(color,color*bounce.a+bounce.rgb,fade);
@@ -217,6 +223,7 @@ export function renderer(root) {
     canvas.height = height = floor(h * scale)
     F = height * (ratio > 1 ? 0.77 : 0.63)
     if (gl) {
+      gl.uniform2f(gl.getUniformLocation(program, 'viewport'), width, height)
       gl.viewport(0, 0, width, height)
       gl.uniform2f(gl.getUniformLocation(program, 'zoom'), (F * 2) / width, (F * 2) / height)
     } else {
@@ -227,9 +234,10 @@ export function renderer(root) {
   }
   resize()
   window.addEventListener('resize', resize)
-  function begin(x, y, z, yaw, pitch, fog = false) {
+  function begin(x, y, z, yaw, pitch, fog = false, darkCity = false) {
+    blackout = darkCity
     dense = fog
-    if (!gl) cameraKey = [x, y, z, yaw, pitch, dense].join(',')
+    if (!gl) cameraKey = [x, y, z, yaw, pitch, dense, blackout].join(',')
     px = x
     py = y
     pz = z
@@ -310,7 +318,7 @@ export function renderer(root) {
       Math.abs(C * dy - S * along) <= height * limit + radius
   }
   draw.halo = (x, y, z, radius, color, strength, visible) => {
-    if (quality.level === 'low') return
+    if (quality.level === 'low' || (blackout && scenery)) return
     const dx = x - px,
       dz = z - pz,
       dy = y - py
@@ -335,12 +343,12 @@ export function renderer(root) {
     }
     halos.clear(width, height)
     scenery = true
-    if (gl) gl.uniform1f(gl.getUniformLocation(program, 'world'), 1)
+    if (gl) gl.uniform1f(gl.getUniformLocation(program, 'world'), blackout ? 2 : 1)
     paint(draw)
     scenery = false
     if (gl) gl.uniform1f(gl.getUniformLocation(program, 'world'), 0)
     if (!gl) {
-      shadeStreet(pixels, depth, light, width, height, F, px, py, pz, c, s, C, S)
+      if (!blackout) shadeStreet(pixels, depth, light, width, height, F, px, py, pz, c, s, C, S)
       if (!previous) {
         savedDepth = depth.slice()
         savedPixels = pixels.slice()
@@ -470,11 +478,12 @@ export function renderer(root) {
       f = f * f * (3 - 2 * f)
       const dark = scenery && max(a[i + 3], a[i + 4], a[i + 5]) < 224
       const bounce = dark ? min(1, 0.68 + 0.09 * max(0, (a[i + 1] + a[i + 13]) * 0.5)) : 1
-      const color =
+      let color =
         0xff000000 |
         ((a[i + 3] * (1 - f) * (dark ? 0.46 * bounce : 1) + 30 * f) | 0) |
         ((a[i + 4] * (1 - f) * (dark ? 0.64 * bounce : 1) + 54 * f) << 8) |
         ((a[i + 5] * (1 - f) * (dark ? 0.86 * bounce : 1) + 77 * f) << 16)
+      if (scenery && blackout) color = 0xff000000 | ((color & (dark ? 0xfefefe : 0xf8f8f8)) >>> (dark ? 1 : 3))
       for (let j = 2; j < cnt; j++)
         triangle(A[0], B[0], D[0], A[j - 1], B[j - 1], D[j - 1], A[j], B[j], D[j], color)
     }
