@@ -94,12 +94,11 @@ assert(await loadHero())
 for (const down of [false,true]) {
   const calls = []
   drawHero((...args)=>calls.push(args),0,0,0,4,0,down)
-  assert.equal(calls.length,down ? 3 : 5)
+  assert(calls.length >= (down ? 18 : 19))
   assert(calls.every(([m])=>m.triangles.every(Number.isFinite)))
 }
 const layers = models.viewModel(0,0).reload
-assert.equal(layers.body.triangles.length + layers.arm.triangles.length +
-  layers.mag.triangles.length,amber.triangles.length)
+assert.equal(layers.rig.bindings.reduce((n,[k])=>n+layers[k].triangles.length,0),amber.triangles.length)
 assert(!frostMesh.reload)
 const { reloadAK } = client.get('assets/shooting')
 for (const t of [0,.27,.49,.72,1]) {
@@ -108,10 +107,48 @@ for (const t of [0,.27,.49,.72,1]) {
   render.weapon()
   reloadAK((...args)=>{ calls.push(args); render.draw(...args) },layers,t,.251,-.237,.66,-.16,.08)
   render.end()
-  assert.equal(calls.length,3)
+  assert.equal(calls.length,layers.rig.bindings.length)
   assert(calls.every(([,x,y,z])=>[x,y,z].every(Number.isFinite)))
   assert(pixels.some(Boolean))
-  if (t === .49) assert(calls[1][2] < calls[0][2] - .5)
-  if (t === 0 || t === 1) assert(calls.every(([,x,y,z])=>x===.251 && y===-.237 && z===.66))
+  if (t === .49) assert(calls.find(a=>a[0]===layers.Mag)[2] < -.54)
+  if (t === 0 || t === 1) assert(calls.every(([,x,y,z])=>Math.hypot(x-.251,y+.237,z-.66)<1e-6))
 }
 console.log('Hero, rescue pose and AK reload phases OK')
+
+const { point, solveChain, sub } = client.get('engine/rig')
+const { akPose } = client.get('assets/shooting')
+const { heroPose, locomotion } = client.get('assets/operator')
+const { decodeRig } = client.get('engine/glb')
+const file = readFileSync('public/models/hero.glb')
+const operator = decodeRig(file.buffer.slice(file.byteOffset,file.byteOffset+file.length),
+  name=>name.split('.')[1],['Root','Body','HandL','HandR','Front','Load'])
+const {rig} = operator(0xff8326)
+const close = (a,b)=>assert(Math.hypot(...sub(a,b))<1e-5)
+for (const target of [[1,1,0],[3,0,0],[0,0,0],[-2,0,0]]) {
+  const a=[0,0,0], b=[1,0,0], c=[2,0,0]
+  const [arm,forearm,end]=solveChain(a,b,c,a,target,[0,-1,0])
+  close(point(arm,b),point(forearm,b))
+  close(point(forearm,c),end)
+  if (Math.hypot(...target)<=2) close(end,target)
+}
+for (let i=0;i<=40;i++) {
+  const t=i/40
+  const m=heroPose(rig,{time:t,phase:t*12,forward:1,speed:6,reload:t,air:t,fall:t})
+  for (const matrix of Object.values(m)) assert(matrix.every(Number.isFinite))
+  for (const k of ['L','R']) {
+    const elbow='Elbow'+k,hand='Hand'+k
+    close(point(m['Arm'+k],rig.pivots[elbow]),point(m[elbow],rig.pivots[elbow]))
+    close(point(m[elbow],rig.pivots[hand]),point(m[hand],rig.pivots[hand]))
+  }
+  const fp=akPose(layers.rig,t)
+  close(point(fp.Sleeve,layers.rig.pivots.Palm),point(fp.Palm,layers.rig.pivots.Palm))
+}
+const owner={}
+locomotion(owner,0,0,0,0,0,0,false)
+const moving=locomotion(owner,0,.1,0,0,.5,0,false)
+assert(moving.speed>0)
+assert.equal(locomotion(owner,1,.1,0,0,.5,0,false).speed,0)
+const phase=moving.phase
+assert.equal(locomotion(owner,0,.1,0,0,.5,0,false).phase,phase)
+assert.equal(locomotion(owner,0,0,0,0,0,0,false).phase,0)
+console.log('Rigid chain continuity, clamp, wrist, layered poses and independent clocks OK')

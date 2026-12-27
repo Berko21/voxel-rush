@@ -4,7 +4,8 @@ import { marker, placeMark, kinds } from './markers.js'
 import { labels, briefing, meteorStorm } from '../balance/events.js'
 import { observe } from '../upgrades/collection.js'
 import { readVisuals, visuals } from '../upgrades/support.js'
-import { level, perks } from '../balance/perks.js'
+import { guns } from '../balance/weapons.js'
+import { level, loadTime, perks } from '../balance/perks.js'
 import { names, plan } from '../balance/enemies.js'
 import { confirmHit } from '../engine/feedback.js'
 import { crunch } from '../engine/audio.js'
@@ -66,7 +67,11 @@ export function packet(q) {
     profile,
     mode: game.mode,
     result: game.mode === 'dead' ? { levels: game.hero.levels, kills: game.hero.frags } : undefined,
-    host: { x, y, z, yaw, hp, ...teamState(game.hero) },
+    host: { x, y, z, yaw, hp, ...teamState(game.hero), pitch: game.hero.pitch,
+      slot: game.slot, kick: game.kick || undefined,
+      throwWait: game.throwWait > 0 ? game.throwWait : undefined,
+      reloading: game.reloading || undefined,
+      duration: game.reloading ? loadTime(game.hero,guns[game.slot]) : undefined },
     // Send the inventory until acknowledged, rather than on every movement packet.
     player: partnerState(game.friend, game.mode === 'dead' || q.inventoryWave !== q.learned),
     inventoryWave: q.inventoryWave,

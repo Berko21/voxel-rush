@@ -1,5 +1,5 @@
 // Static GLB 2.0 profile for pre-transformed meshes with opaque base colours.
-// No runtime dependencies, external buffers, textures, rigs or animation tracks.
+// Rigid skins use node extras. No external buffers, textures or glTF animation tracks.
 function check(ok) {
   if (!ok) throw Error('Unsupported or damaged static GLB')
 }
@@ -70,7 +70,7 @@ function readParts(bytes, articulated) {
     const pivot = node.translation ?? [0, 0, 0]
     check(typeof key === 'string' && pivot.length === 3 && pivot.every(Number.isFinite))
     if (articulated) check(!groups.has(key))
-    if (!groups.has(key)) groups.set(key, { pivot, parts: [], count: 0 })
+    if (!groups.has(key)) groups.set(key, { pivot, extras: node.extras, parts: [], count: 0 })
     const group = groups.get(key)
     for (const prim of doc.meshes[node.mesh].primitives) {
       check((prim.mode ?? 4) === 4 && !prim.targets)
@@ -149,20 +149,43 @@ export function decodeBlock(bytes, name) {
   return decodeBlocks(bytes, [name]).get(name)
 }
 
-// Combine static roots once per palette, keeping only independently moving pieces separate.
-export function decodeLayers(bytes, select) {
+// Rush rigid skin profile. The artist exports bind coordinates once per skeleton.
+// Validate hierarchy before caching any GPU geometry. A mesh belongs to one joint.
+export function decodeRig(bytes, select, required) {
   const layers = new Map(), cache = new Map()
-  for (const [name, group] of readParts(bytes, true)) {
-    check(group.pivot.every(n => n === 0))
-    const key = select(name)
-    if (!layers.has(key)) layers.set(key, { count: 0, parts: [] })
+  const groups = readParts(bytes,true)
+  const meta = [...groups.values()].filter(group => group.extras?.rushRig)
+  check(meta.length === 1)
+  const spec = JSON.parse(meta[0].extras.rushRig)
+  const pivots = Object.create(null), order = [], bindings = []
+  for (const [key,[parent,...pivot]] of Object.entries(spec)) {
+    check(/^[A-Za-z][A-Za-z0-9]*$/.test(key) && (order.length ? !!pivots[parent] : parent === ''))
+    check(order.length < 96 && pivot.length === 3 && pivot.every(Number.isFinite))
+    pivots[key] = pivot
+    order.push([key,parent,pivot])
+  }
+  for (const [name,group] of groups) {
+    const bone = group.extras?.rushBone
+    check(pivots[bone] && group.pivot.every(n => n === 0))
+    const key = select(name,bone)
+    if (!layers.has(key)) {
+      layers.set(key,{count:0,parts:[],bone})
+      bindings.push([key,bone])
+    }
     const layer = layers.get(key)
+    check(bone === layer.bone)
     layer.count += group.count
     layer.parts.push(...group.parts)
   }
+  check(required.every(k => pivots[k]))
+  const rig = {pivots,order,bindings}
   return tint => {
-    if (!cache.has(tint)) cache.set(tint, Object.fromEntries(
-      [...layers].map(([key, group]) => [key, bake(group, tint, false)])))
+    if (!cache.has(tint)) {
+      const model = Object.create(null)
+      for (const [key,layer] of layers) model[key] = bake(layer,tint,false)
+      model.rig = rig
+      cache.set(tint,model)
+    }
     return cache.get(tint)
   }
 }

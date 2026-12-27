@@ -322,6 +322,16 @@ console.log('Meteor sync and bounty plus scientist, jackpot and team choices OK'
 const leader2 = await client('host'), partner2 = await client('guest')
 const h = leader2.game, g = partner2.game
 const { rescueTick, canHelp } = leader2.get('multiplayer/rescue')
+h.hero.pitch = .2
+h.reloading = .84
+const reloadFrame = leader2.frame()
+partner2.receive(reloadFrame)
+partner2.receive(reloadFrame)
+assert.equal(g.friend.reloading,.84)
+assert.equal(g.friend.duration,guns[0].load)
+assert.equal(g.friend.pitch,.2)
+assert.equal(g.reloading,0)
+h.reloading = h.hero.pitch = 0
 h.friend.hp = 0
 h.gear.slot = 1
 rescueTick(.01)

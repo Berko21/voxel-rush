@@ -1,3 +1,5 @@
+import { aim, drawPose, frame, point, pose } from '../engine/rig.js'
+import { step } from './operator.js'
 import { model } from '../engine/graphics.js'
 import { quality } from '../engine/quality.js'
 import { game } from '../engine/state.js'
@@ -51,32 +53,37 @@ export function shotPulse() {
 }
 
 const weight = [1.13,.78,1.48,.73]
-function ease(t, a, b) {
-  const x = min(1,max(0,(t-a)/(b-a)))
-  return x*x*(3-2*x)
+// Bound to the magazine timer. The bolt and trigger can also cycle outside reload.
+export function akPose(rig,t,kick=0) {
+  const lift=step(t,0,.21)-step(t,.8,1)
+  const reach=step(t,.08,.29)-step(t,.73,.94)
+  const pull=step(t,.3,.48)-step(t,.52,.72)
+  const rock=step(t,.28,.4)-step(t,.59,.73)
+  const seat=sin(PI*step(t,.69,.79))
+  const open=sin(PI*reach)
+  const ch={
+    Receiver:[0,0,-.11*lift],
+    Mag:[-.22*rock,0,.1*rock,-.155*pull,-.62*pull+.014*seat,.04*pull],
+    Palm:[-.19*rock,.1*open,.13*open,-.026*reach-.155*pull,
+      -.12*reach-.62*pull+.014*seat,.04*pull-.205*reach],
+    Thumb:[.14*open,-.4*open,.17*open],
+    Bolt:[0,0,0,0,0,-.106*sin(PI*kick)],
+    Index:[.23*kick,0,.12*kick],
+  }
+  for (let i=0;i<4;i++) ch['Finger'+i]=[0,(i-1.5)*.075*open,-open*(.54+i*.055)]
+  const m=pose(rig,ch),p=rig.pivots
+  // Keep the cuff attached to the wrist while the elbow stays below the camera.
+  const wrist=point(m.Palm,p.Palm)
+  m.Sleeve=aim(p.Palm,p.Sleeve,wrist,point(m.Receiver,p.Sleeve))
+  return m
 }
 
-// Normalized animation clock follows the actual magazine timer, including perks.
-export function reloadAK(draw, parts, t, x, y, z, yaw, tilt) {
-  const raise = ease(t,0,.23) - ease(t,.78,1)
-  const reach = ease(t,.09,.29) - ease(t,.72,.92)
-  const pull = ease(t,.29,.48) - ease(t,.51,.72)
-  const seat = sin(PI*ease(t,.69,.79))
-  x += .047*raise
-  y += .206*raise + .019*seat
-  z += .105*raise
-  yaw -= .63*raise
-  tilt += .16*raise
-  const place = (mesh,dx,dy,dz) => {
-    const forward = dz*cos(tilt)-dy*sin(tilt)
-    draw(mesh,x+dx*cos(yaw)+forward*sin(yaw),y+dy*cos(tilt)+dz*sin(tilt),
-      z-dx*sin(yaw)+forward*cos(yaw),yaw,1,true,tilt)
-  }
-  place(parts.body,0,0,0)
-  // Swap below the viewport. Both the glove and the magazine follow the same path.
-  const dx = -.16*pull, dy = -.62*pull, dz = .05*pull
-  place(parts.mag,dx,dy,dz)
-  place(parts.arm,dx-.024*reach,dy-.121*reach,dz-.204*reach)
+export function reloadAK(draw,parts,t,x,y,z,yaw,tilt,kick=0) {
+  const raise=step(t,0,.23)-step(t,.78,1)
+  const seat=sin(PI*step(t,.69,.79))
+  const root=frame(x+.047*raise,y+.206*raise+.019*seat,z+.105*raise,
+    yaw-.63*raise,tilt+.16*raise)
+  drawPose(draw,parts,akPose(parts.rig,t,kick),root,true)
 }
 
 export function drawGun(draw,weapon,dip,reloadTime = null) {
@@ -88,7 +95,8 @@ export function drawGun(draw,weapon,dip,reloadTime = null) {
   const rot = -.16 + (phase%2 ? .014 : -.009)*recoil
   const tilt = .08 + recoil*.056 - dip*.68
   if (reloadTime != null) return reloadAK(draw,weapon.reload,reloadTime,gx,gy,gz,rot,tilt)
-  draw(weapon,gx,gy,gz,rot,1,true,tilt)
+  if (weapon.reload && kick>0) reloadAK(draw,weapon.reload,0,gx,gy,gz,rot,tilt,kick)
+  else draw(weapon,gx,gy,gz,rot,1,true,tilt)
   if (kick > .55) {
     const len = slot < 2 ? .94 : .37
     const size = (.38 + (kick-.55)*1.35)*min(1.15,weight[slot])

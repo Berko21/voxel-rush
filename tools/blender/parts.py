@@ -136,6 +136,8 @@ def complete(name):
 
     tube([(-.199,.248,-.186),(-.152,.308,-.126),(-.105,.381,-.099),(-.088,.458,-.093)],
          [(.082,.07),(.092,.083),(.099,.076),(.075,.066)],leather,10)
+    if name == 'Ash':
+        finish('05 • Support glove')
     # Four curled fingers under the fore-end, with padding and seams.
     for j in range(4):
         y = .315+j*.049
@@ -144,6 +146,8 @@ def complete(name):
              [.024,.027,.026,.024,.019],palm,7,axis=(0,1,0))
         rod((.094,y,-.071),(.096,y,tip),.022,rubber,7)
         rod((-.132,y,-.105),(-.129,y,-.078),.026,rail,7)
+        if name == 'Ash':
+            finish('Finger'+str(j))
     tube([(-.164,.301,-.103),(-.152,.322,-.032),(-.119,.361,.003),(-.11,.427,.021),(-.099,.45,.02)],
          [.049,.047,.038,.033,.022],leather,9)
     rod((-.133,.349,-.004),(-.12,.395,.015),.035,rail,8)
@@ -152,7 +156,7 @@ def complete(name):
         rod((-.198+j*.006,.287+j*.025,-.08),(-.169+j*.006,.31+j*.025,-.039),.01,shell,6)
     tube([(-.17,.303,-.127),(-.162,.38,-.115),(-.126,.45,-.108)],
          [(.056,.067),(.049,.06),(.033,.045)],leather,8)
-    finish('05 • Support glove')
+    finish('Thumb' if name == 'Ash' else '05 • Support glove')
 
     # Right hand around the pistol grip; index rests along the guard.
     tube([(.33,-.48,-.345),(.237,-.345,-.28),(.166,-.262,-.224),(.126,-.212,-.178)],
@@ -167,16 +171,26 @@ def complete(name):
         tube([(.066,y,z),(.042,y+.053,z),(-.02,y+.063,z),(-.061,y+.029,z),(-.063,y-.031,z)],
              [.027,.026,.024,.022,.02],rubber,7,axis=(0,0,1))
         rod((.074,y,z),(.07,y+.034,z),.021,shell,6)
+    if name == 'Ash':
+        finish('06 • Trigger glove')
     tube([(.071,-.116,-.115),(.073,-.058,-.087),(.057,-.004,-.083),(.035,.015,-.082)],
          [.026,.023,.02,.016],leather,7)
+    if name == 'Ash':
+        finish('Index')
     tube([(.065,-.17,-.119),(-.015,-.189,-.118),(-.071,-.161,-.101),(-.085,-.112,-.091)],
          [.053,.047,.04,.032],leather,8)
     rod((-.085,-.138,-.093),(-.085,-.101,-.091),.027,rubber,8)
-    finish('06 • Trigger glove')
+    finish('Trigger' if name == 'Ash' else '06 • Trigger glove')
 
     dest = ROOT / "public" / "models" / f"{name.lower()}.glb"
-    dest.parent.mkdir(exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(dest), export_format='GLB', export_yup=True,
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    if name == 'Ash':
+        from rig import ash, export_rig
+        names = {'00':'Receiver','01':'Receiver','02':'Receiver','03':'Receiver',
+                 '04':'Sleeve','05':'Palm','06':'Trigger','07':'Mag','08':'Bolt'}
+        export_rig('Rush.AK',dest,ash(),lambda key: names.get(key[:2],key))
+    else:
+        bpy.ops.export_scene.gltf(filepath=str(dest), export_format='GLB', export_yup=True,
                               export_normals=False, export_texcoords=False, export_animations=False,
                               export_cameras=False, export_lights=False)
     print('Asset:', dest.stat().st_size, 'bytes')

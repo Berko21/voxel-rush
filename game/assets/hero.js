@@ -1,19 +1,22 @@
 import { allies, leg, paint } from './models.js'
-import { decodeLayers } from '../engine/glb.js'
+import { animateHero } from './operator.js'
+import { decodeRig } from '../engine/glb.js'
 
 let hero, pending
 export function loadHero() {
   return pending ??= fetch('/models/hero.glb').then(async response => {
     if (!response.ok) throw Error('Missing hero')
-    const layers = decodeLayers(await response.arrayBuffer(), name => name.split('.')[1])
+    const layers = decodeRig(await response.arrayBuffer(), name => name.split('.')[1],
+      ['HipL','HipR','KneeL','KneeR','FootL','FootR','Pelvis','Body','Head','ArmL','ArmR','ElbowL','ElbowR','HandL','HandR','Weapon','Grip','Front','Load','Support','Magazine'])
     const first = layers(paint[0])
-    if (!['Body','Head','Left','Right','Rifle','Rescue'].every(k => first[k])) throw Error('Incomplete hero')
+    if (!['Body','Head','HipL','HipR','KneeL','KneeR','FootL','FootR','Magazine','Rifle','Rescue'].every(k => first[k])) throw Error('Incomplete hero')
     hero = layers
     return true
   }).catch(() => { pending = null; return false })
 }
 
-export function drawHero(draw, skin, x, y, z, yaw, down = false) {
+export function drawHero(draw, skin, x, y, z, yaw, down = false, motion = {}) {
+  if (draw.inView && !draw.inView(x,y+1,z,1.65)) return
   const m = hero?.(paint[skin] ?? paint[0])
   if (!m) {
     if (!down) for (const sign of [-1,1])
@@ -21,15 +24,7 @@ export function drawHero(draw, skin, x, y, z, yaw, down = false) {
     draw(allies[skin] || allies[0],x,y,z,yaw,1,false,0,down ? .48 : 1)
     return
   }
-  // Lower the carrier and head together, preserving helmet proportions.
-  if (!down) {
-    draw(m.Left,x,y,z,yaw)
-    draw(m.Right,x,y,z,yaw)
-  }
-  const base = down ? y-.82 : y
-  draw(m.Body,x,base,z,yaw)
-  draw(m.Head,x,base,z,yaw)
-  draw(down ? m.Rescue : m.Rifle,x,base,z,yaw)
+  animateHero(draw,m,x,y,z,yaw,{...motion,down})
 }
 
 // Render a small three-quarter portrait from the same tinted triangles as the arena.
@@ -40,7 +35,7 @@ export async function portraits() {
     if (!icon) return
     const m = hero(paint[+button.dataset.skin])
     const faces = []
-    for (const {triangles:t} of [m.Head,m.Body]) {
+    for (const {triangles:t} of [m.Head,m.Body,m.ArmL,m.ArmR,m.Spine]) {
       for (let i=0;i<t.length;i+=18) {
         const points = []
         let depth = 0

@@ -255,7 +255,21 @@ export function renderer(root) {
       depth.fill(0)
     }
   }
-  function draw(a, x = 0, y = 0, z = 0, angle = 0, scale = 1, hands = false, tilt = 0, tall = scale) {
+  function draw(a, x = 0, y = 0, z = 0, angle = 0, scale = 1, hands = false, tilt = 0, tall = scale, bone = null) {
+    // A rigid bone already carries the model rotation. Apply only the camera here.
+    if (bone) {
+      if (hands) return render(a,bone.slice(0,9),x,y,z,true)
+      const m = Array(9)
+      for (let j=0;j<9;j+=3) {
+        const f = s*bone[j]+c*bone[j+2]
+        m[j] = c*bone[j]-s*bone[j+2]
+        m[j+1] = C*bone[j+1]-S*f
+        m[j+2] = S*bone[j+1]+C*f
+      }
+      x-=px; y-=py; z-=pz
+      const f=s*x+c*z
+      return render(a,m,c*x-s*z,C*y-S*f,S*y+C*f,false)
+    }
     const ca = cos(angle),
       sa = sin(angle),
       ct = cos(tilt),

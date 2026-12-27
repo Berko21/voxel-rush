@@ -1,3 +1,5 @@
+import { locomotion } from '../assets/operator.js'
+import { guest } from '../multiplayer/team.js'
 import { drawHero } from '../assets/hero.js'
 import { drawImpacts } from '../assets/impacts.js'
 import { chip, drawGun, tracer } from '../assets/shooting.js'
@@ -157,15 +159,28 @@ export function paint() {
   if (game.friend && (game.friend.hp > 0 || game.friend.down)) {
     const v = game.friend
     draw(shadow, v.x, 0.07, v.z)
-    drawHero(draw, v.skin, v.x, v.y, v.z, v.yaw, v.down)
+    const gear = guest() ? v : game.gear
+    const slot = gear?.slot
+    const reload = slot === 0 && gear.reloading > 0 ?
+      max(0,1 - gear.reloading / (guest() ? gear.duration || guns[0].load : loadTime(v,guns[0]))) : 0
+    drawHero(draw, v.skin, v.x, v.y, v.z, v.yaw, v.down, {
+      ...locomotion(game.hero,'friend',game.elapsed,v.x,v.y,v.z,v.yaw,v.down),
+      pitch:v.pitch, kick:gear?.kick, reload,
+      toss:gear?.throwWait>0 ? max(0,1-gear.throwWait/.65) : 0,
+      help:game.hero.progress>0 ? 1 : 0,
+    })
     if (!v.down) draw(glow, v.x, v.y + 2.21, v.z, game.elapsed * 3, 1.45)
   }
+  let copy = 0
   for (const u of game.helpers || []) {
     if (u.kind < 2 || u.kind > 5) continue
     const { x, y, z, yaw } = u
     if (u.kind === 2) {
       draw(shadow, x, .07, z)
-      drawHero(draw, u.skin, x, y - 1.3, z, yaw)
+      drawHero(draw, u.skin, x, y - 1.3, z, yaw, false, {
+        ...locomotion(game.hero,copy++,game.elapsed,x,y-1.3,z,yaw,false),
+        kick:u.flash ? .82 : 0,
+      })
     } else {
       drawActor(draw, { x, y: u.kind === 4 ? y : 0, z, type: u.kind - 3, state: 'walk',
         phase: x, blink: 0, swing: u.flash ? .1 : 0 }, yaw)
@@ -260,7 +275,7 @@ export function paint() {
   game.render.weapon()
   const weapon = viewModel(game.slot, game.p.skin)
   const remaining = game.reloading / loadTime(game.p, guns[game.slot])
-  const articulated = remaining > 0 && weapon.reload?.mag
+  const articulated = remaining > 0 && weapon.reload?.Mag
   const dip =
     (articulated ? 0 : sin(PI * remaining) * 0.35) +
     game.weaponDelay * 0.9 +

@@ -30,8 +30,10 @@ for s in (-1,1):
     rod((s*.044,-.221,.013),(s*.044,-.226,.013),.008,edge)
     for i in range(3):
         rod((s*.073,-.135+i*.022,-.017),(s*.073,-.121+i*.022,.005),.005,suit)
+finish('00 • Receiver plates')
 block(-.087,.026,.025,.035,.035,.025,pewter)
 block(-.11,.026,.025,.024,.053,.028,rail)
+finish('08 • Bolt')
 # Tangent sight ladder, luminous alignment points.
 block(0,.191,.102,.099,.155,.032,rail,.007)
 block(0,.183,.122,.066,.12,.011,pewter)

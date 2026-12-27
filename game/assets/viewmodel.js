@@ -1,4 +1,4 @@
-import { decodeGLB, decodeLayers } from '../engine/glb.js'
+import { decodeGLB, decodeRig } from '../engine/glb.js'
 import { paint, weapons } from './models.js'
 
 const assets = ['/models/ash.glb', '/models/frost.glb']
@@ -13,10 +13,8 @@ export async function loadViewModel(slot = 0) {
     const bytes = await response.arrayBuffer()
     const whole = decodeGLB(bytes)
     if (slot === 0) {
-      const layers = decodeLayers(bytes, name => {
-        const id = name.slice(0, 2)
-        return id === '07' ? 'mag' : id === '04' || id === '05' ? 'arm' : 'body'
-      })
+      const layers = decodeRig(bytes, (_,bone) => bone,
+        ['Receiver','Mag','Bolt','Sleeve','Palm','Trigger','Thumb','Index','Finger0','Finger1','Finger2','Finger3'])
       rifles[0] = tint => {
         const mesh = whole(tint)
         mesh.reload ??= layers(tint)
