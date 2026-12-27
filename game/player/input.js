@@ -78,8 +78,8 @@ export function bindInput() {
       if (e.code === 'Space') jump()
       if (e.code === 'KeyR') reload()
       if (e.code === 'KeyG') toss()
-      if (/^Digit[1-4]$/.test(e.code)) swap(+e.code.slice(-1) - 1)
-      if (e.code === 'KeyQ') swap((game.slot + 1) % 4)
+      if (/^Digit[12]$/.test(e.code)) swap(+e.code.slice(-1) - 1)
+      if (e.code === 'KeyQ') swap(1 - game.slot)
     }
   })
   addEventListener('keyup', (e) => {
@@ -87,7 +87,7 @@ export function bindInput() {
     if (e.code === 'KeyE' && guest()) game.room.link.wake()
   })
   addEventListener('wheel', (e) => {
-    if (game.mode === 'play' && game.weaponDelay <= 0) swap((game.slot + (e.deltaY > 0 ? 1 : 3)) % 4)
+    if (game.mode === 'play' && game.weaponDelay <= 0) swap(1 - game.slot)
   })
   addEventListener('blur', pause)
   document.addEventListener('visibilitychange', () => {
@@ -107,7 +107,7 @@ export function bindInput() {
     if (guest()) game.room.link.wake()
   }
   $('helpAlly').onlostpointercapture = up
-  $('ammo').onclick = () => swap((game.slot + 1) % 4)
+  $('ammo').onclick = () => swap(1 - game.slot)
   // Secondary touches can skip click. Keep click only for keyboard/assistive activation.
   $('toss').onpointerdown = e => {
     if (game.mode !== 'play' || e.button !== 0) return

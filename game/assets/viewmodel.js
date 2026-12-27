@@ -1,4 +1,4 @@
-import { decodeGLB } from '../engine/glb.js'
+import { decodeGLB, decodeLayers } from '../engine/glb.js'
 import { paint, weapons } from './models.js'
 
 const assets = ['/models/ash.glb', '/models/frost.glb']
@@ -10,7 +10,19 @@ export async function loadViewModel(slot = 0) {
   try {
     const response = await fetch(assets[slot])
     if (!response.ok) throw Error('GLB HTTP ' + response.status)
-    rifles[slot] = decodeGLB(await response.arrayBuffer())
+    const bytes = await response.arrayBuffer()
+    const whole = decodeGLB(bytes)
+    if (slot === 0) {
+      const layers = decodeLayers(bytes, name => {
+        const id = name.slice(0, 2)
+        return id === '07' ? 'mag' : id === '04' || id === '05' ? 'arm' : 'body'
+      })
+      rifles[0] = tint => {
+        const mesh = whole(tint)
+        mesh.reload ??= layers(tint)
+        return mesh
+      }
+    } else rifles[slot] = whole
     return true
   } catch (error) {
     console.warn('Using built-in rifle', assets[slot], error)

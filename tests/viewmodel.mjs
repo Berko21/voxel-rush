@@ -26,6 +26,10 @@ let frost
 const client = await createClient({
   console: { warn() {} },
   fetch: async (url) => {
+    if (url === '/models/hero.glb') {
+      const file = readFileSync('public/models/hero.glb')
+      return { ok: true, arrayBuffer: async () => file.buffer.slice(file.byteOffset,file.byteOffset+file.length) }
+    }
     if (url === '/models/frost.glb') return { ok: !!frost, arrayBuffer: async () => frost }
     assert.equal(url, '/models/ash.glb')
     return { ok: true, arrayBuffer: async () => valid ? data : data.slice(0, 12) }
@@ -84,3 +88,30 @@ for (const slot of [0, 1]) {
   }
 }
 console.log('Fallback, weapon slots, four skins, CPU rendering and clear reticle OK')
+
+const { loadHero, drawHero } = client.get('assets/hero')
+assert(await loadHero())
+for (const down of [false,true]) {
+  const calls = []
+  drawHero((...args)=>calls.push(args),0,0,0,4,0,down)
+  assert.equal(calls.length,down ? 3 : 5)
+  assert(calls.every(([m])=>m.triangles.every(Number.isFinite)))
+}
+const layers = models.viewModel(0,0).reload
+assert.equal(layers.body.triangles.length + layers.arm.triangles.length +
+  layers.mag.triangles.length,amber.triangles.length)
+assert(!frostMesh.reload)
+const { reloadAK } = client.get('assets/shooting')
+for (const t of [0,.27,.49,.72,1]) {
+  const calls = []
+  render.begin(0,0,0,0,0)
+  render.weapon()
+  reloadAK((...args)=>{ calls.push(args); render.draw(...args) },layers,t,.251,-.237,.66,-.16,.08)
+  render.end()
+  assert.equal(calls.length,3)
+  assert(calls.every(([,x,y,z])=>[x,y,z].every(Number.isFinite)))
+  assert(pixels.some(Boolean))
+  if (t === .49) assert(calls[1][2] < calls[0][2] - .5)
+  if (t === 0 || t === 1) assert(calls.every(([,x,y,z])=>x===.251 && y===-.237 && z===.66))
+}
+console.log('Hero, rescue pose and AK reload phases OK')

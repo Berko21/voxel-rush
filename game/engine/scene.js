@@ -1,3 +1,4 @@
+import { drawHero } from '../assets/hero.js'
 import { drawImpacts } from '../assets/impacts.js'
 import { chip, drawGun, tracer } from '../assets/shooting.js'
 import { drawElements } from '../assets/elements.js'
@@ -11,7 +12,6 @@ import { loadTime } from '../balance/perks.js'
 import { drawNPC } from '../assets/npcs.js'
 import { quality } from './quality.js'
 import {
-  allies,
   arms,
   blood,
   bots,
@@ -157,9 +157,7 @@ export function paint() {
   if (game.friend && (game.friend.hp > 0 || game.friend.down)) {
     const v = game.friend
     draw(shadow, v.x, 0.07, v.z)
-    if (!v.down) for (const sign of [-1, 1])
-      draw(leg, v.x + sign * cos(v.yaw) * 0.18, v.y, v.z - sign * sin(v.yaw) * 0.18, v.yaw)
-    draw(allies[v.skin], v.x, v.y, v.z, v.yaw, 1, false, 0, v.down ? .48 : 1)
+    drawHero(draw, v.skin, v.x, v.y, v.z, v.yaw, v.down)
     if (!v.down) draw(glow, v.x, v.y + 2.21, v.z, game.elapsed * 3, 1.45)
   }
   for (const u of game.helpers || []) {
@@ -167,9 +165,7 @@ export function paint() {
     const { x, y, z, yaw } = u
     if (u.kind === 2) {
       draw(shadow, x, .07, z)
-      for (const sign of [-1, 1])
-        draw(leg, x + sign * cos(yaw) * .18, y - 1.3, z - sign * sin(yaw) * .18, yaw)
-      draw(allies[u.skin] || allies[0], x, y - 1.3, z, yaw)
+      drawHero(draw, u.skin, x, y - 1.3, z, yaw)
     } else {
       drawActor(draw, { x, y: u.kind === 4 ? y : 0, z, type: u.kind - 3, state: 'walk',
         phase: x, blink: 0, swing: u.flash ? .1 : 0 }, yaw)
@@ -262,12 +258,14 @@ export function paint() {
     draw(spark[q.k], q.x, q.y, q.z, q.life * 9, q.life * (q.k > 5 ? 0.68 : q.k >= 4 ? 0.31 : 0.22))
   }
   game.render.weapon()
+  const weapon = viewModel(game.slot, game.p.skin)
+  const remaining = game.reloading / loadTime(game.p, guns[game.slot])
+  const articulated = remaining > 0 && weapon.reload?.mag
   const dip =
-    sin((PI * game.reloading) / loadTime(game.p, guns[game.slot])) * 0.35 +
+    (articulated ? 0 : sin(PI * remaining) * 0.35) +
     game.weaponDelay * 0.9 +
     max(0, game.throwWait - 0.37)
-  const weapon = viewModel(game.slot, game.p.skin)
-  drawGun(draw,weapon,dip)
+  drawGun(draw,weapon,dip,articulated ? 1 - remaining : null)
   game.render.end()
   drawHud(nearest, angle)
 }

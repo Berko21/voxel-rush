@@ -51,7 +51,35 @@ export function shotPulse() {
 }
 
 const weight = [1.13,.78,1.48,.73]
-export function drawGun(draw,weapon,dip) {
+function ease(t, a, b) {
+  const x = min(1,max(0,(t-a)/(b-a)))
+  return x*x*(3-2*x)
+}
+
+// Normalized animation clock follows the actual magazine timer, including perks.
+export function reloadAK(draw, parts, t, x, y, z, yaw, tilt) {
+  const raise = ease(t,0,.23) - ease(t,.78,1)
+  const reach = ease(t,.09,.29) - ease(t,.72,.92)
+  const pull = ease(t,.29,.48) - ease(t,.51,.72)
+  const seat = sin(PI*ease(t,.69,.79))
+  x += .047*raise
+  y += .206*raise + .019*seat
+  z += .105*raise
+  yaw -= .63*raise
+  tilt += .16*raise
+  const place = (mesh,dx,dy,dz) => {
+    const forward = dz*cos(tilt)-dy*sin(tilt)
+    draw(mesh,x+dx*cos(yaw)+forward*sin(yaw),y+dy*cos(tilt)+dz*sin(tilt),
+      z-dx*sin(yaw)+forward*cos(yaw),yaw,1,true,tilt)
+  }
+  place(parts.body,0,0,0)
+  // Swap below the viewport. Both the glove and the magazine follow the same path.
+  const dx = -.16*pull, dy = -.62*pull, dz = .05*pull
+  place(parts.mag,dx,dy,dz)
+  place(parts.arm,dx-.024*reach,dy-.121*reach,dz-.204*reach)
+}
+
+export function drawGun(draw,weapon,dip,reloadTime = null) {
   const slot = game.slot, kick = game.kick, phase = game.shotPhase || 0
   const recoil = weight[slot]*kick*kick
   const gx = min(.251,.21*innerWidth/innerHeight)+sin(game.bob)*.012
@@ -59,6 +87,7 @@ export function drawGun(draw,weapon,dip) {
   const gz = (weapon.triangles ? .66 : .61)-recoil*.074
   const rot = -.16 + (phase%2 ? .014 : -.009)*recoil
   const tilt = .08 + recoil*.056 - dip*.68
+  if (reloadTime != null) return reloadAK(draw,weapon.reload,reloadTime,gx,gy,gz,rot,tilt)
   draw(weapon,gx,gy,gz,rot,1,true,tilt)
   if (kick > .55) {
     const len = slot < 2 ? .94 : .37

@@ -88,4 +88,5 @@ for s in [-1,1]:
     for j in [-.045,0,.045]:
         tube([(s*.054,y+j,z) for x,y,z in mag],[.006]*5,steel,6)
 tube([(0,.236,-.40),(0,.256,-.43)],[(.065,.112)]*2,ink,10)
+finish('07 • Detachable magazine')
 complete('Ash')

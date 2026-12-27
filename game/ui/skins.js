@@ -1,3 +1,4 @@
+import { portraits } from '../assets/hero.js'
 import { play } from '../engine/audio.js'
 import { game } from '../engine/state.js'
 import { save } from '../engine/storage.js'
@@ -39,6 +40,7 @@ export function showSkins(solo = false, code = '') {
         : '<p class="sub">На разных устройствах. Каждый выбирает своё улучшение. При прямом соединении напарник может видеть твой IP. Выбывший возвращается после волны. Топ-5 только для одиночных игр.</p><button id="create" class="orange">Создать комнату</button><div class="join"><input id="roomcode" aria-label="Код комнаты" placeholder="Код комнаты" maxLength="8" autocomplete="off"/><button id="join">Войти</button></div>'),
     menu,
   )
+  void portraits()
   choose(game.skinIndex)
   document.querySelectorAll('[data-skin]').forEach(
     (b) =>

@@ -149,7 +149,7 @@ export function readInput(q, s) {
     q.link.wake()
   }
   asPartner(() => {
-    if (sync === game.friend.sync && [0, 1, 2, 3].includes(a.slot) && a.slot !== game.slot) swap(a.slot)
+    if (sync === game.friend.sync && [0, 1].includes(a.slot) && a.slot !== game.slot) swap(a.slot)
     game.trigger = !!s.trigger
     if (a.shot > q.ack.shot) game.queued = true
     if (a.grenade > q.ack.grenade) toss()
@@ -173,7 +173,7 @@ export function readState(q, s) {
     !Array.isArray(g.ammo) ||
     g.ammo.length !== 4 ||
     g.ammo.some((a) => !Array.isArray(a) || a.length !== 2) ||
-    ![0, 1, 2, 3].includes(g.slot) ||
+    (next.down != null ? g.slot !== 3 : ![0, 1].includes(g.slot)) ||
     ![
       next.hp,
       next.max,

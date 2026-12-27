@@ -6,6 +6,7 @@
 
 | Объект | Файлы GLB | Команда | Тест в tests/ |
 | --- | --- | --- | --- |
+| Герой и клон | hero.glb | `npm run model:hero` | viewmodel.mjs |
 | АК-47 с руками | ash.glb | `npm run model:ash` | viewmodel.mjs |
 | M4 с руками | frost.glb | `npm run model:frost` | viewmodel.mjs |
 | Бегун, дрон, стрелок | runner.glb, drone.glb, shooter.glb | `npm run model:npcs` | npcs.mjs |
@@ -19,3 +20,5 @@
 Для проверки одной модели запусти, например, `node --experimental-vm-modules tests/bali.mjs`. Для правки движений открой соответствующий файл в `game/assets/`. Поза и область урона проверяются вместе. Для обычной сборки игры Blender не нужен.
 
 [Инструкция по Blender](tools/blender/README.md) описывает BLENDER_BIN, рендеры и экспорт. Команда `npm run model:city` собирает обзорную сцену. Студийные файлы и рендеры остаются в `work/`. Фотографии для портретов в репозиторий и сборку не добавляй.
+
+Для героя команда `npm run model:hero -- --studio` также создаёт work/Hero.blend и work/Hero.png. Материал Suit принимает цвет игрока. Корень 07 модели Ash отделяет магазин от рукоятки для перезарядки.

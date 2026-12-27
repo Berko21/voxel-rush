@@ -148,3 +148,21 @@ export function decodeBlocks(bytes, names) {
 export function decodeBlock(bytes, name) {
   return decodeBlocks(bytes, [name]).get(name)
 }
+
+// Combine static roots once per palette, keeping only independently moving pieces separate.
+export function decodeLayers(bytes, select) {
+  const layers = new Map(), cache = new Map()
+  for (const [name, group] of readParts(bytes, true)) {
+    check(group.pivot.every(n => n === 0))
+    const key = select(name)
+    if (!layers.has(key)) layers.set(key, { count: 0, parts: [] })
+    const layer = layers.get(key)
+    layer.count += group.count
+    layer.parts.push(...group.parts)
+  }
+  return tint => {
+    if (!cache.has(tint)) cache.set(tint, Object.fromEntries(
+      [...layers].map(([key, group]) => [key, bake(group, tint, false)])))
+    return cache.get(tint)
+  }
+}

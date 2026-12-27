@@ -43,7 +43,7 @@ export function peerProfile(a) {
     typeof a.nick !== 'string' ||
     !/^[-\p{L}\p{N}_ .]{1,16}$/u.test(a.nick) ||
     ![0, 1, 2, 3].includes(a.skin) ||
-    ![0, 1, 2, 3].includes(a.gun)
+    ![0, 1].includes(a.gun)
   )
     throw Error('profile')
   return { nick: a.nick, skin: a.skin, gun: a.gun, touch: !!a.touch }
