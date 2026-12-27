@@ -112,6 +112,50 @@ def barrel(y1,y2,z,r,mat,n=12):
     rod((0,y1,z),(0,y2,z),r,mat,n)
 
 
+def support_thumb():
+    # Sections from the thenar pad to the fingertip. The inner edge rests
+    # on the flat of the wood, the outer edge follows the bend of the joint.
+    # Each row gives forward distance, outer and inner x, low and high z, rake.
+    sections = [
+        (.268,-.216,-.152,-.168,-.113,.012),
+        (.297,-.208,-.118,-.139,-.072,.017),
+        (.321,-.201,-.097,-.118,-.043,.023),
+        (.348,-.187,-.083,-.080, .002,.021),
+        (.371,-.168,-.078,-.052, .016,.012),
+        (.403,-.151,-.077,-.025, .034,.007),
+        (.415,-.147,-.077,-.021, .041,.003),
+        (.427,-.141,-.077,-.021, .032,0),
+        (.438,-.139,-.078,-.025, .030,0),
+        (.460,-.134,-.078,-.032, .022,0),
+        (.472,-.127,-.081,-.028, .017,0),
+        (.478,-.118,-.088,-.022, .007,0),
+    ]
+    def surface(rows, contour, mat):
+        rings = []
+        for y,outer,inner,low,high,rake in rows:
+            rings.append([(outer+(inner-outer)*u, y+rake*(1-2*v), low+(high-low)*v)
+                          for u,v in contour])
+        loft(rings,mat)
+
+    profile = [(0,.36),(0,.65),(.14,.9),(.4,1),(.75,.96),(.95,.8),
+               (1,.58),(1,.27),(.81,.07),(.49,0),(.19,.09)]
+    surface(sections[:8],profile,leather)
+    # Independent dorsal pads leave a flex crease across the knuckle.
+    patch = [(-.025,.43),(-.05,.66),(.10,.94),(.39,1.055),(.67,1.015),
+             (.68,.9),(.18,.69),(.08,.42)]
+    surface(sections[4:6],patch,rail)
+    for y in (.376,.386,.396):
+        x = -.161+(y-.381)*.5
+        z = .009+(y-.381)*.52
+        rod((x,y,z),(x+.014,y-.002,z+.009),.002,shell,5)
+    finish('Thumb')
+
+    # A recessed overlapping ring keeps the hinge covered as the thumb opens.
+    surface([(.411,-.137,-.081,-.016,.030,0)]+sections[7:],profile,rubber)
+    surface(sections[8:11],patch,leather)
+    finish('ThumbTip')
+
+
 def complete(name):
     tube([(0,-.117,-.049),(0,-.178,-.255)],[(.049,.066)]*2,rubber)
     tube([(0,-.094,-.06),(0,-.072,-.133),(0,.012,-.133),(0,.038,-.06)],[.009]*4,steel)
@@ -145,7 +189,23 @@ def complete(name):
 
     tube([(-.199,.248,-.186),(-.152,.308,-.126),(-.105,.381,-.099),(-.088,.458,-.093)],
          [(.082,.07),(.092,.083),(.099,.076),(.075,.066)],leather,10)
+    tube([(-.17,.303,-.127),(-.162,.38,-.115),(-.126,.45,-.108)],
+         [(.056,.067),(.049,.06),(.033,.045)],leather,8)
     if name == 'Ash':
+        # Soft web between thumb and forefinger, fixed to the palm.
+        tube([(-.197,.262,-.177),(-.204,.305,-.126),(-.177,.347,-.076),(-.152,.392,-.061),(-.114,.45,-.062)],
+             [(.036,.04),(.039,.044),(.053,.047),(.05,.04),(.029,.025)],leather,10)
+        # Wrap the three knuckle ribs over the outside of the glove.
+        for j in range(3):
+            x=-.22+j*.015
+            y=.365+j*.037
+            z=-.126+j*.006
+            path=[(x+.002,y,z-.022),(x-.004,y,z+.021),(x+.008,y,z+.054),
+                  (x+.041,y+.004,z+.066)]
+            tube(path,[.008,.016,.015,.008],rubber,7,axis=(0,1,0))
+            tube([(a-.004,b,c+.004) for a,b,c in path[1:]],
+                 [.012,.013,.007],steel,6,axis=(0,1,0))
+            rod((x-.009,y-.006,z+.056),(x-.009,y+.006,z+.056),.0025,shell,5)
         finish('05 • Support glove')
     # Four curled fingers under the fore-end, with padding and seams.
     for j in range(4):
@@ -157,22 +217,16 @@ def complete(name):
         rod((-.132,y,-.105),(-.129,y,-.078),.026,rail,7)
         if name == 'Ash':
             finish('Finger'+str(j))
-    tube([(-.164,.301,-.103),(-.152,.322,-.032),(-.119,.361,.003),(-.11,.427,.021),(-.099,.45,.02)],
-         [.049,.047,.038,.033,.022],leather,9)
-    rod((-.133,.349,-.004),(-.12,.395,.015),.035,rail,8)
-    rod((-.119,.399,.019),(-.109,.439,.02),.032,rubber,8)
-    for j in range(3):
-        rod((-.198+j*.006,.287+j*.025,-.08),(-.169+j*.006,.31+j*.025,-.039),.01,shell,6)
-    tube([(-.17,.303,-.127),(-.162,.38,-.115),(-.126,.45,-.108)],
-         [(.056,.067),(.049,.06),(.033,.045)],leather,8)
     if name == 'Ash':
+        support_thumb()
+    else:
         for j in range(3):
-            x=-.196+j*.013
-            y=.3+j*.046
-            rod((x,y,-.114),(x+.019,y+.022,-.063),.018,rubber,6)
-            rod((x-.007,y,-.107),(x+.007,y+.016,-.071),.013,steel,6)
-            rod((x-.012,y+.004,-.081),(x-.008,y+.01,-.071),.004,suit,5)
-    finish('Thumb' if name == 'Ash' else '05 • Support glove')
+            rod((-.198+j*.006,.287+j*.025,-.08),(-.169+j*.006,.31+j*.025,-.039),.01,shell,6)
+        tube([(-.164,.301,-.103),(-.152,.322,-.032),(-.119,.361,.003),(-.11,.427,.021),(-.099,.45,.02)],
+             [.049,.047,.038,.033,.022],leather,9)
+        rod((-.133,.349,-.004),(-.12,.395,.015),.035,rail,8)
+        rod((-.119,.399,.019),(-.109,.439,.02),.032,rubber,8)
+        finish('05 • Support glove')
 
     # Right hand around the pistol grip; index rests along the guard.
     tube([(.33,-.48,-.345),(.237,-.345,-.28),(.166,-.262,-.224),(.126,-.212,-.178)],

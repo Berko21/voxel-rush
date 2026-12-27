@@ -70,6 +70,7 @@ export function akPose(rig,t,kick=0) {
     Palm:[-.19*rock,.1*open,.13*open,-.026*reach-.155*pull,
       -.12*reach-.62*pull+.014*seat,.04*pull-.205*reach],
     Thumb:[.14*open,-.4*open,.17*open],
+    ThumbTip:[.3*open,-.08*open,0],
     Bolt:[0,0,0,0,0,-.106*sin(PI*kick)],
     Index:[.23*kick,0,.12*kick],
   }
@@ -104,6 +105,8 @@ function throwAK(draw,parts,t,x,y,z,yaw,tilt) {
     let mat
     if (bone==='Sleeve') mat=sleeve
     else if (bone==='Palm' || bone==='Thumb') mat=palm
+    else if (bone==='ThumbTip')
+      mat=compose(palm,at(rotation(.3*open,-.08*open),p.ThumbTip,p.ThumbTip))
     else if (bone.startsWith('Finger'))
       mat=compose(palm,at(rotation(0,.12*open,-open*.9),p[bone],p[bone]))
     else mat=root

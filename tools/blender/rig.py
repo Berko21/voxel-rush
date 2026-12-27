@@ -33,6 +33,7 @@ def ash():
         'Bolt': ('Receiver',-.087,.026,.025),
         'Barrel': ('Receiver',0,.94,.012), 'Sleeve': ('Receiver',-.54,-.18,-.405),
         'Palm': ('Sleeve',-.19,.26,-.175), 'Thumb': ('Palm',-.164,.301,-.103),
+        'ThumbTip': ('Thumb',-.11,.42,.007),
         'Trigger': ('Receiver',.126,-.212,-.178), 'Index': ('Trigger',.071,-.116,-.115),
     }
     for i in range(4):

@@ -141,6 +141,11 @@ for (let i=0;i<=40;i++) {
     close(point(m[elbow],rig.pivots[hand]),point(m[hand],rig.pivots[hand]))
   }
   const fp=akPose(layers.rig,t)
+  const {Thumb,ThumbTip}=layers.rig.pivots
+  close(point(fp.Palm,Thumb),point(fp.Thumb,Thumb))
+  close(point(fp.Thumb,ThumbTip),point(fp.ThumbTip,ThumbTip))
+  if (i===7) assert.notDeepEqual(fp.Thumb,fp.ThumbTip)
+  if (i===0 || i===40) assert.deepEqual(fp.Thumb,fp.ThumbTip)
   close(point(fp.Sleeve,layers.rig.pivots.Palm),point(fp.Palm,layers.rig.pivots.Palm))
 }
 const owner={}
