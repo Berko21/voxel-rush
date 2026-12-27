@@ -1,4 +1,4 @@
-import { heatPulse } from './handling.js'
+import { handling, heatPulse } from './handling.js'
 import { grenade } from './models.js'
 import { aim, at, compose, drawPose, frame, mix, point, pose, rotation } from '../engine/rig.js'
 import { step } from './operator.js'
@@ -112,7 +112,7 @@ function throwAK(draw,parts,t,x,y,z,yaw,tilt) {
   if (t<.2) draw(grenade,...held,.4,.31,true,.25)
 }
 
-export function drawGun(draw,weapon,dip,reloadTime,motion) {
+export function drawGun(draw,weapon,dip,reloadTime,motion=handling()) {
   const {visible:slot,look,turn,drop}=motion
   const kick = game.weaponDelay>0 ? 0 : game.kick, phase = game.shotPhase || 0
   const recoil = weight[slot]*kick*kick
