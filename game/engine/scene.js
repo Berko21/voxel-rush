@@ -1,3 +1,4 @@
+import { drawMarks } from './wall-marks.js'
 import { locomotion } from '../assets/operator.js'
 import { guest } from '../multiplayer/team.js'
 import { drawHero } from '../assets/hero.js'
@@ -54,7 +55,8 @@ export function drawActor(draw, e, u) {
     k = scale[t] * bodyScale(game.event, t),
     arm = t === 3 ? 0.881 : t === 4 ? 0.54 : t === 6 ? 0.93 : 0.631
   if (e.state !== 'walk' && e.state !== 'recover') u = e.aim
-  draw(shadow, e.x, 0.07, e.z, u, k)
+  if(draw.shadowCaster) draw.shadowCaster(e.x,e.y,e.z,1.76*k,.72*k,u,e.state==='walk'?game.elapsed*9+(e.phase||0):0,t===1)
+  else draw(shadow, e.x, 0.07, e.z, u, k)
   if (e.state === 'aim' || e.state === 'jetWarn' || e.state === 'jet') {
     draw(line, e.x, 0, e.z, u, max(0.3, hypot(e.tx - e.x, e.tz - e.z)), false, 0, 1)
     draw(
@@ -153,19 +155,25 @@ export function paint() {
     game.p.pitch + game.kick * 0.007 + game.shake * sin(game.elapsed * 80) * 0.044,
     game.event === 'fog' && !game.rest,
     game.event === 'blackout' && !game.rest,
+    { time:game.elapsed,moon:game.event==='moon'&&!game.rest,actor:game.p,kick:game.kick,
+      partner:game.friend,otherKick:guest()?game.friend?.kick:game.gear?.kick },
   )
   game.render.background((d) => city(d, game.p))
+  drawMarks(draw)
+  draw.shadowCaster?.(game.p.x,game.p.y,game.p.z,game.p.down ? .5 : 1.74,.63,game.p.yaw,game.bob||0)
   if (quality.level !== 'low' && !houses.some((h) => abs(h.x - game.p.x) < h.w && abs(h.z - game.p.z) < h.d))
     draw(rain, game.p.x, -((game.elapsed * 7) % 3), game.p.z)
   if (game.friend && (game.friend.hp > 0 || game.friend.down)) {
     const v = game.friend
-    draw(shadow, v.x, 0.07, v.z)
+    const gait=locomotion(game.hero,'friend',game.elapsed,v.x,v.y,v.z,v.yaw,v.down)
+    if(draw.shadowCaster)draw.shadowCaster(v.x,v.y,v.z,v.down ? .5 : 1.74,.63,v.yaw,gait.speed>.2?gait.phase:0)
+    else draw(shadow, v.x, 0.07, v.z)
     const gear = guest() ? v : game.gear
     const slot = gear?.slot
     const reload = slot < 2 && gear.reloading > 0 ?
       max(0,1 - gear.reloading / (guest() ? gear.duration || guns[slot].load : loadTime(v,guns[slot]))) : 0
     drawHero(draw, v.skin, v.x, v.y, v.z, v.yaw, v.down, {
-      ...locomotion(game.hero,'friend',game.elapsed,v.x,v.y,v.z,v.yaw,v.down),
+      ...gait,
       pitch:v.pitch, kick:gear?.kick, reload,
       toss:gear?.throwWait>0 ? max(0,1-gear.throwWait/.65) : 0,
       help:game.hero.progress>0 ? 1 : 0,
@@ -177,7 +185,8 @@ export function paint() {
     if (u.kind < 2 || u.kind > 5) continue
     const { x, y, z, yaw } = u
     if (u.kind === 2) {
-      draw(shadow, x, .07, z)
+      if(draw.shadowCaster)draw.shadowCaster(x,y-1.3,z,1.74,.63,yaw,game.elapsed*8)
+      else draw(shadow, x, .07, z)
       drawHero(draw, u.skin, x, y - 1.3, z, yaw, false, {
         ...locomotion(game.hero,copy++,game.elapsed,x,y-1.3,z,yaw,false),
         kick:u.flash ? .82 : 0,
@@ -277,6 +286,7 @@ export function paint() {
     }
     draw(spark[q.k], q.x, q.y, q.z, q.life * 9, q.life * (q.k > 5 ? 0.68 : q.k >= 4 ? 0.31 : 0.22))
   }
+  draw.shafts?.()
   game.render.weapon()
   const remaining = game.reloading / loadTime(game.p, guns[game.slot])
   const articulated = remaining > 0 && weapon.reload?.Mag && motion.visible===game.slot

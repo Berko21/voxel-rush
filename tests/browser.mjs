@@ -1,3 +1,4 @@
+import { nightCity } from './browser-night.mjs'
 import { mobileRig } from './browser-rig.mjs'
 import { mobileRewards } from './browser-perks.mjs'
 import assert from 'node:assert/strict'
@@ -44,6 +45,7 @@ try {
   })
   const url = 'http://127.0.0.1:' + worker.port
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined })
+  await nightCity(browser,url)
   await mobileRig(browser,url)
   await mobileRewards(browser, url)
   const host = await player(url, 'Host')
