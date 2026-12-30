@@ -454,6 +454,40 @@ pump.close()
 inflight.shift()({})
 console.log('Urgent choice leaves as soon as the busy relay becomes available OK')
 
+// Joining writes a profile before the guest can start its numbered polls.
+// Time spent waiting alone must not count as a connection outage.
+now = 0
+const waitingHost = { side:'host', noRTC:true }
+let reply = {}, losses = 0, deliveries = 0
+const lobbyLink = net.get('multiplayer/link').link(waitingHost, {
+  active: () => false,
+  snapshot: () => ({ profile: {} }),
+  exchange: async () => reply,
+  peer(profile) { waitingHost.peer = profile },
+  receive() { deliveries++ },
+  lost() { losses++ },
+})
+async function pollLobby(time, packet) {
+  now = time
+  reply = { packet }
+  timer.fn()
+  await new Promise(resolve => setImmediate(resolve))
+}
+await new Promise(resolve => setImmediate(resolve))
+for (let t=500; t<45000; t+=500) await pollLobby(t, null)
+const profile = { nick:'Guest' }
+await pollLobby(45000, { profile })
+assert.equal(waitingHost.peer, profile)
+await pollLobby(45055, { profile })
+assert.equal(losses, 0, 'late join must not close the room before first guest input')
+await pollLobby(45200, { profile, seq:1 })
+await pollLobby(45400, { profile, seq:1 })
+assert.equal(deliveries, 1)
+await pollLobby(67201, { profile, seq:1 })
+assert.equal(losses, 1, 'duplicate packets must not keep a disconnected guest alive')
+lobbyLink.close()
+console.log('Late lobby join, first guest input and real disconnect OK')
+
 // Fixed storm layout so the 12-marker sync test cannot lose a random placement.
 let stormSeed = 42
 const stormMath = Object.create(Math)
