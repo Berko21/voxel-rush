@@ -1,14 +1,18 @@
-# Voxel Rush · 27 декабря 2026
+# Voxel Rush · 30 декабря 2026
 
 [Играть](https://voxel-rush-arena-kz.chivalrousdawn17.chatgpt.site) · [GitHub](https://github.com/Berko21/voxel-rush) · [Проверки](https://github.com/Berko21/voxel-rush/actions) · [Публикация](DEPLOYMENT.md)
 
 | Что нужно | Где искать |
 | --- | --- |
-| Последний подтверждённый выпуск | Sites, версия 13, публичный доступ |
-| Исходники этого выпуска | [releases/site-v13](https://github.com/Berko21/voxel-rush/tree/releases/site-v13) · [265fc08](https://github.com/Berko21/voxel-rush/commit/265fc084f578b2002ce6625e5a85ccc862e4026f) |
-| Текущая разработка | [main](https://github.com/Berko21/voxel-rush/tree/main) · [отличия от выпуска](https://github.com/Berko21/voxel-rush/compare/releases/site-v13...main) |
+| Последний подтверждённый выпуск | Sites, версия 16, публичный доступ |
+| Исходники этого выпуска | [releases/site-v16](https://github.com/Berko21/voxel-rush/tree/releases/site-v16) · [790552f](https://github.com/Berko21/voxel-rush/commit/790552f577802ec71e9c31ea3d5378c1180bd976) |
+| Текущая разработка | [main](https://github.com/Berko21/voxel-rush/tree/main) · [отличия от выпуска](https://github.com/Berko21/voxel-rush/compare/releases/site-v16...main) |
 | Файл для конкретной задачи | [Карта кода](ARCHITECTURE.md) · [Модели](ASSETS.md) · [Правила игры](GAME_DESIGN.md) |
 | Что дальше | [Примочки и синергии](docs/perks/README.md) · [План](ROADMAP.md) · [Ошибки и проверки](BUGS.md) |
+
+**В выпуске 16** исправлен разрыв дуо при входе после долгого ожидания. [Проверки выпуска](https://github.com/Berko21/voxel-rush/actions/runs/52745919251) пройдены.
+
+**В выпуске 15** уже доступны обновлённый герой, анимации АК-47 и M4, ночной город и настройки мыши.
 
 **В выпуске 13** усилены дрон, турель, «Армия», «Спутник» и «Орбитальный удар». Добавлены луч и звук удара. Клон получил 50% урона оружия и половину шанса стихий. Исправлен бросок гранаты на бегу с телефона. Добавлены четыре события, пауза перед повтором на десять волн и сокращённая Кровавая луна. [Проверки выпуска 13](https://github.com/Berko21/voxel-rush/actions/runs/52064075115) пройдены.
 
@@ -18,6 +22,6 @@
 
 Во время тумана радар выключен. Для дуо доступны WebRTC и HTTP. [Проверки](https://github.com/Berko21/voxel-rush/actions/runs/51967573283) пройдены. Сборки с разными правилами выдачи нельзя смешивать в одной комнате.
 
-В игре 36 участков, 11 моделей GLB, четыре босса, соло и кооператив на двоих. Ведущий рассчитывает бой. Каждый игрок выбирает примочку отдельно. Общий топ-5 доступен в соло, сезон `night02`.
+В игре 36 участков, 12 моделей GLB, четыре босса, соло и кооператив на двоих. Ведущий рассчитывает бой. Каждый игрок выбирает примочку отдельно. Общий топ-5 доступен в соло, сезон `night02`.
 
 Номер выпуска задаёт Sites. Поле `version` в package.json относится к пакету. После следующей публикации обнови дату, ссылку на исходники и сравнение с main.
