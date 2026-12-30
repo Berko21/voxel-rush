@@ -169,7 +169,12 @@ export function link(q, io) {
       lastDirect = t
       if (s.directAck) lastAck = t
     }
-    if (!q.peer) io.peer(s.profile)
+    if (!q.peer) {
+      io.peer(s.profile)
+      // The initial join profile has no sequence number. Start the timeout
+      // here, regardless of how long the host waited alone in the lobby.
+      lastPeer = t
+    }
     if (!fast && !direct(t)) signal(s.signal)
     if (s.heartbeat || !Number.isSafeInteger(s.seq) || s.seq <= seen || (!fast && age > 1500)) return
     seen = s.seq
